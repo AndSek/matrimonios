@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Lista de novios</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="proto">
+  <button type="button" class="what" id="gohome"></button>
+  <div class="seg" id="modes" role="group" aria-label="Cómo lo ves"><span class="thumb"></span>
+    <button type="button" data-as="couple">Novios</button><button type="button" data-as="guest">Invitado</button></div>
+</header>
+<main id="view"></main>
+<nav id="nav" aria-label="Secciones"></nav>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Detalle"></div>
+<div class="toast" id="toast" role="status"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

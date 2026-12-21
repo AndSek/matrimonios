@@ -1,0 +1,153 @@
+/* Capa de datos. La app llama siempre a las mismas funciones (las de supabase/001_base.sql).
+   Si config.js trae la base, van a Supabase. Si no, las resuelve LOCAL, que guarda en este navegador
+   y sigue las mismas reglas que el SQL. Si se cambia una regla, se cambia en los dos lados. */
+const LOCAL = (() => {
+  const K = "mat_local_db";
+  const rd = () => JSON.parse(localStorage.getItem(K) || '{"m":{}}');
+  const wr = d => localStorage.setItem(K, JSON.stringify(d));
+  const uid = () => crypto.randomUUID();
+  const err = m => { throw new Error(m) };
+  const txt = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+  const get = (d, slug) => d.m[slug] || err("No encontramos ese matrimonio.");
+  const own = (d, slug, clave) => { const w = get(d, slug); if (w.clave !== clave) err("Este link no permite editar."); return w };
+  const slugify = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "novios";
+  const CAMPOS = ["a", "b", "fecha", "diseno", "lugar", "direccion", "dress", "nota", "horario", "historia", "mostrar_nombres", "mensaje_gracias", "sillas", "guia"];
+  const recibido = (w, id) => w.aportes.filter(x => x.regalo_id === id).reduce((s, x) => s + x.monto, 0);
+  function vista(w, disp, priv) {
+    const m = {}; ["slug", ...CAMPOS, "modo_prueba", "ejemplo"].forEach(k => m[k] = w[k]);
+    const o = {
+      m,
+      regalos: w.regalos.map(g => ({ ...g, recibido: recibido(w, g.id), quienes: w.mostrar_nombres || priv ? w.aportes.filter(x => x.regalo_id === g.id && x.mostrar_nombre && x.nombre).map(x => x.nombre) : [] })),
+      canciones: w.canciones.map(c => ({ id: c.id, titulo: c.titulo, artista: c.artista, votos: c.votos.length, mio: c.votos.includes(disp) })),
+      yo_regale: w.aportes.some(x => x.disp === disp)
+    };
+    if (priv) {
+      o.aportes = w.aportes.map(x => ({ id: x.id, regalo_id: x.regalo_id, regalo: (w.regalos.find(g => g.id === x.regalo_id) || {}).nombre || "", nombre: x.nombre, monto: x.monto, saludo: x.saludo, agradecido: x.agradecido, estado: x.estado, creado: x.creado }));
+      o.invitados = w.invitados.map(({ clave, ...i }) => i);
+    }
+    return o;
+  }
+  return {
+    mat_crear({ p_datos }) {
+      const a = txt(p_datos.a, 40), b = txt(p_datos.b, 40);
+      if (!a || !b) err("Faltan los nombres de los novios.");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(p_datos.fecha || "")) err("Falta la fecha del matrimonio.");
+      const d = rd(), slug = slugify(a + " y " + b) + "-" + uid().slice(0, 4), clave = uid().replace(/-/g, "") + uid().replace(/-/g, "");
+      d.m[slug] = { slug, clave, a, b, fecha: p_datos.fecha, diseno: null, lugar: "", direccion: "", dress: "", nota: "", horario: [], historia: {}, mostrar_nombres: true, mensaje_gracias: "", sillas: 8, guia: {}, modo_prueba: true, regalos: [], aportes: [], invitados: [], canciones: [] };
+      wr(d); return { slug, clave };
+    },
+    /* Solo modo local: arma una lista de ejemplo para mostrar la app. Todo es inventado y la app lo dice. */
+    mat_ejemplo() {
+      const d = rd(), slug = "ejemplo-" + uid().slice(0, 4), clave = uid().replace(/-/g, ""), t = n => new Date(Date.now() - n * 864e5).toISOString();
+      const f = new Date(Date.now() + 83 * 864e5).toISOString().slice(0, 10);
+      const R = [["sofa", "living", "Sofá", 1200000, 1], ["tele", "living", "Televisor", 650000, 1], ["centro", "living", "Mesa de centro", 120000, 0], ["planta", "living", "Plantas", 35000, 0],
+        ["comedor", "cocina", "Mesa y sillas de comedor", 900000, 1], ["vajilla", "cocina", "Vajilla y copas", 160000, 0], ["horno", "cocina", "Horno y encimera", 700000, 1], ["tetera", "cocina", "Tetera", 30000, 0],
+        ["cama", "dorm", "Cama", 900000, 1], ["veladores", "dorm", "Lámparas de velador", 70000, 0], ["alfombra", "dorm", "Alfombra", 250000, 0], ["escritorio", "pieza", "Escritorio", 300000, 0],
+        ["toallas", "bano", "Juego de toallas", 60000, 0], ["sofacama", "estar", "Sofá cama", 600000, 1], ["lavadora", "logia", "Lavadora", 550000, 1], ["parrilla", "terraza", "Parrilla", 350000, 1], ["viaje", "terraza", "Luna de miel", 2500000, 1]
+      ].map(([clave, pieza, nombre, precio, ev]) => ({ id: uid(), clave, pieza, nombre, precio, entre_varios: !!ev }));
+      const rid = k => R.find(r => r.clave === k).id;
+      const A = [["sofa", "Papás de la novia", 500000, "Con todo el cariño."], ["sofa", "Los del trabajo", 400000, ""], ["centro", "Tía Paula", 120000, "Para los cafés de domingo."], ["planta", "Primo chico", 35000, ""], ["comedor", "Primos", 250000, ""],
+        ["vajilla", "Amigas del colegio", 160000, "Nos invitan a estrenarla."], ["cama", "Abuelos", 300000, ""], ["veladores", "Tío Jorge", 70000, ""], ["toallas", "Vecinos", 60000, ""], ["viaje", "Abuelos", 1000000, ""], ["viaje", "Tío Jorge", 400000, "Buen viaje."]
+      ].map(([k, nombre, monto, saludo], i) => ({ id: uid(), regalo_id: rid(k), nombre, mostrar_nombre: true, monto, estado: "prueba", saludo, agradecido: i < 3, disp: "ejemplo", creado: t(12 - i) }));
+      const I = [["Antonia R.", "fa", "si", 1], ["Pedro R.", "fa", "si", 0], ["Isidora M.", "fa", "quizas", 0], ["Tía Carmen", "fa", "si", 0], ["Joaquín S.", "fb", "si", 1], ["Marta S.", "fb", "si", 0], ["Tío Raúl", "fb", "no", 0], ["Elisa S.", "fb", "", 0],
+        ["Vicente", "am", "si", 0], ["Trini", "am", "si", 1], ["Maxi", "am", "si", 0], ["Javiera", "am", "quizas", 0], ["Benja", "am", "", 0], ["Fran", "am", "si", 0], ["Coni", "tr", "si", 0], ["Diego", "tr", "", 0], ["Paula", "tr", "si", 0], ["Seba", "tr", "no", 0]
+      ].map(([nombre, grupo, respuesta, acompanantes]) => ({ id: uid(), clave: uid(), nombre, grupo, respuesta, acompanantes, mesa: 0, origen: "novios" }));
+      const C = [["Vivir mi vida", "Marc Anthony", 9], ["Dancing Queen", "ABBA", 7], ["La bicicleta", "Carlos Vives y Shakira", 6], ["Mr. Brightside", "The Killers", 5], ["Persiana americana", "Soda Stereo", 3]
+      ].map(([titulo, artista, n]) => ({ id: uid(), titulo, artista, disp: "ejemplo", votos: Array.from({ length: n }, (_, i) => "ejemplo" + i) }));
+      d.m[slug] = { slug, clave, ejemplo: true, a: "Cata", b: "Nico", fecha: f, diseno: "d4", lugar: "Lugar de ejemplo", direccion: "Dirección de ejemplo 123, Santiago", dress: "Formal", nota: "La ceremonia es al aire libre.",
+        horario: [["17:00", "Ceremonia"], ["18:30", "Cóctel"], ["20:30", "Comida"], ["23:00", "Fiesta"]],
+        historia: { caps: [{ t: "Cómo nos conocimos", x: "Acá va el texto que escriben los novios: cómo se conocieron, en sus palabras." }, { t: "El primer viaje", x: "Acá va el segundo capítulo. Se abre cuando el invitado responde la pregunta." }, { t: "Un mensaje para ti", x: "Acá va el agradecimiento que los novios dejan para quienes regalan." }], trivia: { q: "¿Dónde fue la primera cita?", ops: ["En un asado", "En la playa", "En un matrimonio"], ok: 2 } },
+        mostrar_nombres: true, mensaje_gracias: "", sillas: 8, guia: {}, modo_prueba: true, regalos: R, aportes: A, invitados: I, canciones: C };
+      wr(d); return { slug, clave };
+    },
+    mat_ver({ p_slug, p_disp }) { return vista(get(rd(), p_slug), p_disp, false) },
+    mat_panel({ p_slug, p_clave }) { return vista(own(rd(), p_slug, p_clave), "", true) },
+    mat_guardar({ p_slug, p_clave, p_datos }) {
+      const d = rd(), w = own(d, p_slug, p_clave);
+      CAMPOS.forEach(k => { if (k in p_datos) w[k] = typeof p_datos[k] === "string" ? txt(p_datos[k], 4000) : p_datos[k] });
+      if (!w.a || !w.b) err("Faltan los nombres de los novios.");
+      wr(d); return true;
+    },
+    mat_regalo_guardar({ p_slug, p_clave, p_datos }) {
+      const d = rd(), w = own(d, p_slug, p_clave), nombre = txt(p_datos.nombre, 80), precio = Math.round(+p_datos.precio);
+      if (!nombre) err("Falta el nombre del regalo.");
+      if (!(precio >= 1000 && precio <= 100000000)) err("El precio tiene que estar entre $1.000 y $100.000.000.");
+      let g = p_datos.id && w.regalos.find(x => x.id === p_datos.id);
+      if (g) { if (precio < recibido(w, g.id)) err("El precio no puede ser menor que lo que ya se aportó."); Object.assign(g, { nombre, precio, entre_varios: !!p_datos.entre_varios }) }
+      else {
+        if (w.regalos.length >= 200) err("La lista llegó al máximo de 200 regalos.");
+        if (p_datos.clave && w.regalos.some(x => x.clave === p_datos.clave)) err("Ese regalo ya está en la lista.");
+        g = { id: uid(), clave: p_datos.clave || null, pieza: txt(p_datos.pieza, 20), nombre, precio, entre_varios: !!p_datos.entre_varios }; w.regalos.push(g);
+      }
+      wr(d); return g.id;
+    },
+    mat_regalo_borrar({ p_slug, p_clave, p_id }) {
+      const d = rd(), w = own(d, p_slug, p_clave);
+      if (w.aportes.some(x => x.regalo_id === p_id)) err("Este regalo ya tiene aportes y no se puede borrar.");
+      w.regalos = w.regalos.filter(g => g.id !== p_id); wr(d); return true;
+    },
+    mat_aportar({ p_slug, p_disp, p_datos }) {
+      const d = rd(), w = get(d, p_slug), g = w.regalos.find(x => x.id === p_datos.regalo_id) || err("Ese regalo ya no está en la lista.");
+      if (!w.modo_prueba) err("Los pagos todavía no están activos.");
+      const monto = Math.round(+p_datos.monto), falta = g.precio - recibido(w, g.id);
+      if (!(monto >= 1000)) err("El monto mínimo es $1.000.");
+      if (monto > falta) err("El monto es mayor que lo que falta para este regalo.");
+      if (!g.entre_varios && monto !== g.precio) err("Este regalo se hace completo.");
+      if (w.aportes.filter(x => x.disp === p_disp && Date.now() - Date.parse(x.creado) < 864e5).length >= 20) err("Llegaste al máximo de aportes por hoy desde este teléfono.");
+      const x = { id: uid(), regalo_id: g.id, nombre: txt(p_datos.nombre, 60), mostrar_nombre: !!p_datos.mostrar_nombre, monto, estado: "prueba", saludo: "", agradecido: false, disp: p_disp, creado: new Date().toISOString() };
+      w.aportes.push(x); wr(d); return x.id;
+    },
+    mat_saludar({ p_id, p_disp, p_saludo }) {
+      const d = rd(); for (const s in d.m) { const x = d.m[s].aportes.find(y => y.id === p_id && y.disp === p_disp); if (x) { x.saludo = txt(p_saludo, 600); wr(d); return true } }
+      err("No encontramos ese aporte.");
+    },
+    mat_agradecer({ p_slug, p_clave, p_id }) { const d = rd(), w = own(d, p_slug, p_clave), x = w.aportes.find(y => y.id === p_id); if (x) x.agradecido = true; wr(d); return true },
+    mat_responder({ p_slug, p_datos }) {
+      const d = rd(), w = get(d, p_slug), nombre = txt(p_datos.nombre, 60), r = p_datos.respuesta;
+      if (!nombre) err("Escribe tu nombre para responder.");
+      if (!["si", "quizas", "no"].includes(r)) err("Elige una respuesta.");
+      const ac = r === "si" ? Math.max(0, Math.min(5, Math.round(+p_datos.acompanantes || 0))) : 0;
+      let i = p_datos.id && w.invitados.find(x => x.id === p_datos.id && x.clave === p_datos.clave);
+      if (i) Object.assign(i, { nombre, respuesta: r, acompanantes: ac });
+      else { if (w.invitados.length >= 1000) err("La lista de invitados está llena."); i = { id: uid(), clave: uid(), nombre, grupo: "", respuesta: r, acompanantes: ac, mesa: 0, origen: "invitado" }; w.invitados.push(i) }
+      if (r === "no") i.mesa = 0;
+      wr(d); return { id: i.id, clave: i.clave };
+    },
+    mat_invitado_guardar({ p_slug, p_clave, p_datos }) {
+      const d = rd(), w = own(d, p_slug, p_clave), nombre = txt(p_datos.nombre, 60);
+      if (!nombre) err("Falta el nombre del invitado.");
+      const campos = { nombre, grupo: txt(p_datos.grupo, 4), respuesta: ["si", "quizas", "no"].includes(p_datos.respuesta) ? p_datos.respuesta : "" };
+      let i = p_datos.id && w.invitados.find(x => x.id === p_datos.id);
+      if (i) Object.assign(i, campos); else { if (w.invitados.length >= 1000) err("La lista de invitados está llena."); i = { id: uid(), clave: uid(), acompanantes: 0, mesa: 0, origen: "novios", ...campos }; w.invitados.push(i) }
+      if (i.respuesta === "no" || i.respuesta === "") i.mesa = 0;
+      wr(d); return i.id;
+    },
+    mat_invitado_borrar({ p_slug, p_clave, p_id }) { const d = rd(), w = own(d, p_slug, p_clave); w.invitados = w.invitados.filter(i => i.id !== p_id); wr(d); return true },
+    mat_mesas({ p_slug, p_clave, p_lista }) { const d = rd(), w = own(d, p_slug, p_clave); p_lista.forEach(({ id, mesa }) => { const i = w.invitados.find(x => x.id === id); if (i) i.mesa = Math.max(0, Math.min(200, Math.round(+mesa || 0))) }); wr(d); return true },
+    mat_cancion_proponer({ p_slug, p_disp, p_titulo, p_artista }) {
+      const d = rd(), w = get(d, p_slug), titulo = txt(p_titulo, 80);
+      if (!titulo) err("Escribe el nombre de la canción.");
+      if (w.canciones.filter(c => c.disp === p_disp).length >= 10) err("Ya propusiste 10 canciones, que es el máximo.");
+      if (w.canciones.length >= 300) err("La lista de canciones está llena.");
+      const c = { id: uid(), titulo, artista: txt(p_artista, 80), disp: p_disp, votos: [p_disp] }; w.canciones.push(c); wr(d); return c.id;
+    },
+    mat_votar({ p_id, p_disp }) {
+      const d = rd(); for (const s in d.m) { const c = d.m[s].canciones.find(y => y.id === p_id); if (c) { const k = c.votos.indexOf(p_disp); k < 0 ? c.votos.push(p_disp) : c.votos.splice(k, 1); wr(d); return true } }
+      err("No encontramos esa canción.");
+    }
+  };
+})();
+
+const API = (() => {
+  const C = window.MAT_CONFIG || {}, remoto = !!(C.supabaseUrl && C.supabaseKey);
+  async function rpc(fn, args) {
+    if (!remoto) return LOCAL[fn](args);
+    let r;
+    try { r = await fetch(C.supabaseUrl + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey, "Content-Type": "application/json" }, body: JSON.stringify(args) }) }
+    catch (e) { throw new Error("No hay conexión. Revisa tu internet y prueba de nuevo.") }
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw new Error(j && j.message && r.status === 400 ? j.message : "Algo falló al guardar. Prueba de nuevo.");
+    return j;
+  }
+  return { rpc, remoto };
+})();
