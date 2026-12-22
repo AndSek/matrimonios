@@ -47,7 +47,11 @@ h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .world canvas{position:absolute;left:0;top:0;width:1024px;height:1024px}
 #cvr{opacity:0;transition:opacity .35s}
 #cvr.on{opacity:1}
-#caja{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.vistas{display:flex;justify-content:center;gap:4px;padding:14px 16px 0;position:relative;z-index:1}
+.vistas button{min-height:44px;padding:0 18px;border-radius:22px;font-size:15px;font-weight:600;color:var(--ink2)}
+.vistas button[aria-pressed=true]{background:var(--ink);color:var(--bg,#fff)}
+.pin.sube span{animation:sube .7s var(--ease)}
+@keyframes sube{40%{transform:scale(1.7)}}
 .stage.llega .pin{opacity:0;pointer-events:none}
 .pins{position:absolute;inset:0;pointer-events:none}
 .pin,.rl{position:absolute;transform:translate(-50%,-50%) scale(var(--k,1));opacity:0;pointer-events:none;transition:opacity .3s}
@@ -355,7 +359,7 @@ h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
   #view{padding:0 28px 110px}
   .casa{grid-template-columns:minmax(0,1fr) 400px;grid-template-areas:"stage hero" "stage under";grid-template-rows:auto 1fr;column-gap:44px;padding-top:28px}
   .stageslot{margin:0;position:sticky;top:76px;align-self:start}
-  .stage{border-radius:20px;max-width:calc(100vh - 170px)}
+  .stage{border-radius:20px;max-width:calc(100vh - 240px)}
   h1{font-size:60px}
   .grid.wide{grid-template-columns:repeat(4,minmax(0,1fr))}
   .col.wide{max-width:960px}
