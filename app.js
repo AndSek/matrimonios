@@ -1,6 +1,6 @@
 /* App matrimonios, primera etapa. Sale de la maqueta aprobada: mismas pantallas, ahora con datos reales.
    Sin pagos: los aportes quedan registrados como prueba. La imagen de la casa es un render hecho con IA
-   que Andro aprobó para la maqueta; su uso en la app publicada está pendiente de su aprobación. */
+   que Andro aprobó. casa/ trae la casa y cada pieza en grande; regalos/ trae la foto de cada regalo. */
 const THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
 const ROOMS = {
   living: { f: 1, name: "Living", c: [236, 470], s: 470 }, cocina: { f: 1, name: "Cocina y comedor", c: [505, 300], s: 450 },
@@ -62,12 +62,8 @@ const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const BACK = '<svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true" style="margin-right:3px"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CHECK = '<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const GO = '<svg class="go" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function crop(g, ar = 1, pad = 2.5) {
-  if (!g.at) return ""; const [cx, cy, rx, ry] = g.at; let w = Math.max(rx * pad, ry * pad / ar, 150); let h = w * ar;
-  const x = Math.max(0, Math.min(1024 - w, cx - w / 2)), y = Math.max(0, Math.min(1024 - h, cy - h / 2));
-  return `background-image:url(house.jpg);background-size:${(1024 / w * 100).toFixed(1)}% auto;background-position:${(x / (1024 - w) * 100).toFixed(2)}% ${(y / (1024 - h) * 100).toFixed(2)}%`
-}
-const thumb = (g, ar) => g.at ? `<span class="th" style="${crop(g, ar)}"></span>` : `<span class="th">${svg(ICON[g.key] ? g.key : "caja")}</span>`;
+const foto = (g, ancha) => `background-image:url(regalos/${g.key}${ancha ? "-ancha" : ""}.webp)`;
+const thumb = g => g.at ? `<span class="th" style="${foto(g)}"></span>` : `<span class="th">${svg(ICON[g.key] ? g.key : "caja")}</span>`;
 
 /* ---------- datos ---------- */
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 3400) }
@@ -77,7 +73,7 @@ const lvl = {}; const lv = p => p >= 1 ? 1 : p > 0 ? .28 + .4 * p : 0, target = 
 function ingest(d) {
   D = d; W = d.m;
   G = d.regalos.map(r => { const c = CATK[r.clave]; return { id: r.id, key: r.clave, room: r.pieza, name: r.nombre, price: r.precio, got: r.recibido, multi: r.entre_varios, who: r.quienes || [], at: c ? c.at : null } });
-  const keep_ = S.pending && S.pending.hid; Object.keys(lvl).forEach(k => { if (!G.some(g => g.key === k)) delete lvl[k] });
+  const keep_ = S.pending ? S.pending.hid : drop.key; Object.keys(lvl).forEach(k => { if (!G.some(g => g.key === k)) delete lvl[k] });
   G.forEach(g => { if (!g.at) return; if (!lvl[g.key]) lvl[g.key] = { a: target(g), k: 1 }; else if (g.key !== keep_) { lvl[g.key].a = target(g); lvl[g.key].k = 1 } });
   const me = MIS[S.slug] || (MIS[S.slug] = {}); Object.assign(me, { a: W.a, b: W.b, fecha: W.fecha, diseno: W.diseno }); if (d.yo_regale) me.regale = true; saveMis();
   if (!W.horario) W.horario = []; if (!W.historia) W.historia = {}; if (!W.guia) W.guia = {};
@@ -97,40 +93,92 @@ function mark(t) { S.saved = t; const el = $("#saved"); if (el) el.textContent =
 
 /* ---------- la casa: dos vistas (foto con zonas que toman color, o 3D) ---------- */
 const stageEl = document.createElement("div"); stageEl.className = "stage"; stageEl.id = "stage";
-stageEl.innerHTML = `<div class="world" id="world"><canvas id="cv" width="1024" height="1024" role="img" aria-label="La casa de los novios vista desde arriba"></canvas><div class="pins" id="pins"></div></div>
+stageEl.innerHTML = `<div class="world" id="world"><canvas id="cv" role="img" aria-label="La casa de los novios vista desde arriba"></canvas><canvas id="cvr" aria-hidden="true"></canvas><div class="pins" id="pins"></div></div>
+  <canvas id="caja" aria-hidden="true"></canvas>
   <div class="gl" id="gl"></div>
   <div class="p2"><div><h3>Segundo piso</h3><p class="muted" style="margin-top:6px">En la vista Foto falta la imagen de este piso. Míralo en 3D.</p><button type="button" class="btn pri" data-view="3d" style="margin-top:14px">Ver en 3D</button></div></div>
   <button type="button" class="back" id="back"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Toda la casa</button>
   <div class="seg floors" role="group" aria-label="Piso"><button type="button" data-floor="1">Piso 1</button><button type="button" data-floor="2">Piso 2</button></div>
   <div class="seg views" role="group" aria-label="Vista"><button type="button" data-view="foto">Foto</button><button type="button" data-view="3d">3D</button></div>
   <button type="button" class="peek" id="peek">Verla completa</button>`;
-const world = stageEl.querySelector("#world"), cv = stageEl.querySelector("#cv"), ctx = cv.getContext("2d"), glEl = stageEl.querySelector("#gl");
-const mk = () => { const c = document.createElement("canvas"); c.width = c.height = 1024; return c }, mC = mk(), cC = mk(), mx = mC.getContext("2d"), cx2 = cC.getContext("2d");
-const imgC = new Image(), imgG = new Image(); let loaded = 0; imgC.onload = imgG.onload = () => { if (++loaded === 2) paint() }; imgC.src = "house.jpg"; imgG.src = "house-gray.jpg";
-let peekK = 0;
-function paint() {
-  if (loaded < 2) return; mx.clearRect(0, 0, 1024, 1024);
-  G.forEach(g => { const L = lvl[g.key]; if (!g.at || !L || L.a <= 0) return; const [x, y, rx, ry] = g.at; mx.save(); mx.translate(x, y); mx.scale(rx * 1.5 * L.k, ry * 1.5 * L.k);
-    const gr = mx.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(0,0,0,${L.a})`); gr.addColorStop(.62, `rgba(0,0,0,${L.a})`); gr.addColorStop(1, "rgba(0,0,0,0)"); mx.fillStyle = gr; mx.fillRect(-1, -1, 2, 2); mx.restore() });
-  if (peekK > 0) { mx.fillStyle = `rgba(0,0,0,${peekK})`; mx.fillRect(0, 0, 1024, 1024) }
-  cx2.globalCompositeOperation = "source-over"; cx2.clearRect(0, 0, 1024, 1024); cx2.drawImage(imgC, 0, 0); cx2.globalCompositeOperation = "destination-in"; cx2.drawImage(mC, 0, 0);
-  ctx.drawImage(imgG, 0, 0); ctx.drawImage(cC, 0, 0)
+const world = stageEl.querySelector("#world"), glEl = stageEl.querySelector("#gl");
+/* La casa se dibuja en dos capas: la casa entera y, encima, la pieza abierta con cuatro veces más detalle.
+   Las coordenadas son siempre las de la casa (1024 por lado); cada capa usa los pixeles que traiga su imagen. */
+const capa = id => { const c = stageEl.querySelector(id); return { c, ctx: c.getContext("2d"), img: null, x: 0, y: 0, w: 1024 } };
+const casaL = capa("#cv"), piezaL = capa("#cvr"), fotos = {};
+const cargar = src => fotos[src] || (fotos[src] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete fotos[src]; no(new Error("no cargó " + src)) }; i.src = src }));
+function ponerImg(L, img, x, y, w) { L.img = img; L.x = x; L.y = y; L.w = w; L.c.width = L.c.height = img.naturalWidth; L.c.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${w}px`; pintarCapa(L) }
+const cuadroPieza = k => { const { c, s } = ROOMS[k], m = v => Math.max(0, Math.min(1024 - s, v - s / 2)); return [m(c[0]), m(c[1]), s] };
+async function verPieza(k) {
+  piezaL.c.classList.remove("on"); if (!k || !ROOMS[k].c) return;
+  try { const img = await cargar(`casa/${k}.webp`); if (S.room !== k) return; velo(); ponerImg(piezaL, img, ...cuadroPieza(k)); piezaL.c.classList.add("on") } catch (e) { /* sin la pieza en grande se sigue viendo la casa entera */ }
 }
+cargar("casa/casa.webp").then(img => { velo(); ponerImg(casaL, img, 0, 0, 1024) }).catch(() => toast("No se pudo cargar la imagen de la casa. Recarga la página."));
+/* El velo tapa lo que todavía no se regala y deja huecos donde ya hay color. Con él la foto pasa a gris claro. */
+const VQ = .5, vC = document.createElement("canvas"), vx = vC.getContext("2d"); vC.width = vC.height = 1024 * VQ;
+let peekK = 0;
+function velo() {
+  vx.setTransform(1, 0, 0, 1, 0, 0); vx.globalCompositeOperation = "source-over"; vx.clearRect(0, 0, vC.width, vC.height); vx.fillStyle = "#f2f2f2"; vx.fillRect(0, 0, vC.width, vC.height);
+  vx.globalCompositeOperation = "destination-out"; vx.setTransform(VQ, 0, 0, VQ, 0, 0);
+  G.forEach(g => { const L = lvl[g.key]; if (!g.at || !L || L.a <= 0) return; const [x, y, rx, ry] = g.at; vx.save(); vx.translate(x, y); vx.scale(rx * 1.5 * L.k, ry * 1.5 * L.k);
+    const gr = vx.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(0,0,0,${L.a})`); gr.addColorStop(.62, `rgba(0,0,0,${L.a})`); gr.addColorStop(1, "rgba(0,0,0,0)"); vx.fillStyle = gr; vx.fillRect(-1, -1, 2, 2); vx.restore() });
+  if (peekK > 0) { vx.fillStyle = `rgba(0,0,0,${peekK})`; vx.fillRect(0, 0, 1024, 1024) }
+}
+function pintarCapa(L) {
+  if (!L.img) return; const c = L.ctx, n = L.c.width, tapar = () => c.drawImage(vC, L.x * VQ, L.y * VQ, L.w * VQ, L.w * VQ, 0, 0, n, n);
+  c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.drawImage(L.img, 0, 0, n, n);
+  c.globalCompositeOperation = "saturation"; tapar(); c.globalCompositeOperation = "source-over"; c.globalAlpha = .378; tapar(); c.globalAlpha = 1
+}
+/* mientras algo se anima dentro de una pieza se pinta solo esa capa; la casa entera se pone al día al final */
+function paint(animando) { velo(); const p = piezaL.c.classList.contains("on"); if (p) pintarCapa(piezaL); if (!p || !animando) pintarCapa(casaL) }
 function reveal(key, from, to) {
-  const L = lvl[key]; if (!L) return; const a0 = lv(from), a1 = lv(to); if (reduce) { L.a = a1; L.k = 1; return paint() }
-  const t0 = performance.now(); (function f(t) { let k = Math.max(0, Math.min(1, (t - t0) / 1100)); const e = 1 - Math.pow(1 - k, 4); L.a = a0 + (a1 - a0) * e; L.k = to >= 1 ? .55 + .45 * e : 1; paint(); if (k < 1) requestAnimationFrame(f) })(t0)
+  const L = lvl[key]; if (!L) return; const a0 = lv(from), a1 = lv(to), k0 = from > 0 ? 1 : .2; if (reduce) { L.a = a1; L.k = 1; return paint() }
+  const t0 = performance.now(), turno = drop.n; (function f(t) { if (turno !== drop.n) return; const k = Math.max(0, Math.min(1, (t - t0) / 1100)), e = 1 - Math.pow(1 - k, 4); L.a = a0 + (a1 - a0) * Math.min(1, e * 1.6); L.k = k0 + (1 - k0) * e; paint(k < 1); if (k < 1) requestAnimationFrame(f) })(t0)
 }
 let peeking = false;
 function peek() {
   if (peeking) return; peeking = true; $("#peek").textContent = "Así queda con todo";
   if (S.view === "3d" && gl.ready) { CAT.forEach((c, i) => { const g = byId(c.key); if (H3.has(c.key) && !(g && isDone(g))) setTimeout(() => H3.fill(c.key, g ? pct(g) : 0, 1), reduce ? 0 : i * 45) });
     setTimeout(() => { CAT.forEach(c => { const g = byId(c.key); H3.has(c.key) && H3.set(c.key, g ? pct(g) : 0) }); peeking = false; $("#peek").textContent = "Verla completa" }, reduce ? 1500 : 4200); return }
-  const t0 = performance.now(), Dd = reduce ? 1500 : 3600; (function f(t) { const k = Math.max(0, (t - t0) / Dd); peekK = reduce ? (k < 1 ? 1 : 0) : k < .3 ? k / .3 : k > .75 ? Math.max(0, 1 - (k - .75) / .25) : 1; paint();
+  const t0 = performance.now(), Dd = reduce ? 1500 : 3600; (function f(t) { const k = Math.max(0, (t - t0) / Dd); peekK = reduce ? (k < 1 ? 1 : 0) : k < .3 ? k / .3 : k > .75 ? Math.max(0, 1 - (k - .75) / .25) : 1; paint(k < 1);
     if (k < 1) requestAnimationFrame(f); else { peekK = 0; paint(); peeking = false; $("#peek").textContent = "Verla completa" } })(t0)
 }
+let vista = { k: 1, x: 0, y: 0 };
 function setView() {
   const Ww = stageEl.clientWidth, H = stageEl.clientHeight; if (!Ww) return; const r = S.room && ROOMS[S.room].c ? ROOMS[S.room] : { c: [512, 512], s: 1024 }, k = Math.min(Ww, H) / r.s;
-  world.style.transform = `translate(${(Ww / 2 - r.c[0] * k).toFixed(1)}px,${(H / 2 - r.c[1] * k).toFixed(1)}px) scale(${k.toFixed(4)})`; world.style.setProperty("--k", (1 / k).toFixed(4))
+  vista = { k, x: Ww / 2 - r.c[0] * k, y: H / 2 - r.c[1] * k };
+  world.style.transform = `translate(${vista.x.toFixed(1)}px,${vista.y.toFixed(1)}px) scale(${k.toFixed(4)})`; world.style.setProperty("--k", (1 / k).toFixed(4))
+}
+/* ---------- el regalo que llega: la caja cae, se abre y lo que había adentro toma color ----------
+   caja.webp trae los cuadros en filas de 6: 0 la caja sin sombra, 1 la sombra sola, y del 2 al 29 cómo se abre.
+   El punto donde la caja toca el piso está en (.5, .694) de cada cuadro y la caja ocupa 1/3.2 del ancho. */
+const CAJA = { src: "casa/caja.webp", col: 6, n: 28, lado: 3.2, px: .5, py: .694 }, drop = { n: 0, key: null };
+const T_CAE = 520, T_POSA = 380, T_ABRE = 1150, T_SALE = 480;
+function dropFin(ok) {
+  if (!drop.key) return; const g = byId(drop.key), L = lvl[drop.key], fin = drop.fin; drop.n++; drop.key = drop.fin = null; stageEl.classList.remove("llega");
+  const c = stageEl.querySelector("#caja"); c.width = c.height = 0; if (g && L) { L.a = target(g); L.k = 1; paint() } if (fin) fin(ok)
+}
+async function llegaRegalo(g, from, to, fin) {
+  dropFin(); drop.key = g.key; drop.fin = fin; const turno = ++drop.n, L = lvl[g.key], sigue = () => turno === drop.n; L.a = lv(from); L.k = 1; paint();
+  const espera = ms => new Promise(ok => setTimeout(ok, ms)), entra = S.room !== g.room; if (entra) enter(g.room); else alInicio();
+  const [hoja] = await Promise.all([cargar(CAJA.src).catch(() => null), espera(entra ? 1050 : 380)]); if (!sigue()) return;
+  if (!hoja) { reveal(g.key, from, to); await espera(1150); return sigue() && dropFin(true) }
+  stageEl.classList.add("llega"); const c = stageEl.querySelector("#caja"), x = c.getContext("2d"), q = hoja.naturalWidth / CAJA.col, [gx, gy, rx, ry] = g.at;
+  const ancho = Math.max(36, Math.min(84, Math.min(rx, ry) * 1.1));
+  let abre = false; const t0 = performance.now();
+  (function f(ahora) {
+    if (!sigue()) return; const t = Math.max(0, ahora - t0), dpr = Math.min(3, devicePixelRatio || 1), W0 = stageEl.clientWidth, H0 = stageEl.clientHeight;
+    if (c.width !== Math.round(W0 * dpr) || c.height !== Math.round(H0 * dpr)) { c.width = Math.round(W0 * dpr); c.height = Math.round(H0 * dpr) }
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W0, H0); x.imageSmoothingQuality = "high";
+    const lado = ancho * CAJA.lado * vista.k, px = vista.x + gx * vista.k, py = vista.y + (gy + ry * .35) * vista.k;
+    const cuadro = (i, alfa, sube = 0, sx = 1, sy = 1) => { x.globalAlpha = Math.max(0, Math.min(1, alfa)); x.drawImage(hoja, i % CAJA.col * q, Math.floor(i / CAJA.col) * q, q, q, px - lado * CAJA.px * sx, py - sube - lado * CAJA.py * sy, lado * sx, lado * sy) };
+    if (t < T_CAE) { const k = t / T_CAE, alto = 1 - k * k; cuadro(1, .15 + .85 * k * k, 0, 1 + alto * .25, 1 + alto * .25); cuadro(0, t / 110, alto * (py + lado * .1)) }
+    else if (t < T_CAE + T_POSA) { const k = (t - T_CAE) / T_POSA, r = Math.sin(k * Math.PI * 2.5) * Math.pow(1 - k, 2) * .13; cuadro(2, 1, 0, 1 + r * .7, 1 - r) }
+    else { const u = t - T_CAE - T_POSA, i = Math.min(CAJA.n - 1, Math.floor(u / T_ABRE * CAJA.n)), s = Math.max(0, (u - T_ABRE * .8) / T_SALE);
+      if (!abre && u > T_ABRE * .38) { abre = true; reveal(g.key, from, to) }
+      if (s < 1) cuadro(2 + i, 1 - s * s * (3 - 2 * s), s * lado * .03) }
+    if (t < T_CAE + T_POSA + T_ABRE * .38 + 1200) requestAnimationFrame(f); else dropFin(true)
+  })(t0)
 }
 function roomCount(k) { const n = G.filter(g => g.room === k); return [n.filter(isDone).length, n.length] }
 const cnt_ = ([d, n]) => n ? `${d}/${n}` : "";
@@ -158,9 +206,9 @@ function stageState() {
   stageEl.querySelectorAll("[data-floor]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.floor === S.floor)); stageEl.querySelectorAll(".views [data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === S.view));
   $("#back").classList.toggle("on", !!S.room); $("#peek").style.display = S.room || (S.view === "foto" && S.floor === 2) ? "none" : ""
 }
-function mountStage() { const slot = $("#stageSlot"); if (!slot) return; slot.appendChild(stageEl); S.room = null; if (S.view === "3d" && gl.ready) { H3.floor(S.floor); H3.nudge() } pins(); stageState(); setView(); paint() }
+function mountStage() { const slot = $("#stageSlot"); if (!slot) return; dropFin(); slot.appendChild(stageEl); S.room = null; verPieza(null); if (S.view === "3d" && gl.ready) { H3.floor(S.floor); H3.nudge() } pins(); stageState(); setView(); paint() }
 async function setViewMode(v) {
-  if (v === S.view) return; S.view = v; S.room = null; stageState();
+  if (v === S.view) return; dropFin(); S.view = v; S.room = null; verPieza(null); stageState();
   if (v === "3d") { await init3d(); if (gl.ready) { sync3d(); H3.floor(S.floor) } } else { G.forEach(g => { if (lvl[g.key]) { lvl[g.key].a = target(g); lvl[g.key].k = 1 } }); paint() }
   setView(); pins(); showPins(); stageState(); if ($("#under")) { $("#under").innerHTML = overviewHTML(); bars() }
 }
@@ -178,19 +226,20 @@ world.addEventListener("pointermove", e => {
   stageEl.querySelectorAll(".pin").forEach(p => p.classList.toggle("hot", p.dataset.gift === hot))
 });
 function showPins() { stageEl.querySelectorAll(".rl").forEach(b => b.classList.toggle("on", !S.room && S.floor === 1)); stageEl.querySelectorAll(".pin").forEach(b => b.classList.toggle("on", b.dataset.pinroom === S.room)) }
+function alInicio() { if (innerWidth < 980) { const b = stageEl.getBoundingClientRect(); if (b.top < 50 || b.top > innerHeight * .3) scrollTo({ top: scrollY + b.top - 58, behavior: reduce ? "auto" : "smooth" }) } }
 async function enter(k) {
-  if (S.tab !== "casa" || mode() !== "guest") return; const r = ROOMS[k];
+  if (S.tab !== "casa" || mode() !== "guest") return; const r = ROOMS[k]; if (drop.key && !(byId(drop.key) && byId(drop.key).room === k)) dropFin();
   if (S.view === "foto" && !r.c) { S.view = "3d"; stageState(); await init3d(); if (gl.ready) sync3d() }
   S.floor = r.f; S.room = k; if (S.view === "3d" && gl.ready) H3.focus(k); setView(); showPins(); stageState(); $("#under").innerHTML = roomHTML(k);
-  if (innerWidth < 980) { const b = stageEl.getBoundingClientRect(); if (b.top < 50 || b.top > innerHeight * .3) scrollTo({ top: scrollY + b.top - 58, behavior: reduce ? "auto" : "smooth" }) }
+  if (S.view === "foto") verPieza(k); alInicio()
 }
-function leave() { if (!S.room) return; S.room = null; if (S.view === "3d" && gl.ready) H3.focus(null); setView(); showPins(); stageState(); $("#under").innerHTML = overviewHTML(); bars() }
-function setFloor(n) { S.floor = n; S.room = null; if (S.view === "3d" && gl.ready) H3.floor(n); setView(); showPins(); stageState(); $("#under").innerHTML = overviewHTML(); bars() }
+function leave() { if (!S.room) return; dropFin(); S.room = null; verPieza(null); if (S.view === "3d" && gl.ready) H3.focus(null); setView(); showPins(); stageState(); $("#under").innerHTML = overviewHTML(); bars() }
+function setFloor(n) { dropFin(); S.floor = n; S.room = null; verPieza(null); if (S.view === "3d" && gl.ready) H3.floor(n); setView(); showPins(); stageState(); $("#under").innerHTML = overviewHTML(); bars() }
 
 /* ---------- piezas comunes ---------- */
 const priceLine = g => isDone(g) ? `<span class="state">${CHECK}Listo</span>` : g.multi ? `<span class="muted num">${clp(g.got)} de ${clp(g.price)}</span>` : `<span class="muted num">${clp(g.price)}</span>`;
-function giftCard(g) { return `<button type="button" class="gift" data-gift="${g.id}">${thumb(g, 1)}<span class="in"><b>${esc(g.name)}</b>${priceLine(g)}${g.multi && !isDone(g) ? `<span class="bar" style="margin-top:4px"><i style="width:${pct(g) * 100}%"></i></span>` : ""}</span></button>` }
-function giftRow(g) { return `<button type="button" class="row" data-gift="${g.id}">${thumb(g, 1)}<span class="grow"><b>${esc(g.name)}</b>${priceLine(g)}${g.multi && !isDone(g) ? `<span class="bar"><i style="width:${pct(g) * 100}%"></i></span>` : ""}</span>${GO}</button>` }
+function giftCard(g) { return `<button type="button" class="gift" data-gift="${g.id}">${thumb(g)}<span class="in"><b>${esc(g.name)}</b>${priceLine(g)}${g.multi && !isDone(g) ? `<span class="bar" style="margin-top:4px"><i style="width:${pct(g) * 100}%"></i></span>` : ""}</span></button>` }
+function giftRow(g) { return `<button type="button" class="row" data-gift="${g.id}">${thumb(g)}<span class="grow"><b>${esc(g.name)}</b>${priceLine(g)}${g.multi && !isDone(g) ? `<span class="bar"><i style="width:${pct(g) * 100}%"></i></span>` : ""}</span>${GO}</button>` }
 function countUp(el, from, to, ms = 800) { if (!el) return; if (reduce) { el.textContent = clp(to); return } const t0 = performance.now(); (function tk(t) { let k = Math.max(0, Math.min(1, (t - t0) / ms)); k = 1 - Math.pow(1 - k, 4); el.textContent = clp(from + (to - from) * k); if (k < 1) requestAnimationFrame(tk) })(t0) }
 const aviso = () => `<p class="notice">Cada regalo es un aporte en plata de libre disposición para los novios. No es la compra ni el despacho del producto de la imagen.</p>`;
 function confetti() {
@@ -419,15 +468,17 @@ function playPending() {
   if (lvl[g.key] && !(inCasa && S.view === "foto")) { lvl[g.key].a = target(g); lvl[g.key].k = 1; paint() }
   if (gl.ready && !(inCasa && S.view === "3d")) H3.set(h, p.to);
   if (!inCasa) return; refreshUnder();
-  if (S.view === "foto") { if (!g.at) return; reveal(g.key, p.from, p.to) } else if (gl.ready) { if (S.room !== g.room && H3.has(h)) enter(g.room); H3.fill(h, p.from, p.to) }
-  toast(p.to >= 1 ? `${g.name}: listo. Ya tiene color en la casa.` : `Tu aporte ya se nota en la casa.`)
+  const aviso_ = () => toast(p.to >= 1 ? `${g.name}: listo. Ya tiene color en la casa.` : `Tu aporte ya se nota en la casa.`);
+  if (S.view === "foto") { if (!g.at) return; if (reduce) { reveal(g.key, p.from, p.to); return aviso_() } return llegaRegalo(g, p.from, p.to, ok => ok && aviso_()) }
+  if (gl.ready) { if (S.room !== g.room && H3.has(h)) enter(g.room); H3.fill(h, p.from, p.to) }
+  aviso_()
 }
 function openGift(id) { const g = byId(id); if (!g) return; if (mode() === "couple") return regaloSheet(g); S.gift = g.id; S.step = "gift"; S.amount = null; giftSheet() }
 function giftSheet() {
   const g = byId(S.gift), left = g.price - g.got, done = left <= 0;
   if (S.step === "gift") {
     const opts = g.multi ? [20000, 50000, 100000].filter(a => a < left).concat([left]) : [g.price]; if (!S.amount) S.amount = g.multi ? null : g.price;
-    return openSheet(`<div class="stack">${g.at ? `<div class="shot" style="${crop(g, .625, 3.2)}"></div>` : ""}<div><p class="muted">${roomName(g)}</p><h2>${esc(g.name)}</h2></div>
+    return openSheet(`<div class="stack">${g.at ? `<div class="shot" style="${foto(g, 1)}"></div>` : ""}<div><p class="muted">${roomName(g)}</p><h2>${esc(g.name)}</h2></div>
     ${g.multi ? `<div><p class="num" style="margin-bottom:8px"><b>${clp(g.got)}</b> <span class="muted">de ${clp(g.price)}</span></p><span class="bar pv" style="height:6px"><i class="pre" id="pre" style="width:${Math.min(1, (g.got + (S.amount || 0)) / g.price) * 100}%"></i><i style="width:${pct(g) * 100}%"></i></span></div>` : ""}
     ${W.mostrar_nombres && g.who.length ? `<p class="who">${done ? "Lo regalaron" : "Ya aportaron"}: ${g.who.map(esc).join(", ")}.</p>` : ""}
     ${done ? `<p class="state">${CHECK}Este regalo ya está completo</p>` : `
@@ -437,6 +488,7 @@ function giftSheet() {
     <label class="check"><input type="checkbox" id="gshow" ${S.showName ? "checked" : ""}>Que mi nombre aparezca entre quienes aportaron</label>
     <button type="button" class="btn pri" id="topay" ${S.amount ? "" : "disabled"}>Continuar</button>`}</div>`)
   }
+  if (S.step === "pay" && g.at) cargar(CAJA.src).catch(() => { });
   if (S.step === "pay") return openSheet(`<div class="stack"><div><p class="muted">${esc(g.name)}</p><p class="amt num">${clp(S.amount)}</p></div>
     <div class="box"><p style="font-weight:600">Los pagos todavía no están activos</p><p class="muted" style="margin-top:4px">Esta lista está en modo de prueba. Si sigues, tu aporte queda anotado como prueba para ver cómo funciona: no se mueve plata y ${esc(W.a)} y ${esc(W.b)} no reciben nada.</p></div>
     ${aviso()}<button type="button" class="btn pri" id="pay">Anotar aporte de prueba</button><button type="button" class="btn txt" id="backgift">Volver</button></div>`);
