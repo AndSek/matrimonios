@@ -1,0 +1,161 @@
+/* Color y letra de cada matrimonio. Va después de styles.css.
+   --cov y --cof: fondo y texto de la portada. --coa y --cot: el botón sobre ese fondo.
+   --pri: el mismo color, para títulos y botones sobre blanco. --tinte: su versión más suave. */
+@font-face{font-family:"Young Serif";src:url(letras/young-serif.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Bodoni Moda";src:url(letras/bodoni-moda-italic.woff2) format("woff2");font-weight:500;font-style:italic;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url(letras/bricolage-grotesque.woff2) format("woff2");font-weight:800;font-display:swap}
+[data-color=olivo]{--cov:#2f3f2c;--cof:#f4f0e3;--coa:#ecd37c;--cot:#22301f;--pri:#2f3f2c;--tinte:#f1f3ed}
+[data-color=burdeos]{--cov:#5c1526;--cof:#fbe3dd;--coa:#f6b9ae;--cot:#451019;--pri:#5c1526;--tinte:#faf0f0}
+[data-color=cielo]{--cov:#b9d5ea;--cof:#12294a;--coa:#12294a;--cot:#fff;--pri:#12294a;--tinte:#eef5fb}
+/* La silueta de la casa, para recortarla del fondo. Si cambian casa/casa.webp y casa/completa.webp (la misma, amoblada), se cambia acá (o "none" si ya viene recortada). */
+:root{--silueta:polygon(50.1% 4.5%,97.5% 39.85%,96.7% 57.4%,50.8% 93.9%,29.1% 76.4%,3.3% 56.4%,2.3% 39.3%)}
+[data-letra=clasica]{--fl:"Young Serif",Georgia,serif;--fw:400;--fs:normal;--ft:-.03em}
+[data-letra=fina]{--fl:"Bodoni Moda",Didot,Georgia,serif;--fw:500;--fs:italic;--ft:-.03em}
+[data-letra=moderna]{--fl:"Bricolage Grotesque",var(--sans);--fw:800;--fs:normal;--ft:-.05em}
+
+body{--ok:var(--pri);--ok-soft:var(--tinte);--group:var(--tinte)}
+h1,h2{font-family:var(--fl);font-weight:var(--fw);font-style:var(--fs);letter-spacing:var(--ft)}
+h2{font-size:34px;line-height:1.08;color:var(--pri)}
+.sheet h2{font-size:27px}
+.btn.pri{background:var(--pri)}
+.btn.sec,.rsvp button{background:var(--tinte);color:var(--pri)}
+.btn.sec:hover{background:var(--tinte);filter:brightness(.97)}
+.chip{background:var(--tinte)}
+.chip[aria-pressed=true],.rsvp button[aria-pressed=true]{background:var(--pri);color:#fff}
+.opt[aria-pressed=true]{border-color:var(--pri)}
+.opt[aria-pressed=true] .dot{border-color:var(--pri)}
+#nav button[aria-pressed=true]{color:var(--pri)}
+.rng input,.check input{accent-color:var(--pri)}
+.hint,.toast{background:#161514}
+.bal{background:var(--cov);color:var(--cof)}
+.bal .lab,.bal .sub{color:inherit;opacity:.85}
+.bal .big{font-family:var(--fl);font-weight:var(--fw);font-style:var(--fs)}
+.bal .acts button,.bal .acts button:hover{background:var(--coa);color:var(--cot)}
+.kpis b,.stat b{color:var(--pri)}
+
+/* bloque de color a todo el ancho */
+.franja{background:var(--cov);color:var(--cof);margin:0 calc(50% - 50vw);padding:30px max(20px,calc(50vw - 320px)) 34px}
+
+/* lo que ve el invitado va entero en el color del matrimonio; el lado de los novios queda en blanco */
+body[data-modo=guest]{background:var(--cov)}
+body[data-modo=guest] :is(#view,#nav,.proto){--ink:var(--cof);--ink2:color-mix(in srgb,var(--cof) 80%,var(--cov));--ink3:color-mix(in srgb,var(--cof) 66%,var(--cov));--line:color-mix(in srgb,var(--cof) 22%,var(--cov));--ok:var(--coa);--group:color-mix(in srgb,var(--cof) 11%,var(--cov));--tinte:var(--group);--pri:var(--cof);--bg:var(--cov);color:var(--ink)}
+body[data-modo=guest] :is(#nav,.proto){background:color-mix(in srgb,var(--cov) 90%,transparent)}
+body[data-modo=guest] .proto .seg{background:var(--group)}
+body[data-modo=guest] .proto .thumb{background:var(--cof)}
+body[data-modo=guest] .proto .seg button[aria-pressed=true]{color:var(--cov)}
+body[data-modo=guest] #view :is(.btn.pri,.chip[aria-pressed=true],.rsvp button[aria-pressed=true],.rsvp .pri,.vote[aria-pressed=true]){background:var(--coa);color:var(--cot);border-color:transparent}
+body[data-modo=guest] #view .btn{border-radius:27px;min-height:54px}
+body[data-modo=guest] #view .chip{border-radius:20px}
+body[data-modo=guest] #view .rsvp button{border-radius:26px;min-height:52px;background:none;border:1.5px solid var(--line)}
+body[data-modo=guest] #view .bar{background:var(--line)}
+body[data-modo=guest] #view .gift .bar{background:rgba(255,255,255,.36)}
+body[data-modo=guest] #view :is(.f input,.step,.vote){background:var(--group)}
+body[data-modo=guest] #view .vote[aria-pressed=true]{background:var(--coa)}
+body[data-modo=guest] #view .f input::placeholder{color:var(--ink3);opacity:1}
+body[data-modo=guest] #view .step button{background:var(--cof);color:var(--cov)}
+body[data-modo=guest] #view .song{background:none}
+body[data-modo=guest] #view .lockbox .chip{background:var(--line)}
+body[data-modo=guest] #view h2{font-size:46px;line-height:1}
+body[data-modo=guest] #under h2{font-size:34px}
+body[data-modo=guest] .stage{--ink:#161514;--ink2:rgba(22,21,20,.66);--ok:#1f5a43;color:#161514}
+body[data-modo=guest] #nav svg{display:none}
+body[data-modo=guest] #nav button{font-size:14px;padding:12px 2px 14px;color:var(--ink2)}
+body[data-modo=guest] #nav button[aria-pressed=true]{color:var(--cof);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}
+.nombres{line-height:.94;margin:0}
+.nombres>span{display:block;white-space:nowrap}
+.nombres>span+span{text-align:right}
+.nombres>span>span{display:inline-block}
+.nombres.parte>span{white-space:normal;overflow-wrap:anywhere}
+.hero .cuando{display:flex;justify-content:space-between;gap:12px;margin-top:18px;font-size:15px;font-weight:600;color:inherit}
+.casa{gap:6px;padding-top:20px}
+.stage{background:none;overflow:hidden}
+.world::before{content:"";position:absolute;left:90px;top:520px;width:860px;height:480px;background:radial-gradient(closest-side,rgba(0,0,0,.34),rgba(0,0,0,.2) 45%,transparent)}
+.silueta{position:absolute;inset:0;clip-path:var(--silueta)}
+.casita{display:block;width:100%;aspect-ratio:1;clip-path:var(--silueta)}
+
+/* los regalos como vitrina */
+.vitrina{display:grid;grid-template-columns:repeat(20,1fr);gap:8px}
+.gift,.gift.dib{position:relative;grid-column:span 10;height:200px;border-radius:14px;overflow:hidden;background:var(--cov) center/cover no-repeat;color:#fff;justify-content:flex-end;gap:0;transition:transform .14s var(--ease)}
+.gift:active{transform:scale(.98)}
+.gift:not(.dib)::before{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(24,15,8,.82))}
+.gift .in{position:relative;padding:12px 14px 13px;gap:2px;font-size:14px;width:100%}
+.gift .in b{font-size:17px;line-height:1.2}
+.gift .in svg{margin-right:5px;vertical-align:-1px}
+.gift .bar{background:rgba(255,255,255,.36);margin-top:7px}
+.gift .bar i{background:var(--coa)}
+.gift.dib{color:var(--cof)}
+.gift.dib .bar{background:color-mix(in srgb,var(--cof) 28%,var(--cov))}
+.gift.dib .bar i{background:var(--cof)}
+.gift.dib>svg{position:absolute;left:50%;top:34%;width:64px;height:64px;transform:translate(-50%,-50%);stroke:currentColor;fill:none;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+
+/* el día */
+.fecha{line-height:1}
+.fecha span{display:block}
+.fecha .sem{font:600 17px/1.3 var(--sans);letter-spacing:0}
+.fecha .n{font-size:clamp(170px,50vw,230px);line-height:1;height:.98em;margin-left:-.03em;letter-spacing:-.05em;font-variant-numeric:lining-nums}
+.fecha .mes{font-size:clamp(34px,10vw,46px);line-height:1.1;font-variant-numeric:lining-nums}
+.donde{display:flex;flex-direction:column;gap:3px;margin-top:20px;font-size:15px}
+.donde b{font-size:18px}
+.sched{gap:0;grid-template-columns:auto 1fr}
+.sched>*{border-top:1px solid var(--line);padding:13px 0;font-size:17px}
+.sched span{padding-left:22px}
+.sched b{font:var(--fs) var(--fw) 23px/1 var(--fl);color:var(--pri);font-variant-numeric:lining-nums tabular-nums}
+
+/* inicio y elección de color y letra */
+.entrada h1{font-size:clamp(42px,12vw,62px);line-height:1;text-wrap:balance}
+.entrada .casita{max-width:440px;margin:4px auto -14px}
+.muestra{background:var(--cov);color:var(--cof);border-radius:20px;padding:24px 22px 8px;overflow:hidden}
+.muestra .cuando{font-size:14px;font-weight:600;margin-top:12px}
+.muestra .casita{max-width:300px;margin:0 auto}
+.colores,.letras{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.colores button,.letras button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border-radius:14px;font-size:14px;font-weight:600;box-shadow:inset 0 0 0 1px var(--line);transition:transform .12s var(--ease)}
+.colores button:active,.letras button:active{transform:scale(.97)}
+.colores button[aria-pressed=true],.letras button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--pri)}
+.colores i{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--cov) 50%,var(--coa) 50%)}
+.letras span{font:var(--fs) var(--fw) 38px/1.15 var(--fl);letter-spacing:var(--ft);color:var(--pri)}
+
+@media (max-width:979px){
+  .gift:nth-child(5n+1){grid-column:span 20;height:224px}
+  .gift:nth-child(5n+2),.gift:nth-child(5n+5){grid-column:span 11}
+  .gift:nth-child(5n+3),.gift:nth-child(5n+4){grid-column:span 9}
+  .gift:last-child:is(:nth-child(5n+2),:nth-child(5n+4)){grid-column:span 20}
+}
+@media (min-width:980px){
+  .casa{padding-top:36px;grid-template-columns:minmax(0,1fr) 430px}
+  .hero{padding-bottom:20px}
+  .vitrina{grid-template-columns:repeat(12,1fr);gap:12px}
+  .gift,.gift.dib{grid-column:span 3;height:270px}
+  .gift:is(:nth-child(6n+1),:nth-child(6n+6)){grid-column:span 6}
+  .gift:last-child:nth-child(6n+1),.gift:last-child:nth-child(6n+4){grid-column:span 12}
+  .gift:last-child:nth-child(6n+2){grid-column:span 6}
+  .gift:last-child:nth-child(6n+5){grid-column:span 9}
+  .entrada{display:grid;grid-template-columns:1fr 420px;gap:40px;align-items:center;padding-inline:max(28px,calc(50vw - 520px))}
+}
+[data-color=cielo] .gift .bar i{background:#fff}
+@media (min-width:980px){
+  .dia{display:grid;grid-template-columns:1fr 440px;gap:56px;max-width:1000px;margin:0 auto;align-items:start}
+  .dia .franja{margin:0;padding:48px 0 0;position:sticky;top:60px}
+  .dia .col{margin:0;padding-top:48px}
+}
+.hero{min-width:0}
+body[data-modo=guest] .gift.dib{background:color-mix(in srgb,var(--cof) 13%,var(--cov))}
+.rsvp.dos{grid-template-columns:1fr 1fr}
+.sched{align-items:stretch}
+.sched>*{display:flex;align-items:center}
+[hidden]{display:none!important}
+/* confirmación: lo que respondió el invitado, y el conteo de los novios */
+.cerrada .va{font-family:var(--fl);font-weight:var(--fw);font-size:26px;line-height:1.15;margin-top:8px;overflow-wrap:anywhere}
+.cerrada .state{color:inherit}
+.rsvp.lista{grid-template-columns:1fr}
+.conteo{gap:8px}
+.conteo h3{margin-bottom:4px}
+.kpis.dos{grid-template-columns:1fr 1fr}
+.kpis.dos b{font-size:40px}
+.kpis.tres{grid-template-columns:repeat(3,1fr)}
+.pide+.pide{border-top:1px solid var(--line);padding-top:16px}
+.pide .pair{margin-top:12px}
+/* el clima del día */
+.grados{font:var(--fs) var(--fw) 46px/1.1 var(--fl);color:var(--pri);margin:6px 0 4px;display:flex;align-items:baseline;gap:12px}
+.grados span{font:400 15px/1.3 var(--sans);color:var(--ink2)}
+#clima a{text-decoration:underline;color:inherit}
+#clima .muted{margin-top:4px}
