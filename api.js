@@ -11,7 +11,7 @@ const LOCAL = (() => {
   const get = (d, slug) => d.m[slug] || err("No encontramos ese matrimonio.");
   const own = (d, slug, clave) => { const w = get(d, slug); if (w.clave !== clave) err("Este link no permite editar."); return w };
   const slugify = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "novios";
-  const CAMPOS = ["a", "b", "fecha", "diseno", "lugar", "direccion", "dress", "nota", "horario", "historia", "mostrar_nombres", "mensaje_gracias", "sillas", "guia"];
+  const CAMPOS = ["a", "b", "fecha", "diseno", "lugar", "direccion", "dress", "nota", "horario", "historia", "parte", "mostrar_nombres", "mensaje_gracias", "sillas", "guia"];
   const recibido = (w, id) => w.aportes.filter(x => x.regalo_id === id).reduce((s, x) => s + x.monto, 0);
   function vista(w, disp, priv) {
     const m = {}; ["slug", ...CAMPOS, "modo_prueba", "ejemplo"].forEach(k => m[k] = w[k]);
@@ -33,13 +33,13 @@ const LOCAL = (() => {
       if (!a || !b) err("Faltan los nombres de los novios.");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p_datos.fecha || "")) err("Falta la fecha del matrimonio.");
       const d = rd(), slug = slugify(a + " y " + b) + "-" + uid().slice(0, 4), clave = uid().replace(/-/g, "") + uid().replace(/-/g, "");
-      d.m[slug] = { slug, clave, a, b, fecha: p_datos.fecha, diseno: null, lugar: "", direccion: "", dress: "", nota: "", horario: [], historia: {}, mostrar_nombres: true, mensaje_gracias: "", sillas: 8, guia: {}, modo_prueba: true, regalos: [], aportes: [], invitados: [], canciones: [] };
+      d.m[slug] = { slug, clave, a, b, fecha: p_datos.fecha, diseno: null, lugar: "", direccion: "", dress: "", nota: "", horario: [], historia: {}, parte: {}, mostrar_nombres: true, mensaje_gracias: "", sillas: 8, guia: {}, modo_prueba: true, regalos: [], aportes: [], invitados: [], canciones: [] };
       wr(d); return { slug, clave };
     },
     /* Solo modo local: arma una lista de ejemplo para mostrar la app. Todo es inventado y la app lo dice. */
     mat_ejemplo() {
       const d = rd(), slug = "ejemplo-" + uid().slice(0, 4), clave = uid().replace(/-/g, ""), t = n => new Date(Date.now() - n * 864e5).toISOString();
-      const f = new Date(Date.now() + 83 * 864e5).toISOString().slice(0, 10);
+      const f = new Date(Date.now() + (83 + (13 - new Date(Date.now() + 83 * 864e5).getUTCDay()) % 7) * 864e5).toISOString().slice(0, 10);
       const R = [["sofa", "living", "Sofá", 1200000, 1], ["tele", "living", "Televisor", 650000, 1], ["centro", "living", "Mesa de centro", 120000, 0], ["planta", "living", "Plantas", 35000, 0],
         ["comedor", "cocina", "Mesa y sillas de comedor", 900000, 1], ["vajilla", "cocina", "Vajilla y copas", 160000, 0], ["horno", "cocina", "Horno y encimera", 700000, 1], ["tetera", "cocina", "Tetera", 30000, 0],
         ["cama", "dorm", "Cama", 900000, 1], ["veladores", "dorm", "Lámparas de velador", 70000, 0], ["alfombra", "dorm", "Alfombra", 250000, 0], ["escritorio", "pieza", "Escritorio", 300000, 0],
@@ -54,9 +54,10 @@ const LOCAL = (() => {
       ].map(([nombre, grupo, respuesta, acompanantes]) => ({ id: uid(), clave: uid(), nombre, grupo, respuesta, acompanantes, mesa: 0, origen: "novios" }));
       const C = [["Vivir mi vida", "Marc Anthony", 9], ["Dancing Queen", "ABBA", 7], ["La bicicleta", "Carlos Vives y Shakira", 6], ["Mr. Brightside", "The Killers", 5], ["Persiana americana", "Soda Stereo", 3]
       ].map(([titulo, artista, n]) => ({ id: uid(), titulo, artista, disp: "ejemplo", votos: Array.from({ length: n }, (_, i) => "ejemplo" + i) }));
-      d.m[slug] = { slug, clave, ejemplo: true, a: "Cata", b: "Nico", fecha: f, diseno: "d4", lugar: "Lugar de ejemplo", direccion: "Dirección de ejemplo 123, Santiago", dress: "Formal", nota: "La ceremonia es al aire libre.",
+      d.m[slug] = { slug, clave, ejemplo: true, a: "Cata", b: "Nico", fecha: f, diseno: "in1", lugar: "Lugar de ejemplo", direccion: "Dirección de ejemplo 123, Santiago", dress: "Formal", nota: "La ceremonia es al aire libre.",
         horario: [["17:00", "Ceremonia"], ["18:30", "Cóctel"], ["20:30", "Comida"], ["23:00", "Fiesta"]],
         historia: { caps: [{ t: "Cómo nos conocimos", x: "Acá va el texto que escriben los novios: cómo se conocieron, en sus palabras." }, { t: "El primer viaje", x: "Acá va el segundo capítulo. Se abre cuando el invitado responde la pregunta." }, { t: "Un mensaje para ti", x: "Acá va el agradecimiento que los novios dejan para quienes regalan." }], trivia: { q: "¿Dónde fue la primera cita?", ops: ["En un asado", "En la playa", "En un matrimonio"], ok: 2 } },
+        parte: { na: "Catalina", nb: "Nicolás", pa1: "Andrés Rojas Fuentes", pa2: "Carmen Soto Vidal", pb1: "Pedro Silva Lagos", pb2: "Elena Bravo Ríos", tipo: "Religiosa", rec: "", recdir: "", rsvp: "", pie: "Santiago, " + new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(new Date()) },
         mostrar_nombres: true, mensaje_gracias: "", sillas: 8, guia: {}, modo_prueba: true, regalos: R, aportes: A, invitados: I, canciones: C };
       wr(d); return { slug, clave };
     },

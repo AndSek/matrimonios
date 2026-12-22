@@ -75,8 +75,8 @@ function ingest(d) {
   G = d.regalos.map(r => { const c = CATK[r.clave]; return { id: r.id, key: r.clave, room: r.pieza, name: r.nombre, price: r.precio, got: r.recibido, multi: r.entre_varios, who: r.quienes || [], at: c ? c.at : null } });
   const keep_ = S.pending ? S.pending.hid : drop.key; Object.keys(lvl).forEach(k => { if (!G.some(g => g.key === k)) delete lvl[k] });
   G.forEach(g => { if (!g.at) return; if (!lvl[g.key]) lvl[g.key] = { a: target(g), k: 1 }; else if (g.key !== keep_) { lvl[g.key].a = target(g); lvl[g.key].k = 1 } });
-  const me = MIS[S.slug] || (MIS[S.slug] = {}); Object.assign(me, { a: W.a, b: W.b, fecha: W.fecha, diseno: W.diseno }); if (d.yo_regale) me.regale = true; saveMis();
-  if (!W.horario) W.horario = []; if (!W.historia) W.historia = {}; if (!W.guia) W.guia = {};
+  const me = MIS[S.slug] || (MIS[S.slug] = {}); Object.assign(me, { a: W.a, b: W.b, fecha: W.fecha, diseno: W.diseno, parte: W.parte }); if (d.yo_regale) me.regale = true; saveMis();
+  if (!W.horario) W.horario = []; if (!W.historia) W.historia = {}; if (!W.parte) W.parte = {}; if (!W.guia) W.guia = {};
   document.title = `${W.a} y ${W.b}`;
 }
 async function load() {
@@ -88,7 +88,7 @@ async function load() {
 /* guardar campos del matrimonio sin recargar toda la pantalla: junta los cambios y los manda cada 0,6 s */
 let saveT = 0, saveQ = {};
 function saveSoon(patch) { Object.assign(saveQ, patch); Object.assign(W, patch); clearTimeout(saveT); mark("Guardando"); saveT = setTimeout(flush, 600) }
-async function flush() { clearTimeout(saveT); const q = saveQ; saveQ = {}; if (!Object.keys(q).length) return; try { await call("mat_guardar", own({ p_datos: q })); mark("Cambios guardados"); Object.assign(MIS[S.slug], { a: W.a, b: W.b, fecha: W.fecha, diseno: W.diseno }); saveMis() } catch (e) { mark("No se guardó") } }
+async function flush() { clearTimeout(saveT); const q = saveQ; saveQ = {}; if (!Object.keys(q).length) return; try { await call("mat_guardar", own({ p_datos: q })); mark("Cambios guardados"); Object.assign(MIS[S.slug], { a: W.a, b: W.b, fecha: W.fecha, diseno: W.diseno, parte: W.parte }); saveMis() } catch (e) { mark("No se guardó") } }
 function mark(t) { S.saved = t; const el = $("#saved"); if (el) el.textContent = t }
 
 /* ---------- la casa: dos vistas (foto con zonas que toman color, o 3D) ---------- */
@@ -254,16 +254,42 @@ const between = (a, b) => `<div style="display:flex;justify-content:space-betwee
 async function share(url, text) { if (navigator.share) { try { await navigator.share({ text, url }); return } catch (e) { if (e.name === "AbortError") return } } try { await navigator.clipboard.writeText(url); toast("Link copiado. Pégalo donde quieras mandarlo.") } catch (e) { openSheet(`<div class="stack"><h2>Copia este link</h2><label class="f">Link<input type="text" readonly value="${esc(url)}" onfocus="this.select()"></label></div>`) } }
 
 /* ---------- invitaciones ---------- */
-const DES = [{ k: "d1", name: "Clásica", note: "Blanca, con marco fino" }, { k: "d2", name: "Noche", note: "Azul oscuro, letra grande" }, { k: "d3", name: "Limón", note: "Amarilla, directa" }, { k: "d4", name: "Olivo", note: "Verde, con arco" }, { k: "d5", name: "Granada", note: "Burdeos, en diagonal" }, { k: "d6", name: "Cielo", note: "Celeste, fecha grande" }];
-function invHTML(k, w = W) {
-  const f = `<span class="when">${cap(fdate(w))}</span>`, d = dnum(w), a = esc(w.a), b = esc(w.b);
-  return ({ d1: `<span class="fr"><span class="sm">Nos casamos</span><span class="nm">${a} <em>&amp;</em> ${b}</span>${f}</span>`,
-    d2: `<span class="nm">${a}<br><em>&amp;</em> ${b}</span><span class="ft">${f}<span class="sm">¿Nos acompañas?</span></span>`,
-    d3: `<span class="sm">${d.join(".")}</span><span class="nm">${a}<br>y ${b}<br>se casan</span><span class="sm">¿Vienes?</span>`,
-    d4: `<span class="arch"><span class="nm">${esc(w.a[0])} <em>&amp;</em> ${esc(w.b[0])}</span></span><span class="ft"><span class="nm2">${a} y ${b}</span>${f}</span>`,
-    d5: `<span class="nm">${a}</span><span class="amp">&amp;</span><span class="nm r">${b}</span>${f}`,
-    d6: `<span class="big">${d.join("<br>")}</span><span class="ft"><span class="nm2">${a} y ${b}</span><span class="sm">Nos casamos. ¿Nos acompañas?</span></span>` })[k]
+/* Partes de matrimonio formales. El texto sigue la fórmula que se usa en Chile: los papás de cada uno arriba,
+   "participan a usted el matrimonio de sus hijos", la ceremonia, la recepción y R.S.V.P. al pie. */
+const DES = [{ k: "in1", name: "Tradicional", note: "Blanca, con marco en relieve" }, { k: "in2", name: "Inglesa", note: "Marfil, con letra inglesa" }, { k: "in3", name: "Dorada", note: "Monograma y filete dorados" }, { k: "in4", name: "Marina", note: "Borde y tinta azul marino" }];
+const dis = w => DES.some(d => d.k === w.diseno) ? w.diseno : "in1"; /* las listas con un diseño que ya no existe pasan a la Tradicional */
+const yo = n => /^\s*(h?[ií]|y[^aeiouáéíóú])/i.test(n) ? "e" : "y";
+const PARTE_TIPO = ["Religiosa", "Civil"], TENIDA = { "Formal": "Tenida formal", "Elegante sport": "Tenida elegante sport", "Cóctel": "Tenida de cóctel" };
+function textoParte(w) {
+  const p = w.parte || {}, a = (p.na || w.a || "").trim(), b = (p.nb || w.b || "").trim();
+  const papas = [[p.pa1, p.pa2], [p.pb1, p.pb2]].map(l => l.map(x => (x || "").trim()).filter(Boolean)), n = papas[0].length + papas[1].length, ambos = papas[0].length && papas[1].length;
+  const hs = (w.horario || []).filter(h => h[0]), hora = (hs.find(h => /ceremonia|misa|civil|iglesia/i.test(h[1])) || hs[0] || [""])[0];
+  const en = (l, d) => l ? ` en ${esc(l)}${d ? ` (${esc(d)})` : ""}` : d ? ` en ${esc(d)}` : "";
+  return {
+    a: esc(a), b: esc(b), y: yo(b), ia: esc((a[0] || "").toUpperCase()), ib: esc((b[0] || "").toUpperCase()), papas: papas.map(l => l.map(esc)), n,
+    participan: !n ? "Participamos a usted nuestro matrimonio" : `${n > 1 ? "Participan" : "Participa"} a usted el matrimonio de${ambos ? " sus hijos" : ""}`,
+    invitan: !n ? "y le invitamos" : n > 1 ? "y le invitan" : "y le invita",
+    ceremonia: `a la ceremonia${p.tipo ? " " + esc(p.tipo.toLowerCase()) : ""} que se efectuará${w.lugar || w.direccion ? en(w.lugar, w.direccion) + "," : ""} el ${fdate(w)}${hora ? `, a las ${esc(hora)} horas` : ""}`,
+    recepcion: p.rec || p.recdir ? `y a una recepción${en(p.rec, p.recdir)}` : "y a la recepción que se ofrecerá a continuación",
+    pie: [["R.S.V.P.", esc(p.rsvp)].filter(Boolean).join(" "), TENIDA[w.dress] || ""].filter(Boolean).join("<br>"), lugarFecha: esc(p.pie)
+  }
 }
+function invHTML(k, w = W) {
+  const t = textoParte(w), s = (c, x) => x ? `<span class="${c}">${x}</span>` : "";
+  const papas = t.n ? `<span class="pp">${t.papas.map(l => `<span>${l.map(x => `<b>${x}</b>`).join("")}</span>`).join("")}</span>` : "", pie = `<span class="pi"><span>${t.pie}</span><span>${t.lugarFecha}</span></span>`;
+  const mono = `<span class="mo"><i>${t.ia}</i><i>${t.ib}</i></span>`, nm = `<span class="nm"><span>${t.a}</span> <span>${t.y} ${t.b}</span></span>`, nm3 = `<span class="nm"><span>${t.a}</span><small>${t.y}</small><span>${t.b}</span></span>`;
+  const inv = s("tx", `${t.invitan} ${t.ceremonia}`) + s("tx", `${t.recepcion}.`);
+  const cuerpo = ({
+    in1: papas + s("tx", t.participan) + nm + inv + pie,
+    in2: mono + papas + s("tx", t.participan) + nm + inv + pie,
+    in3: mono + papas + s("tx", t.participan) + nm3 + inv + pie,
+    in4: nm3 + s("tx", t.n ? "junto a sus padres" : "") + papas + s("tx", `tienen el agrado de invitar a usted ${t.ceremonia.replace(" que se efectuará", " de su matrimonio, que se efectuará")}`) + s("tx", `${t.recepcion}.`) + pie })[k];
+  return `${k === "in3" ? FILETE : ""}<span class="pt">${cuerpo}</span>`
+}
+const FILETE = '<svg class="fi" viewBox="0 0 250 350" aria-hidden="true"><path d="M20 10H230A10 10 0 0 0 240 20V330A10 10 0 0 0 230 340H20A10 10 0 0 0 10 330V20A10 10 0 0 0 20 10Z" stroke-width="1.1"/><path d="M23 13.5H227A12 12 0 0 0 236.500 23V327A12 12 0 0 0 227 336.500H23A12 12 0 0 0 13.500 327V23A12 12 0 0 0 23 13.500Z" stroke-width=".4"/></svg>';
+/* si el texto es largo, achica la letra hasta que quepa entero */
+function ajustaPartes() { $$(".inv .pt").forEach(p => { let z = 1; p.style.setProperty("--z", 1); while (z > .62 && (p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)) p.style.setProperty("--z", z -= .03) }) }
+document.fonts.addEventListener("loadingdone", ajustaPartes);
 let caruRaf = 0;
 function caruPaint() {
   caruRaf = 0; const c = $("#caru"); if (!c) return; const mid = c.scrollLeft + c.clientWidth / 2; let best = 0, bd = 1e9;
@@ -271,14 +297,14 @@ function caruPaint() {
     el.style.transform = `translateY(${(a * 14).toFixed(1)}px) rotate(${(Math.max(-1.6, Math.min(1.6, d)) * 4).toFixed(2)}deg) scale(${(1 - a * .13).toFixed(3)})`; el.style.opacity = (1 - a * .28).toFixed(2); el.style.zIndex = 10 - Math.round(a * 4) });
   if (best !== S.design) { S.design = best; desInfo() }
 }
-function desInfo() { const d = DES[S.design], on = W.diseno === d.k; $("#desname").textContent = d.name; $("#desnote").textContent = d.note; $$("#dots button").forEach((b, i) => b.setAttribute("aria-pressed", i === S.design)); const p = $("#pickdes"); p.disabled = on; p.textContent = on ? "Esta es la invitación elegida" : `Elegir la invitación ${d.name}` }
+function desInfo() { const d = DES[S.design], on = !!W.diseno && dis(W) === d.k; $("#desname").textContent = d.name; $("#desnote").textContent = d.note; $$("#dots button").forEach((b, i) => b.setAttribute("aria-pressed", i === S.design)); const p = $("#pickdes"); p.disabled = on; p.textContent = on ? "Esta es la invitación elegida" : `Elegir la invitación ${d.name}` }
 function caruGo(i, smooth) { const c = $("#caru"), el = c && c.children[i]; if (!el) return; c.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - c.clientWidth / 2, behavior: smooth && !reduce ? "smooth" : "auto" }) }
 function mountCarousel() {
   const c = $("#caru"); if (!c) return; c.addEventListener("scroll", () => { if (!caruRaf) caruRaf = requestAnimationFrame(caruPaint) }, { passive: true });
   let down = null; c.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") down = { x: e.clientX, l: c.scrollLeft, m: false } });
   addEventListener("pointermove", e => { if (!down || !c.isConnected) return; const dx = e.clientX - down.x; if (Math.abs(dx) > 4) { down.m = true; c.classList.add("drag"); c.scrollLeft = down.l - dx } });
   addEventListener("pointerup", () => { if (!down) return; const m = down.m; down = null; if (m && c.isConnected) { c.dataset.moved = 1; setTimeout(() => { c.classList.remove("drag"); delete c.dataset.moved; caruGo(S.design, true) }, 0) } });
-  caruGo(S.design, false); caruPaint(); desInfo()
+  ajustaPartes(); caruGo(S.design, false); caruPaint(); desInfo()
 }
 
 /* ---------- invitados y mesas ---------- */
@@ -322,7 +348,7 @@ function render() {
   $("#view").innerHTML = `<div class="view">${VIEWS[S.tab]()}</div>`; scrollTo(0, 0); after()
 }
 function keep() { const y = scrollY; if (stageEl.parentNode) stageEl.remove(); $("#view").innerHTML = `<div class="view" style="animation:none">${VIEWS[S.tab]()}</div>`; after(); scrollTo(0, y) }
-function after() { if (S.tab === "casa") mountStage(); if (S.tab === "panel") countUp($("#tot"), 0, total(), 1000); bars(); if (S.tab === "invita") mountCarousel() }
+function after() { if (S.tab === "casa") mountStage(); if (S.tab === "panel") countUp($("#tot"), 0, total(), 1000); bars(); if (S.tab === "invita") mountCarousel(); else ajustaPartes() }
 function overviewHTML() {
   if (!G.length) return `<div class="empty"><p>La lista todavía no tiene regalos.</p><p class="muted">${clave() ? "Agrégalos desde Mi lista, en la vista de novios." : "Vuelve cuando los novios la tengan lista."}</p></div>`;
   const d = G.filter(isDone).length, v = byId("viaje"), rooms = Object.keys(ROOMS).filter(k => ROOMS[k].f === S.floor), otros = G.filter(g => !ROOMS[g.room]);
@@ -334,14 +360,17 @@ function overviewHTML() {
 function roomHTML(k) { const l = G.filter(g => g.room === k).sort((a, b) => a.price - b.price); return `<div><h2>${ROOMS[k].name}</h2><p class="muted" style="margin-top:4px">${l.length ? "Toca un regalo en la casa o elige acá." : "Los novios no pidieron nada para esta pieza."}</p></div><div class="rows">${l.map(giftRow).join("")}</div>${l.length ? aviso() : ""}` }
 const BANDS = { all: ["Todos", () => true], b1: ["Hasta $100.000", g => g.price <= 100000], b2: ["$100.000 a $500.000", g => g.price > 100000 && g.price <= 500000], b3: ["Más de $500.000", g => g.price > 500000] };
 const RSL = { si: "Confirmaste que vas", quizas: "Respondiste tal vez", no: "Avisaste que no vas", "": "Falta que confirmes" };
-const wcard = (slug, w) => `<button type="button" class="wed" data-wed="${esc(slug)}"><span class="inv mini ${w.diseno || "d1"}" aria-hidden="true">${invHTML(w.diseno || "d1", w)}</span>
+const wcard = (slug, w) => `<button type="button" class="wed" data-wed="${esc(slug)}"><span class="inv mini ${dis(w)}" aria-hidden="true">${invHTML(dis(w), w)}</span>
   <span class="grow"><b>${esc(w.a)} y ${esc(w.b)}</b><span class="muted">${cap(fdate(w))}</span><span class="muted num">${faltan(w)}</span>
   ${w.clave ? `<span class="state">Tu lista</span>` : `<span class="state ${w.inv && w.inv.respuesta === "si" ? "ok" : w.inv ? "no" : "later"}">${w.inv && w.inv.respuesta === "si" ? CHECK : ""}${RSL[w.inv ? w.inv.respuesta : ""]}</span>`}</span>${GO}</button>`;
 const diaHTML = w => `<div class="kv"><span class="muted">Fecha</span><b>${cap(fdate(w))}</b></div>
   <div class="kv"><span class="muted">Lugar</span><b>${esc(w.lugar) || "Por confirmar"}</b>${w.direccion ? `<span class="muted">${esc(w.direccion)}</span>` : ""}</div>
+  ${w.parte && (w.parte.rec || w.parte.recdir) ? `<div class="kv"><span class="muted">Recepción</span><b>${esc(w.parte.rec || w.parte.recdir)}</b>${w.parte.rec && w.parte.recdir ? `<span class="muted">${esc(w.parte.recdir)}</span>` : ""}</div>` : ""}
   ${w.dress || w.nota ? `<div class="kv"><span class="muted">Dress code</span><b>${esc(w.dress) || "Sin indicación"}</b>${w.nota ? `<span class="muted">${esc(w.nota)}</span>` : ""}</div>` : ""}`;
 const schedHTML = () => W.horario.filter(h => h[0] || h[1]).length ? `<div><h3>Horario</h3><div class="sched">${W.horario.filter(h => h[0] || h[1]).map(([h, t]) => `<b>${esc(h)}</b><span>${esc(t)}</span>`).join("")}</div></div>` : "";
 const DRESS = ["Formal", "Elegante sport", "Cóctel", "Libre"];
+const pin = (k, l, ph, max = 80, aria = "") => `<label class="f">${l}<input type="text" data-p="${k}" value="${esc(W.parte[k])}" placeholder="${ph}" maxlength="${max}" autocomplete="off"${aria ? ` aria-label="${aria}"` : ""}></label>`;
+const pintaPartes = () => { $$("#caru .inv").forEach((el, i) => el.innerHTML = invHTML(DES[i].k)); ajustaPartes() };
 const VIEWS = {
   home() {
     const all = Object.entries(MIS).filter(([, w]) => w.a && w.fecha), mine = all.filter(([, w]) => w.clave), inv = all.filter(([, w]) => !w.clave).sort((a, b) => a[1].fecha < b[1].fecha ? -1 : 1);
@@ -353,7 +382,7 @@ const VIEWS = {
   <p class="notice">${API.remoto ? "" : "Esto es un mockup para mostrar la idea. Lo que hagas queda solo en este navegador: no lo ve nadie más y los links no se abren en otro teléfono. "}Los pagos todavía no están activos: las listas funcionan en modo de prueba y no se mueve plata.</p></div>` },
   dia() {
     const me = MIS[S.slug].inv || {}, r = me.respuesta || "";
-    return `<div class="col">${W.diseno ? `<div class="inv ${W.diseno} solo" aria-hidden="true">${invHTML(W.diseno)}</div>` : ""}${head("El día", `${esc(W.a)} y ${esc(W.b)} se casan el ${fdate()}.`)}
+    return `<div class="col">${W.diseno ? `<div class="inv ${dis(W)} solo">${invHTML(dis(W))}</div>` : ""}${head("El día", `${esc(W.a)} y ${esc(W.b)} se casan el ${fdate()}.`)}
   <div class="stack"><div><h3>Tu confirmación</h3><p class="muted" style="margin-top:4px">${RSL[r]}.</p></div>
     <label class="f">Tu nombre<input type="text" id="rname" value="${esc(me.nombre || S.name)}" placeholder="Cómo te conocen los novios" autocomplete="name"></label>
     <div class="rsvp">${[["si", "Voy"], ["quizas", "Tal vez"], ["no", "No puedo"]].map(([k, l]) => `<button type="button" data-wrsvp="${k}" aria-pressed="${r === k}">${l}</button>`).join("")}</div>
@@ -419,19 +448,28 @@ const VIEWS = {
   <div class="rows" id="glist">${guestRows()}</div></div>` },
   mas() {
     const r = (k, t, s) => `<button type="button" class="row" data-tab="${k}" style="min-height:56px"><span class="grow"><b>${t}</b><span class="muted">${s}</span></span>${GO}</button>`;
-    return `<div class="col">${head("Más")}<div class="rows">${r("invita", "Invitación", W.diseno ? `Elegida: ${DES.find(d => d.k === W.diseno).name}` : "Elige un diseño y mándala por WhatsApp")}${r("mesas", "Mesas", `${INV().filter(g => g.mesa).length} de ${seatable().length} personas con mesa`)}${r("musica", "Canciones", `${D.canciones.length} propuestas`)}${r("historiaEd", "Su historia", caps().length ? `${caps().length} de 3 capítulos escritos` : "Todavía sin escribir")}${r("guia", "Guía paso a paso", (x => `${x.filter(y => y.d).length} de ${x.length} pasos listos`)(TODO()))}${r("cuenta", "Pagos, tarifa y tu link", "Qué está activo y qué falta")}</div></div>` },
+    return `<div class="col">${head("Más")}<div class="rows">${r("invita", "Invitación", W.diseno ? `Elegida: ${DES.find(d => d.k === dis(W)).name}` : "Elige un diseño y mándala por WhatsApp")}${r("mesas", "Mesas", `${INV().filter(g => g.mesa).length} de ${seatable().length} personas con mesa`)}${r("musica", "Canciones", `${D.canciones.length} propuestas`)}${r("historiaEd", "Su historia", caps().length ? `${caps().length} de 3 capítulos escritos` : "Todavía sin escribir")}${r("guia", "Guía paso a paso", (x => `${x.filter(y => y.d).length} de ${x.length} pasos listos`)(TODO()))}${r("cuenta", "Pagos, tarifa y tu link", "Qué está activo y qué falta")}</div></div>` },
   cuenta() {
     const o = (t, d, s) => `<div class="row" style="align-items:flex-start"><span class="grow"><b>${t}</b><span class="muted">${d}</span></span>${s ? `<span class="state later">${s}</span>` : ""}</div>`;
     return `<div class="col">${head("Pagos, tarifa y tu link", "", 1)}
   <div class="stack"><h3>Tu link de novios</h3><p class="muted">Es la única llave para editar esta lista. Guárdalo: quien lo tenga puede editarla, y si lo pierdes no hay cómo recuperarlo todavía.</p><button type="button" class="btn sec" id="copynov">Copiar mi link de novios</button></div>
   <div><h3>Qué falta</h3><div class="rows" style="margin-top:6px">${o("Pagos reales", "Hoy los aportes son de prueba. Falta elegir el proveedor de pagos y cómo llega la plata a tu cuenta.", "Pendiente")}${o("Tarifa", "Hay tres opciones conversadas: comisión por regalo, cuota fija o mixta. Los montos no están definidos.", "Por definir")}${o("Avisos por WhatsApp", "El aviso automático cuando llega un regalo.", "Pendiente")}${o("Fotos por QR", "Un código por mesa para juntar las fotos de la fiesta.", "Pendiente")}${o("Entrar con cuenta", "Hoy se entra solo con el link, sin correo ni clave.", "Por definir")}</div></div></div>` },
   invita() {
-    S.design = Math.max(0, DES.findIndex(d => d.k === W.diseno)); const d = DES[S.design];
+    S.design = Math.max(0, DES.findIndex(d => d.k === dis(W))); const d = DES[S.design];
     return `<div class="col">${head("La invitación", "Elige un diseño y mándala por WhatsApp con el link de tu lista. Desliza para verlos.", 1)}
   <div class="caru" id="caru" aria-label="Diseños de invitación">${DES.map((x, i) => `<button type="button" class="inv ${x.k}" data-des="${i}" aria-label="Diseño ${x.name}">${invHTML(x.k)}</button>`).join("")}</div>
   <div class="caruinfo"><div><b id="desname">${d.name}</b><span class="muted" id="desnote">${d.note}</span></div><div class="dots" id="dots">${DES.map((x, i) => `<button type="button" data-des="${i}" aria-label="${x.name}" aria-pressed="${i === S.design}"></button>`).join("")}</div></div>
   <div class="stack"><button type="button" class="btn pri" id="pickdes"></button><button type="button" class="btn sec" id="sendinv">Mandar la invitación por WhatsApp</button>
-  <p class="notice">Se abre WhatsApp con el mensaje y el link listos, y tú eliges a quién mandarlo. La invitación elegida se ve cuando el invitado abre el link.</p></div></div>` },
+  <p class="notice">Se abre WhatsApp con el mensaje y el link listos, y tú eliges a quién mandarlo. La invitación elegida se ve cuando el invitado abre el link.</p></div>
+  <div class="stack"><div><h3>Lo que dice el parte</h3><p class="muted" style="margin-top:4px">Se actualiza mientras escribes. <span id="saved">${S.saved || "Cada cambio se guarda solo."}</span></p></div>
+    <div class="pair">${pin("na", `Nombre de ${esc(W.a)}`, "Como va en el parte", 60)}${pin("nb", `Nombre de ${esc(W.b)}`, "Como va en el parte", 60)}</div>
+    ${pin("pa1", `Papás de ${esc(W.a)}`, "Nombre y apellidos")}${pin("pa2", "", "Nombre y apellidos", 80, `Papás de ${esc(W.a)}, segunda persona`)}
+    ${pin("pb1", `Papás de ${esc(W.b)}`, "Nombre y apellidos")}${pin("pb2", "", "Nombre y apellidos", 80, `Papás de ${esc(W.b)}, segunda persona`)}
+    <p class="muted">Si los dejas en blanco, invitan ustedes. Si alguien falleció, se acostumbra poner una cruz después del nombre: †</p>
+    <div class="stack"><span class="f">Ceremonia</span><div class="chips">${PARTE_TIPO.map(x => `<button type="button" class="chip" data-tipo="${x}" aria-pressed="${W.parte.tipo === x}">${x}</button>`).join("")}</div></div>
+    ${pin("rec", "Recepción, si es en otro lugar", "Nombre del lugar", 120)}${pin("recdir", "Dirección de la recepción", "Calle, número y comuna", 200)}
+    ${pin("rsvp", "Teléfono o correo para confirmar", "Opcional, también confirman en la app", 80)}${pin("pie", "Ciudad y fecha del parte", "Santiago, diciembre de 2026", 60)}
+    <button type="button" class="btn sec" data-tab="datos">Cambiar la fecha, la hora o el lugar</button></div></div>` },
   mesas() {
     const free = seatable().filter(g => !g.mesa), n = nTables(), CAPN = W.sillas;
     return `<div class="col">${head("Mesas", "Toca a una persona y después la mesa. Para sacarla, tócala en su mesa.", 1)}
@@ -578,6 +616,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.plus) return rsvp("si", Math.max(0, Math.min(5, ((MIS[S.slug].inv || {}).acompanantes || 0) + +t.dataset.plus))).catch(() => { });
   if (t.id === "mapa") return window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([W.lugar, W.direccion].filter(Boolean).join(", ")), "_blank", "noopener");
   if (t.id === "calen") return ics();
+  if (t.dataset.tipo) { W.parte.tipo = W.parte.tipo === t.dataset.tipo ? "" : t.dataset.tipo; saveSoon({ parte: W.parte }); $$("[data-tipo]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tipo === W.parte.tipo)); return pintaPartes() }
   if (t.dataset.dress) { saveSoon({ dress: W.dress === t.dataset.dress ? "" : t.dataset.dress }); $$("[data-dress]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dress === W.dress)); $("#prev").innerHTML = diaHTML(W); return }
   if (t.id === "addh") { W.horario.push(["", ""]); saveSoon({ horario: W.horario }); return keep() }
   if (t.dataset.delh) { W.horario.splice(+t.dataset.delh, 1); saveSoon({ horario: W.horario }); return keep() }
@@ -621,6 +660,7 @@ document.addEventListener("input", e => {
   const el = e.target, d = el.dataset;
   if (el.id === "amtr") { S.amount = +el.value; $$("[data-amt]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.amt === S.amount)); $("#topay").disabled = false; return amtSync() }
   if (d.w) { if ((d.w === "a" || d.w === "b" || d.w === "fecha") && !el.value.trim()) return; saveSoon({ [d.w]: el.value }); const p = $("#prev"); if (p) p.innerHTML = diaHTML(W); return }
+  if (d.p) { W.parte[d.p] = el.value; saveSoon({ parte: W.parte }); return pintaPartes() }
   if (d.sh) { W.horario[+d.sh][0] = el.value; return saveSoon({ horario: W.horario }) }
   if (d.st) { W.horario[+d.st][1] = el.value; return saveSoon({ horario: W.horario }) }
   const H = W && W.historia; if (!H) return;
