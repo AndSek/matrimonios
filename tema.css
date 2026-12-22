@@ -7,7 +7,7 @@
 [data-color=olivo]{--cov:#2f3f2c;--cof:#f4f0e3;--coa:#ecd37c;--cot:#22301f;--pri:#2f3f2c;--tinte:#f1f3ed}
 [data-color=burdeos]{--cov:#5c1526;--cof:#fbe3dd;--coa:#f6b9ae;--cot:#451019;--pri:#5c1526;--tinte:#faf0f0}
 [data-color=cielo]{--cov:#b9d5ea;--cof:#12294a;--coa:#12294a;--cot:#fff;--pri:#12294a;--tinte:#eef5fb}
-/* La silueta de la casa, para recortarla del fondo. Si cambia casa/casa.webp, se cambia acá (o "none" si ya viene recortada). */
+/* La silueta de la casa, para recortarla del fondo. Si cambian casa/casa.webp y casa/completa.webp (la misma, amoblada), se cambia acá (o "none" si ya viene recortada). */
 :root{--silueta:polygon(50.1% 4.5%,97.5% 39.85%,96.7% 57.4%,50.8% 93.9%,29.1% 76.4%,3.3% 56.4%,2.3% 39.3%)}
 [data-letra=clasica]{--fl:"Young Serif",Georgia,serif;--fw:400;--fs:normal;--ft:-.03em}
 [data-letra=fina]{--fl:"Bodoni Moda",Didot,Georgia,serif;--fw:500;--fs:italic;--ft:-.03em}

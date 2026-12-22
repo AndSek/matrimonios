@@ -360,7 +360,7 @@ const pintaPartes = () => { $$("#caru .inv").forEach((el, i) => el.innerHTML = i
 const VIEWS = {
   home() {
     const all = Object.entries(MIS).filter(([, w]) => w.a && w.fecha), mine = all.filter(([, w]) => w.clave), inv = all.filter(([, w]) => !w.clave).sort((a, b) => a[1].fecha < b[1].fecha ? -1 : 1);
-    return `${all.length ? "" : `<section class="franja entrada"><h1>Una casa que se llena con cada regalo</h1><img src="casa/casa.webp" alt="Casa amoblada vista desde arriba" class="casita"></section>`}<div class="col">${all.length ? `<div><h2>Tus matrimonios</h2><p class="muted" style="margin-top:4px">El tuyo y los que abriste en este navegador.</p></div>` : ""}
+    return `${all.length ? "" : `<section class="franja entrada"><h1>Una casa que se llena con cada regalo</h1><img src="casa/completa.webp" alt="Casa amoblada vista desde arriba" class="casita"></section>`}<div class="col">${all.length ? `<div><h2>Tus matrimonios</h2><p class="muted" style="margin-top:4px">El tuyo y los que abriste en este navegador.</p></div>` : ""}
   ${mine.length ? `<div class="stack"><h3>Tu matrimonio</h3>${mine.map(([s, w]) => wcard(s, w)).join("")}</div>` : ""}
   ${inv.length ? `<div class="stack">${between("<h3>Te invitaron</h3>", `<span class="muted num">${inv.length} ${inv.length === 1 ? "matrimonio" : "matrimonios"}</span>`)}${inv.map(([s, w]) => wcard(s, w)).join("")}</div>` : ""}
   <div class="stack">${API.remoto ? "" : `<button type="button" class="btn ${all.length ? "sec" : "pri"}" id="ejemplo">Ver una lista de ejemplo</button>`}<button type="button" class="btn ${mine.length || !API.remoto ? "sec" : "pri"}" id="crear">Crear mi lista de novios</button>
@@ -383,7 +383,7 @@ const VIEWS = {
   ${W.diseno ? `<div class="inv ${dis(W)} solo">${invHTML(dis(W))}</div>` : ""}</div></div>` },
   estilo() {
     return `<div class="col">${head("Color y letra", `Cambian toda la página que ven tus invitados. <span id="saved">${S.saved || "Cada cambio se guarda solo."}</span>`, 1)}
-  <div class="muestra">${nombres(W, 84)}<p class="cuando"><span>${fdate().replace(/^\S+ /, "")}</span></p><img src="casa/casa.webp" alt="" class="casita"></div>
+  <div class="muestra">${nombres(W, 84)}<p class="cuando"><span>${fdate().replace(/^\S+ /, "")}</span></p><img src="casa/completa.webp" alt="" class="casita"></div>
   <div class="stack"><h3>Color</h3><div class="colores">${COLORES.map(([k, n]) => `<button type="button" data-estilo="color" data-v="${k}" data-color="${k}" aria-pressed="${document.body.dataset.color === k}"><i></i>${n}</button>`).join("")}</div></div>
   <div class="stack"><h3>Letra</h3><div class="letras">${LETRAS.map(([k, n]) => `<button type="button" data-estilo="letra" data-v="${k}" data-letra="${k}" aria-pressed="${document.body.dataset.letra === k}"><span>${esc(W.a[0])}&amp;${esc(W.b[0])}</span>${n}</button>`).join("")}</div></div>
   <button type="button" class="btn pri" data-as="guest" data-to="casa">Verla como invitado</button></div>` },
