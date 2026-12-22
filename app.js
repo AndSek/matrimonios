@@ -245,16 +245,17 @@ async function share(url, text) { if (navigator.share) { try { await navigator.s
 /* ---------- invitaciones ---------- */
 /* Partes de matrimonio formales. El texto sigue la fórmula que se usa en Chile: los papás de cada uno arriba,
    "participan a usted el matrimonio de sus hijos", la ceremonia, la recepción y R.S.V.P. al pie. */
-const ESTILOS = { formal: "Formales", cursiva: "En cursiva", moderna: "Modernas" };
+const ESTILOS = { formal: "Formales", cursiva: "En cursiva", doble: "Dos tarjetas", moderna: "Modernas" };
 const DES = [{ k: "in1", c: "formal", name: "Tradicional", note: "Blanca, con marco en relieve" }, { k: "in2", c: "formal", name: "Inglesa", note: "Marfil, con letra inglesa" }, { k: "in3", c: "formal", name: "Dorada", note: "Monograma y filete dorados" }, { k: "in4", c: "formal", name: "Marina", note: "Borde y tinta azul marino" },
   { k: "in8", c: "formal", name: "Lineal", note: "Horizontal, con la fecha al centro", h: 1 },
   { k: "in5", c: "cursiva", name: "Hilado", note: "Papel hilado, con una ramita dorada", h: 1 }, { k: "in6", c: "cursiva", name: "Verjurado", note: "Marfil, como los partes de los años 20", h: 1 }, { k: "in7", c: "cursiva", name: "Azul", note: "Tinta azul y marco en relieve", h: 1 },
-  { k: "in9", c: "cursiva", name: "Dos tarjetas", note: "Doble filete burdeos, con una tarjeta chica para la recepción o la fiesta", h: 1 },
+  { k: "t2a", c: "doble", name: "Burdeos", note: "Doble filete burdeos, y una tarjeta chica para la fiesta", h: 1 }, { k: "t2b", c: "doble", name: "Marino", note: "Papel hilado, filete fino y tinta azul", h: 1 },
+  { k: "t2c", c: "doble", name: "Relieve", note: "Marfil, con el marco en relieve y sin color", h: 1 }, { k: "t2d", c: "doble", name: "Verde", note: "Filete verde y tinta gris", h: 1 },
   { k: "d1", c: "moderna", name: "Clásica", note: "Blanca, con marco fino" }, { k: "d2", c: "moderna", name: "Noche", note: "Azul oscuro, letra grande" }, { k: "d3", c: "moderna", name: "Limón", note: "Amarilla, directa" }, { k: "d4", c: "moderna", name: "Olivo", note: "Verde, con arco" }, { k: "d5", c: "moderna", name: "Granada", note: "Burdeos, en diagonal" }, { k: "d6", c: "moderna", name: "Cielo", note: "Celeste, fecha grande" }];
 const desDe = w => DES.find(d => d.k === dis(w)), LD = () => DES.filter(d => d.c === S.cat);
 const dis = w => DES.some(d => d.k === w.diseno) ? w.diseno : "in1";
 const yo = n => /^\s*(h?[ií]|y[^aeiouáéíóú])/i.test(n) ? "e" : "y";
-const PARTE_TIPO = ["Religiosa", "Civil"], TENIDA = { "Formal": "Tenida formal", "Elegante sport": "Tenida elegante sport", "Cóctel": "Tenida de cóctel" };
+const PARTE_TIPO = ["Religiosa", "Civil"], TENIDAS = ["Tenida formal", "Traje oscuro", "Tenida de etiqueta", "Tenida de cóctel", "Tenida elegante sport"];
 /* quién invita a quién: la persona sola o con su pareja (nunca más de dos). A la ceremonia van todos; después, a la comida o recién a la fiesta */
 const esFiesta = yo => !!yo && yo.invitado_a === "fiesta", conPareja = yo => !!yo && !!yo.mas_uno;
 const yPareja = g => !conPareja(g) ? "" : g.pareja ? ` ${yo(g.pareja)} ${esc(g.pareja)}` : " y pareja";
@@ -277,7 +278,7 @@ function textoParte(w, quien) {
     cuando: `que se efectuará${sitio ? en(sl, sd) + "," : ""} el ${fdate(w)}${hora ? `, a las ${esc(hora)} horas` : ""}`,
     cuandoSin: `que se efectuará${sitio ? en(sl, sd) : ""}`,
     recepcion: esFiesta(quien) ? `y a una fiesta${horaF ? ` después de las ${esc(horaF)} horas` : ""}${en(p.rec, p.recdir)}` : p.rec || p.recdir ? `y a una recepción${en(p.rec, p.recdir)}` : "y a la recepción que se ofrecerá a continuación",
-    pie: [["R.S.V.P.", esc(p.rsvp)].filter(Boolean).join(" "), TENIDA[w.dress] || ""].filter(Boolean).join("<br>"), lugarFecha: esc(p.pie)
+    pie: [["R.S.V.P.", esc(p.rsvp)].filter(Boolean).join(" "), esc(p.tenida)].filter(Boolean).join("<br>"), lugarFecha: esc(p.pie)
   }
 }
 /* las modernas: poco texto, con el nombre del invitado y desde qué hora es la fiesta, si no va a la comida */
@@ -298,7 +299,7 @@ function invHTML(k, w = W, quien = null) {
   const rec = s("tx", t.recepcion && t.recepcion + "."), para = s("tx pa", t.para);
   const inv = s("tx", `${t.invitan} ${t.acto} ${t.cuando}${t.recepcion ? "" : "."}`) + rec + para;
   const novios = `<em>${t.a} ${t.y} ${t.b}</em>`;
-  if (k === "in9") return `<span class="c1"><span class="pt">${papas}${s("tx", t.participan)}<span class="nm"><span>${t.a} ${t.aa}</span><span>${t.aa || t.ab ? "" : `${t.y} `}${t.b} ${t.ab}</span></span>${s("tx", `${t.invitan} ${t.acto} ${t.cuando}.`)}${s("lf", t.lugarFecha)}</span></span>
+  if (k.startsWith("t2")) return `<span class="c1"><span class="pt">${papas}${s("tx", t.participan)}<span class="nm"><span>${t.a} ${t.aa}</span><span>${t.aa || t.ab ? "" : `${t.y} `}${t.b} ${t.ab}</span></span>${s("tx", `${t.invitan} ${t.acto} ${t.cuando}.`)}${s("lf", t.lugarFecha)}</span></span>
     <span class="c2"><span class="pt">${s("tx", `${t.recepcion[0].toUpperCase()}${t.recepcion.slice(1)}.`)}${s("tx", t.pie)}${para}</span></span>`;
   const cuerpo = ({
     in1: papas + s("tx", t.participan) + nm + inv + pie,
@@ -525,12 +526,14 @@ const VIEWS = {
   <div class="stack"><div><h3>Lo que dice el parte</h3><p class="muted" style="margin-top:4px">Se actualiza mientras escribes. <span id="saved">${S.saved || "Cada cambio se guarda solo."}</span></p></div>
     <div class="pair">${pin("na", `Nombre de ${esc(W.a)}`, "Como va en el parte", 60)}${pin("nb", `Nombre de ${esc(W.b)}`, "Como va en el parte", 60)}</div>
     <div class="pair">${pin("aa", `Apellidos de ${esc(W.a)}`, "Opcional", 60)}${pin("ab", `Apellidos de ${esc(W.b)}`, "Opcional", 60)}</div>
-    <p class="muted">Los apellidos salen en el diseño Dos tarjetas.</p>
+    <p class="muted">Los apellidos salen en los diseños de dos tarjetas.</p>
     ${pin("pa1", `Papás de ${esc(W.a)}`, "Nombre y apellidos")}${pin("pa2", "", "Nombre y apellidos", 80, `Papás de ${esc(W.a)}, segunda persona`)}
     ${pin("pb1", `Papás de ${esc(W.b)}`, "Nombre y apellidos")}${pin("pb2", "", "Nombre y apellidos", 80, `Papás de ${esc(W.b)}, segunda persona`)}
     <p class="muted">Si los dejas en blanco, invitan ustedes. Si alguien falleció, se acostumbra poner una cruz después del nombre: †</p>
     <div class="stack"><span class="f">Ceremonia</span><div class="chips">${PARTE_TIPO.map(x => `<button type="button" class="chip" data-tipo="${x}" aria-pressed="${W.parte.tipo === x}">${x}</button>`).join("")}</div></div>
     ${pin("rec", "Recepción, si es en otro lugar", "Nombre del lugar", 120)}${pin("recdir", "Dirección de la recepción", "Calle, número y comuna", 200)}
+    <div class="stack">${pin("tenida", "Tenida, solo si quieren ponerla", "En blanco no sale en el parte", 60).replace("<input", '<input list="tenidas"')}<datalist id="tenidas">${TENIDAS.map(x => `<option value="${x}">`).join("")}</datalist>
+    <p class="muted">En un parte se asume que la tenida es formal, así que no hace falta decirlo.</p></div>
     ${pin("rsvp", "Teléfono o correo para confirmar", "Opcional, también confirman en la app", 80)}${pin("pie", "Ciudad y fecha del parte", "Santiago, diciembre de 2026", 60)}
     <button type="button" class="btn sec" data-tab="datos">Cambiar la fecha, la hora o el lugar</button></div></div>` },
   mesas() {

@@ -108,37 +108,47 @@ h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .inv.in4 .nm small{font:400 .8em/1 Inglesa parte,cursive;text-transform:none;letter-spacing:0;margin:.08em 0 .14em}
 .inv .pa{font-size:1.08em}
 /* dos tarjetas: la de la ceremonia y una chica con la recepción o la fiesta */
-.inv.in9{--w:min(360px,82vw);--tinta:#2a2624;aspect-ratio:100/128;background:none;box-shadow:none;overflow:visible;container-type:normal}
+.inv[class*=" t2"]{--w:min(360px,82vw);--tinta:#2a2624;aspect-ratio:100/128;background:none;box-shadow:none;overflow:visible;container-type:normal}
 .inv .c1,.inv .c2{display:block;position:relative;container-type:inline-size;border-radius:2px;background:#fdfdfb url(partes/papel-texturado.webp) 0 0/100% 100%;box-shadow:0 1px 2px rgba(0,0,0,.18),0 10px 24px rgba(0,0,0,.13)}
 .inv .c1{aspect-ratio:10/7}
 .inv .c2{width:62%;aspect-ratio:12/10;margin:6.3% auto 0}
-.inv .c1::before,.inv .c2::before{content:"";position:absolute;inset:4.6cqw;border:1px solid #7a2e3a;outline:1px solid rgba(122,46,58,.45);outline-offset:.8cqw}
-.inv .c2::before{inset:6cqw;outline-offset:1.3cqw}
-.inv.in9 .pt{font-family:Inglesa parte,cursive;font-size:calc(3.25cqw*var(--z,1));line-height:1.26;gap:calc(1.2cqw*var(--z,1));inset:10cqw 10cqw 8cqw}
-.inv.in9 .c2 .pt{font-size:calc(5cqw*var(--z,1));inset:12cqw 9cqw;justify-content:space-evenly}
-.inv.in9 .pp>span{text-align:center}
-.inv.in9 .pp{grid-template-columns:auto auto;justify-content:space-between}
-.inv.in9 .nm{font-size:1.12em}
-.inv.in9 .nm span{display:block}
-.inv.in9 .tx{max-width:86%}
-.inv.in9 .c2 .tx{max-width:none}
-.inv.in9 .lf{align-self:flex-end;font-size:.9em}
+.inv .c1::before,.inv .c2::before{content:"";position:absolute;inset:4.6cqw;border:1px solid #7a2e3a}
+.inv .c2::before{inset:6cqw}
+.inv.t2a .c1::before,.inv.t2a .c2::before{outline:1px solid rgba(122,46,58,.45);outline-offset:.8cqw}
+.inv.t2a .c2::before{outline-offset:1.3cqw}
+.inv[class*=" t2"] .pt{font-family:Inglesa parte,cursive;font-size:calc(3.25cqw*var(--z,1));line-height:1.26;gap:calc(1.2cqw*var(--z,1));inset:10cqw 10cqw 8cqw}
+.inv[class*=" t2"] .c2 .pt{font-size:calc(5cqw*var(--z,1));inset:12cqw 9cqw;justify-content:space-evenly}
+.inv[class*=" t2"] .pp>span{text-align:center}
+.inv[class*=" t2"] .pp{grid-template-columns:auto auto;justify-content:space-between}
+.inv[class*=" t2"] .nm{font-size:1.12em}
+.inv[class*=" t2"] .nm span{display:block}
+.inv[class*=" t2"] .tx{max-width:86%}
+.inv[class*=" t2"] .c2 .tx{max-width:none}
+.inv[class*=" t2"] .lf{align-self:flex-end;font-size:.9em}
+.inv.t2b{--tinta:#1d2f5c}
+.inv.t2b .c1,.inv.t2b .c2{background-image:url(partes/papel-hilado.webp)}
+.inv.t2b .c1::before,.inv.t2b .c2::before{border-color:#1d2f5c}
+.inv.t2c .c1,.inv.t2c .c2{background-image:url(partes/papel-verjurado.webp)}
+.inv.t2c .c1::before,.inv.t2c .c2::before{border:0;border-radius:1px;box-shadow:0 0 0 .35cqw #fdfaf1,0 0 1px .42cqw rgba(60,45,20,.34),.2cqw .3cqw 2px .5cqw rgba(60,45,20,.1),inset .2cqw .3cqw 2px rgba(60,45,20,.18),inset -1px -1px 0 #fffdf6}
+.inv.t2d{--tinta:#45494c}
+.inv.t2d .c1::before,.inv.t2d .c2::before{border:.42cqw solid #35664c}
+.inv.t2d .c2::before{border-width:.68cqw}
 .gran{border:0;margin:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#e4dfda;overflow:hidden}
 .gran .inv{position:absolute;left:50%;top:calc(50% - 32px);transform:translate(-50%,-50%);--w:min(100vw - 32px,(100dvh - 120px)*5/7,560px)}
 .gran.h .inv{--w:min(100vw - 32px,(100dvh - 120px)*10/7,900px)}
-.gran.h .inv.in9{--w:min(100vw - 32px,(100dvh - 110px)/1.28,760px)}
+.gran.h .inv[class*=" t2"]{--w:min(100vw - 32px,(100dvh - 110px)/1.28,760px)}
 .gran .btn.sec{z-index:2;position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:auto;padding:0 26px;background:#fff}
 @media (orientation:portrait) and (max-width:700px){.gran.h .inv{--w:min(100dvh - 116px,(100vw - 24px)*10/7);transform:translate(-50%,-50%) rotate(90deg)}
 .gran.h{overflow:auto}
-.gran.h .inv.in9{position:static;transform:none;width:auto;aspect-ratio:auto;display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px 0 90px;overflow:hidden}
-.gran .in9 .c1,.gran .in9 .c2{--g:min(100dvh - 116px,(100vw - 24px)*10/7);flex:none;width:var(--g);margin:calc(var(--g)*.15) calc(var(--g)*-.15);transform:rotate(90deg)}
-.gran .in9 .c2{--g:min(420px,(100vw - 24px)*1.2);margin:calc(var(--g)/12) calc(var(--g)/-12)}}
+.gran.h .inv[class*=" t2"]{position:static;transform:none;width:auto;aspect-ratio:auto;display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px 0 90px;overflow:hidden}
+.gran [class*=" t2"] .c1,.gran [class*=" t2"] .c2{--g:min(100dvh - 116px,(100vw - 24px)*10/7);flex:none;width:var(--g);margin:calc(var(--g)*.15) calc(var(--g)*-.15);transform:rotate(90deg)}
+.gran [class*=" t2"] .c2{--g:min(420px,(100vw - 24px)*1.2);margin:calc(var(--g)/12) calc(var(--g)/-12)}}
 .gnota{text-align:center;font-size:13px}
 /* partes horizontales, como los que se imprimen en Chile */
 .inv.in5,.inv.in6,.inv.in7,.inv.in8{--w:min(440px,86vw);aspect-ratio:10/7;background-size:100% 100%}
 .inv.in5 .pt,.inv.in6 .pt,.inv.in7 .pt{font-family:Inglesa parte,cursive;font-size:calc(3.5cqw*var(--z,1));line-height:1.2;gap:calc(.9cqw*var(--z,1))}
 .inv.in5{--tinta:#1c1b1a;background-image:url(partes/papel-hilado.webp)}
-.inv.in5 .pt{inset:5cqw 7cqw;font-size:calc(3.25cqw*var(--z,1))}
+.inv.in5 .pt{inset:5cqw 7cqw;font-size:calc(3.02cqw*var(--z,1))}
 .inv.in5 .tx{max-width:76%}
 .inv.in5 .tx:nth-child(2){max-width:none}
 .inv.in5 .pi{font-size:.86em}
@@ -146,7 +156,7 @@ h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .inv.in5 .nm{font-size:1.35em}
 .inv .ln{width:72%;min-height:1.35em;border-bottom:.22cqw dotted currentColor;font-size:1.25em;line-height:1.25;white-space:nowrap}
 .inv.in6{--tinta:#211f1c;background-image:url(partes/papel-verjurado.webp)}
-.inv.in6 .pt{inset:9cqw 12cqw 6cqw;font-size:calc(4.3cqw*var(--z,1));line-height:1.3}
+.inv.in6 .pt{inset:9cqw 12cqw 6cqw;font-size:calc(4.05cqw*var(--z,1));line-height:1.32}
 .inv.in6 .bl{text-align:justify;text-indent:2.2em}
 .inv.in6 .bl em{font-style:normal;font-size:1.22em;line-height:1}
 .inv.in6 .lf{align-self:flex-end}
