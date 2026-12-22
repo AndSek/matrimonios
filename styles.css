@@ -1,3 +1,5 @@
+@font-face{font-family:"Imperial parte";src:url(partes/imperial.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Doulaise parte";src:url(partes/doulaise.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Inglesa parte";src:url(partes/inglesa.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Garamond parte";src:url(partes/garamond.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Cormorant parte";src:url(partes/cormorant.woff2) format("woff2");font-weight:500;font-display:swap}
@@ -106,6 +108,47 @@ h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .inv.in4 .nm{font:500 2.75em/1.02 Cormorant parte,Garamond,serif;letter-spacing:.05em;text-transform:uppercase}
 .inv.in4 .nm span{display:block}
 .inv.in4 .nm small{font:400 .8em/1 Inglesa parte,cursive;text-transform:none;letter-spacing:0;margin:.08em 0 .14em}
+.inv .pa{font-size:1.08em}
+.inv.in5,.inv.in6,.inv.in7{background:none;box-shadow:none;filter:drop-shadow(0 1px 1px rgba(60,40,10,.28)) drop-shadow(0 10px 16px rgba(60,40,10,.2));background-size:100% 100%;overflow:visible;border-radius:0}
+.inv.in5 .pt,.inv.in6 .pt,.inv.in7 .pt{font-family:Inglesa parte,cursive;font-size:calc(4.6cqw*var(--z,1));line-height:1.18;inset:10cqw 10.5cqw}
+.inv.in5{--tinta:#46301a;background-image:url(partes/papel-antiguo.webp)}
+.inv.in5 .mo{font:400 2.6em/1 Imperial parte,cursive;opacity:.8}
+.inv.in5 .nm{font:400 3em/.95 Imperial parte,cursive}
+.inv.in6{--tinta:#24211f;background-image:url(partes/papel-verjurado.webp)}
+.inv.in6 .nm{font:400 3.5em/.9 Doulaise parte,cursive}
+.inv.in7{--tinta:#2b2826;background-image:url(partes/papel-algodon.webp)}
+.inv.in7 .mo{flex:none;width:19cqw;height:19cqw;align-items:center;border-radius:50%;font-size:2em;color:#f8f5ee;text-shadow:-.6px -.6px .6px rgba(80,70,50,.55),.7px .7px .6px #fff;box-shadow:0 0 0 .5cqw #faf8f2,0 0 1px .6cqw rgba(80,70,50,.5),.3cqw .4cqw 2px .7cqw rgba(80,70,50,.16),inset .3cqw .4cqw 2px rgba(80,70,50,.26)}
+.inv.in7 .nm{font-size:2.35em;line-height:1}
+.inv.in5 .nm span,.inv.in6 .nm span,.inv.in7 .nm span{display:block}
+.inv.in5 .nm small,.inv.in6 .nm small,.inv.in7 .nm small{font:400 .5em/1 Inglesa parte,cursive;margin:.1em 0 .2em}
+.inv.in6 .nm small{position:relative;z-index:1;margin:.25em 0 .5em}
+.inv .md{position:absolute;inset:0;display:flex;flex-direction:column;padding:9.3cqw;text-align:left;font-size:calc(5.5cqw*var(--z,1));line-height:1.45}
+.inv .md .nm{font-family:var(--serif);font-size:2.92em;line-height:1.02;letter-spacing:-.02em}
+.inv .md .nm em{font-style:italic}
+.inv .md .sm{font-weight:600}
+.inv .md .ft{margin-top:auto;display:flex;flex-direction:column;gap:1.7cqw}
+.inv .md .nm2{font-size:1.46em;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.inv .md .pa{font-size:.8em;opacity:.85;line-height:1.3}
+.inv[class*=" d"]{background-image:none;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.2)}
+.inv.d1{background-color:#fbfaf7;--tinta:#161514}
+.inv.d1 .md{padding:5.1cqw}
+.inv.d1 .fr{flex:1;border:1px solid #161514;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6cqw;padding:6cqw}
+.inv.d2{background-color:#16202e;--tinta:#f3ead9}
+.inv.d2 .nm{font-size:4.31em}
+.inv.d3{background-color:#f2df4f;--tinta:#161514}
+.inv.d3 .md{justify-content:space-between}
+.inv.d3 .nm{font-family:inherit;font-weight:800;font-size:3.38em;letter-spacing:-.04em;line-height:.95}
+.inv.d3 .ft{margin-top:0}
+.inv.d4{background-color:#34452f;--tinta:#f1ecdd}
+.inv.d4 .arch{align-self:center;width:57.6cqw;height:72cqw;border-radius:28.8cqw 28.8cqw 0 0;background:#f1ecdd;color:#34452f;display:grid;place-items:center}
+.inv.d4 .ft{text-align:center}
+.inv.d5{background-color:#6f1f2d;--tinta:#f7dcd6}
+.inv.d5 .md{justify-content:flex-end}
+.inv.d5 .nm{font-size:4.15em}
+.inv.d5 .nm.r{align-self:flex-end;margin-bottom:9.3cqw}
+.inv.d5 .amp{font-family:var(--serif);font-style:italic;font-size:63.6cqw;line-height:1;position:absolute;right:6cqw;top:-3.4cqw;opacity:.22}
+.inv.d6{background-color:#cfe0ee;--tinta:#152a44}
+.inv.d6 .big{font-weight:800;font-size:5.85em;line-height:.86;letter-spacing:-.05em}
 .caruinfo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:-22px}
 .caruinfo b{display:block}
 .dots{display:flex}
