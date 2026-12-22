@@ -142,3 +142,15 @@ body[data-modo=guest] .gift.dib{background:color-mix(in srgb,var(--cof) 13%,var(
 .rsvp.dos{grid-template-columns:1fr 1fr}
 .sched{align-items:stretch}
 .sched>*{display:flex;align-items:center}
+[hidden]{display:none!important}
+/* confirmación: lo que respondió el invitado, y el conteo de los novios */
+.cerrada .va{font-family:var(--fl);font-weight:var(--fw);font-size:26px;line-height:1.15;margin-top:8px;overflow-wrap:anywhere}
+.cerrada .state{color:inherit}
+.rsvp.lista{grid-template-columns:1fr}
+.conteo{gap:8px}
+.conteo h3{margin-bottom:4px}
+.kpis.dos{grid-template-columns:1fr 1fr}
+.kpis.dos b{font-size:40px}
+.kpis.tres{grid-template-columns:repeat(3,1fr)}
+.pide+.pide{border-top:1px solid var(--line);padding-top:16px}
+.pide .pair{margin-top:12px}
