@@ -11,8 +11,10 @@ const LOCAL = (() => {
   const get = (d, slug) => d.m[slug] || err("No encontramos ese matrimonio.");
   const own = (d, slug, clave) => { const w = get(d, slug); if (w.clave !== clave) err("Este link no permite editar."); return w };
   const slugify = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "novios";
-  const CAMPOS = ["a", "b", "fecha", "diseno", "lugar", "direccion", "dress", "nota", "horario", "historia", "mostrar_nombres", "mensaje_gracias", "sillas", "guia"];
+  const CAMPOS = ["a", "b", "fecha", "diseno", "color", "letra", "lugar", "direccion", "dress", "nota", "horario", "historia", "parte", "mostrar_nombres", "mensaje_gracias", "sillas", "guia"];
   const recibido = (w, id) => w.aportes.filter(x => x.regalo_id === id).reduce((s, x) => s + x.monto, 0);
+  /* "si" y "no" cierran la respuesta del invitado; "quizas" sigue abierta */
+  const cerrada = i => i.respuesta === "si" || i.respuesta === "no";
   function vista(w, disp, priv) {
     const m = {}; ["slug", ...CAMPOS, "modo_prueba", "ejemplo"].forEach(k => m[k] = w[k]);
     const o = {
@@ -23,7 +25,7 @@ const LOCAL = (() => {
     };
     if (priv) {
       o.aportes = w.aportes.map(x => ({ id: x.id, regalo_id: x.regalo_id, regalo: (w.regalos.find(g => g.id === x.regalo_id) || {}).nombre || "", nombre: x.nombre, monto: x.monto, saludo: x.saludo, agradecido: x.agradecido, estado: x.estado, creado: x.creado }));
-      o.invitados = w.invitados.map(({ clave, ...i }) => i);
+      o.invitados = w.invitados.map(i => ({ mas_uno: false, invitado_a: "comida", pareja: "", cambio: null, ...i }));
     }
     return o;
   }
@@ -33,34 +35,39 @@ const LOCAL = (() => {
       if (!a || !b) err("Faltan los nombres de los novios.");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p_datos.fecha || "")) err("Falta la fecha del matrimonio.");
       const d = rd(), slug = slugify(a + " y " + b) + "-" + uid().slice(0, 4), clave = uid().replace(/-/g, "") + uid().replace(/-/g, "");
-      d.m[slug] = { slug, clave, a, b, fecha: p_datos.fecha, diseno: null, lugar: "", direccion: "", dress: "", nota: "", horario: [], historia: {}, mostrar_nombres: true, mensaje_gracias: "", sillas: 8, guia: {}, modo_prueba: true, regalos: [], aportes: [], invitados: [], canciones: [] };
+      d.m[slug] = { slug, clave, a, b, fecha: p_datos.fecha, diseno: null, color: null, letra: null, lugar: "", direccion: "", dress: "", nota: "", horario: [], historia: {}, parte: {}, mostrar_nombres: true, mensaje_gracias: "", sillas: 8, guia: {}, modo_prueba: true, regalos: [], aportes: [], invitados: [], canciones: [] };
       wr(d); return { slug, clave };
     },
     /* Solo modo local: arma una lista de ejemplo para mostrar la app. Todo es inventado y la app lo dice. */
     mat_ejemplo() {
       const d = rd(), slug = "ejemplo-" + uid().slice(0, 4), clave = uid().replace(/-/g, ""), t = n => new Date(Date.now() - n * 864e5).toISOString();
-      const f = new Date(Date.now() + 83 * 864e5).toISOString().slice(0, 10);
+      const f = new Date(Date.now() + (83 + (13 - new Date(Date.now() + 83 * 864e5).getUTCDay()) % 7) * 864e5).toISOString().slice(0, 10);
       const R = [["sofa", "living", "Sofá", 1200000, 1], ["tele", "living", "Televisor", 650000, 1], ["centro", "living", "Mesa de centro", 120000, 0], ["planta", "living", "Plantas", 35000, 0],
         ["comedor", "cocina", "Mesa y sillas de comedor", 900000, 1], ["vajilla", "cocina", "Vajilla y copas", 160000, 0], ["horno", "cocina", "Horno y encimera", 700000, 1], ["tetera", "cocina", "Tetera", 30000, 0],
         ["cama", "dorm", "Cama", 900000, 1], ["veladores", "dorm", "Lámparas de velador", 70000, 0], ["alfombra", "dorm", "Alfombra", 250000, 0], ["escritorio", "pieza", "Escritorio", 300000, 0],
-        ["toallas", "bano", "Juego de toallas", 60000, 0], ["sofacama", "estar", "Sofá cama", 600000, 1], ["lavadora", "logia", "Lavadora", 550000, 1], ["parrilla", "terraza", "Parrilla", 350000, 1], ["viaje", "terraza", "Luna de miel", 2500000, 1]
+        ["toallas", "bano", "Juego de toallas", 60000, 0], ["sofacama", "estar", "Sofá cama", 600000, 1], ["lavadora", "logia", "Lavadora", 550000, 1], ["parrilla", "terraza", "Parrilla", 350000, 1], ["viaje", "terraza", "Luna de miel", 2500000, 1],
+        ["mesapatio", "patio", "Comedor de exterior", 450000, 1], ["quitasol", "patio", "Quitasol", 90000, 0], ["reposeras", "jardin", "Reposeras", 220000, 1], ["fogon", "jardin", "Fogón", 130000, 0], ["hamaca", "jardin", "Hamaca", 110000, 0], ["cortadora", "jardin", "Cortadora de pasto", 180000, 0]
       ].map(([clave, pieza, nombre, precio, ev]) => ({ id: uid(), clave, pieza, nombre, precio, entre_varios: !!ev }));
       const rid = k => R.find(r => r.clave === k).id;
       const A = [["sofa", "Papás de la novia", 500000, "Con todo el cariño."], ["sofa", "Los del trabajo", 400000, ""], ["centro", "Tía Paula", 120000, "Para los cafés de domingo."], ["planta", "Primo chico", 35000, ""], ["comedor", "Primos", 250000, ""],
-        ["vajilla", "Amigas del colegio", 160000, "Nos invitan a estrenarla."], ["cama", "Abuelos", 300000, ""], ["veladores", "Tío Jorge", 70000, ""], ["toallas", "Vecinos", 60000, ""], ["viaje", "Abuelos", 1000000, ""], ["viaje", "Tío Jorge", 400000, "Buen viaje."]
+        ["vajilla", "Amigas del colegio", 160000, "Nos invitan a estrenarla."], ["cama", "Abuelos", 300000, ""], ["veladores", "Tío Jorge", 70000, ""], ["toallas", "Vecinos", 60000, ""], ["viaje", "Abuelos", 1000000, ""], ["viaje", "Tío Jorge", 400000, "Buen viaje."], ["fogon", "Compañeros de la u", 130000, "Para los asados."], ["reposeras", "Vecinos", 90000, ""]
       ].map(([k, nombre, monto, saludo], i) => ({ id: uid(), regalo_id: rid(k), nombre, mostrar_nombre: true, monto, estado: "prueba", saludo, agradecido: i < 3, disp: "ejemplo", creado: t(12 - i) }));
       const I = [["Antonia R.", "fa", "si", 1], ["Pedro R.", "fa", "si", 0], ["Isidora M.", "fa", "quizas", 0], ["Tía Carmen", "fa", "si", 0], ["Joaquín S.", "fb", "si", 1], ["Marta S.", "fb", "si", 0], ["Tío Raúl", "fb", "no", 0], ["Elisa S.", "fb", "", 0],
         ["Vicente", "am", "si", 0], ["Trini", "am", "si", 1], ["Maxi", "am", "si", 0], ["Javiera", "am", "quizas", 0], ["Benja", "am", "", 0], ["Fran", "am", "si", 0], ["Coni", "tr", "si", 0], ["Diego", "tr", "", 0], ["Paula", "tr", "si", 0], ["Seba", "tr", "no", 0]
-      ].map(([nombre, grupo, respuesta, acompanantes]) => ({ id: uid(), clave: uid(), nombre, grupo, respuesta, acompanantes, mesa: 0, origen: "novios" }));
+      ].map(([nombre, grupo, respuesta, acompanantes]) => ({ id: uid(), clave: uid(), nombre, grupo, respuesta, acompanantes, mas_uno: acompanantes > 0 || ["Diego", "Elisa S."].includes(nombre), pareja: { "Antonia R.": "Cristóbal V.", "Joaquín S.": "Daniela P.", Trini: "Matías L." }[nombre] || "", cambio: nombre === "Joaquín S." ? { respuesta: "si", acompanantes: 0, pareja: "", nota: "Daniela va a estar de viaje esa semana.", estado: "pendiente" } : null, invitado_a: ["Seba", "Paula", "Diego"].includes(nombre) ? "fiesta" : "comida", mesa: 0, origen: "novios" }));
       const C = [["Vivir mi vida", "Marc Anthony", 9], ["Dancing Queen", "ABBA", 7], ["La bicicleta", "Carlos Vives y Shakira", 6], ["Mr. Brightside", "The Killers", 5], ["Persiana americana", "Soda Stereo", 3]
       ].map(([titulo, artista, n]) => ({ id: uid(), titulo, artista, disp: "ejemplo", votos: Array.from({ length: n }, (_, i) => "ejemplo" + i) }));
-      d.m[slug] = { slug, clave, ejemplo: true, a: "Cata", b: "Nico", fecha: f, diseno: "d4", lugar: "Lugar de ejemplo", direccion: "Dirección de ejemplo 123, Santiago", dress: "Formal", nota: "La ceremonia es al aire libre.",
+      d.m[slug] = { slug, clave, ejemplo: true, a: "Cata", b: "Nico", fecha: f, diseno: "in1", color: "olivo", letra: "clasica", lugar: "Lugar de ejemplo", direccion: "Dirección de ejemplo 123, Santiago", dress: "Formal", nota: "La ceremonia es al aire libre.",
         horario: [["17:00", "Ceremonia"], ["18:30", "Cóctel"], ["20:30", "Comida"], ["23:00", "Fiesta"]],
         historia: { caps: [{ t: "Cómo nos conocimos", x: "Acá va el texto que escriben los novios: cómo se conocieron, en sus palabras." }, { t: "El primer viaje", x: "Acá va el segundo capítulo. Se abre cuando el invitado responde la pregunta." }, { t: "Un mensaje para ti", x: "Acá va el agradecimiento que los novios dejan para quienes regalan." }], trivia: { q: "¿Dónde fue la primera cita?", ops: ["En un asado", "En la playa", "En un matrimonio"], ok: 2 } },
+        parte: { na: "Catalina", nb: "Nicolás", aa: "Rojas Soto", ab: "Silva Bravo", pa1: "Andrés Rojas Fuentes", pa2: "Carmen Soto Vidal", pb1: "Pedro Silva Lagos", pb2: "Elena Bravo Ríos", tipo: "Religiosa", rec: "", recdir: "", rsvp: "", pie: "Santiago, " + new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(new Date()) },
         mostrar_nombres: true, mensaje_gracias: "", sillas: 8, guia: {}, modo_prueba: true, regalos: R, aportes: A, invitados: I, canciones: C };
       wr(d); return { slug, clave };
     },
-    mat_ver({ p_slug, p_disp }) { return vista(get(rd(), p_slug), p_disp, false) },
+    mat_ver({ p_slug, p_disp, p_yo }) {
+      const w = get(rd(), p_slug), o = vista(w, p_disp, false), i = p_yo && w.invitados.find(x => x.clave === p_yo);
+      o.yo = i ? { id: i.id, nombre: i.nombre, mas_uno: !!i.mas_uno, invitado_a: i.invitado_a || "comida", respuesta: i.respuesta, acompanantes: i.acompanantes, pareja: i.pareja || "", cambio: i.cambio || null } : null; return o;
+    },
     mat_panel({ p_slug, p_clave }) { return vista(own(rd(), p_slug, p_clave), "", true) },
     mat_guardar({ p_slug, p_clave, p_datos }) {
       const d = rd(), w = own(d, p_slug, p_clave);
@@ -106,20 +113,48 @@ const LOCAL = (() => {
       const d = rd(), w = get(d, p_slug), nombre = txt(p_datos.nombre, 60), r = p_datos.respuesta;
       if (!nombre) err("Escribe tu nombre para responder.");
       if (!["si", "quizas", "no"].includes(r)) err("Elige una respuesta.");
-      const ac = r === "si" ? Math.max(0, Math.min(5, Math.round(+p_datos.acompanantes || 0))) : 0;
       let i = p_datos.id && w.invitados.find(x => x.id === p_datos.id && x.clave === p_datos.clave);
-      if (i) Object.assign(i, { nombre, respuesta: r, acompanantes: ac });
-      else { if (w.invitados.length >= 1000) err("La lista de invitados está llena."); i = { id: uid(), clave: uid(), nombre, grupo: "", respuesta: r, acompanantes: ac, mesa: 0, origen: "invitado" }; w.invitados.push(i) }
+      if (i && cerrada(i)) err("Tu respuesta ya quedó cerrada. Para cambiarla, pídeles el cambio a los novios.");
+      const ac = r === "si" && i && i.mas_uno && +p_datos.acompanantes > 0 ? 1 : 0; /* solo o con su pareja: lo deciden los novios */
+      const pareja = i && i.mas_uno ? i.pareja || (ac ? txt(p_datos.pareja, 60) : "") : "";
+      if (ac && !pareja) err("Falta el nombre de tu pareja.");
+      if (i) Object.assign(i, { nombre, respuesta: r, acompanantes: ac, pareja, cambio: null });
+      else { if (w.invitados.length >= 1000) err("La lista de invitados está llena."); i = { id: uid(), clave: uid(), nombre, grupo: "", mas_uno: false, invitado_a: "comida", respuesta: r, acompanantes: ac, pareja: "", cambio: null, mesa: 0, origen: "invitado" }; w.invitados.push(i) }
       if (r === "no") i.mesa = 0;
       wr(d); return { id: i.id, clave: i.clave };
+    },
+    /* con la respuesta cerrada, el invitado pide el cambio y lo aplican los novios. Sin respuesta, anula lo que pidió */
+    mat_cambio_pedir({ p_slug, p_datos }) {
+      const d = rd(), w = get(d, p_slug), i = w.invitados.find(x => x.id === p_datos.id && x.clave === p_datos.clave), r = p_datos.respuesta || "";
+      if (!i) err("No encontramos tu invitación.");
+      if (!r) { i.cambio = null; wr(d); return true }
+      if (!cerrada(i)) err("Todavía no confirmas: puedes responder directamente.");
+      if (!["si", "no"].includes(r)) err("Elige qué quieres cambiar.");
+      const ac = r === "si" && i.mas_uno && +p_datos.acompanantes > 0 ? 1 : 0, pareja = ac ? txt(p_datos.pareja, 60) : "";
+      if (ac && !pareja) err("Falta el nombre de tu pareja.");
+      if (r === i.respuesta && ac === i.acompanantes && (!ac || pareja === i.pareja)) err("Eso es lo que ya confirmaste.");
+      i.cambio = { respuesta: r, acompanantes: ac, pareja, nota: txt(p_datos.nota, 300), estado: "pendiente" }; wr(d); return true;
+    },
+    mat_cambio_resolver({ p_slug, p_clave, p_id, p_aceptar }) {
+      const d = rd(), w = own(d, p_slug, p_clave), i = w.invitados.find(x => x.id === p_id), c = i && i.cambio;
+      if (!c || c.estado !== "pendiente") err("Esa solicitud ya no está pendiente.");
+      if (p_aceptar) {
+        const ac = i.mas_uno ? c.acompanantes : 0;
+        if (c.respuesta === "no" || ac > i.acompanantes) i.mesa = 0; /* si ahora son dos, hay que buscarles mesa de nuevo */
+        Object.assign(i, { respuesta: c.respuesta, acompanantes: ac, pareja: ac ? c.pareja : i.pareja, cambio: null });
+      } else c.estado = "rechazado";
+      wr(d); return true;
     },
     mat_invitado_guardar({ p_slug, p_clave, p_datos }) {
       const d = rd(), w = own(d, p_slug, p_clave), nombre = txt(p_datos.nombre, 60);
       if (!nombre) err("Falta el nombre del invitado.");
-      const campos = { nombre, grupo: txt(p_datos.grupo, 4), respuesta: ["si", "quizas", "no"].includes(p_datos.respuesta) ? p_datos.respuesta : "" };
+      const campos = { nombre, grupo: txt(p_datos.grupo, 4), respuesta: ["si", "quizas", "no"].includes(p_datos.respuesta) ? p_datos.respuesta : "", mas_uno: !!p_datos.mas_uno, invitado_a: p_datos.invitado_a === "fiesta" ? "fiesta" : "comida" };
+      campos.acompanantes = campos.respuesta === "si" && campos.mas_uno && +p_datos.acompanantes > 0 ? 1 : 0; campos.pareja = campos.mas_uno ? txt(p_datos.pareja, 60) : "";
       let i = p_datos.id && w.invitados.find(x => x.id === p_datos.id);
-      if (i) Object.assign(i, campos); else { if (w.invitados.length >= 1000) err("La lista de invitados está llena."); i = { id: uid(), clave: uid(), acompanantes: 0, mesa: 0, origen: "novios", ...campos }; w.invitados.push(i) }
-      if (i.respuesta === "no" || i.respuesta === "") i.mesa = 0;
+      if (i && (i.respuesta !== campos.respuesta || i.acompanantes !== campos.acompanantes || (i.pareja || "") !== campos.pareja)) i.cambio = null; /* los novios ya lo resolvieron a mano */
+      if (i && campos.acompanantes > i.acompanantes) i.mesa = 0;
+      if (i) Object.assign(i, campos); else { if (w.invitados.length >= 1000) err("La lista de invitados está llena."); i = { id: uid(), clave: uid(), cambio: null, mesa: 0, origen: "novios", ...campos }; w.invitados.push(i) }
+      if (i.respuesta === "no" || i.respuesta === "" || i.invitado_a === "fiesta") i.mesa = 0;
       wr(d); return i.id;
     },
     mat_invitado_borrar({ p_slug, p_clave, p_id }) { const d = rd(), w = own(d, p_slug, p_clave); w.invitados = w.invitados.filter(i => i.id !== p_id); wr(d); return true },

@@ -1,25 +1,36 @@
 /* App matrimonios, primera etapa. Sale de la maqueta aprobada: mismas pantallas, ahora con datos reales.
-   Sin pagos: los aportes quedan registrados como prueba. La imagen de la casa es un render hecho con IA
-   que Andro aprobó. casa/ trae la casa y cada pieza en grande; regalos/ trae la foto de cada regalo. */
-const THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+   Sin pagos: los aportes quedan registrados como prueba. Las imágenes de la casa las hizo Andro con IA.
+   casa/ trae los dos pisos y el patio vacíos y cada pieza en grande; casa/puestos/ y casa/sombras/, cada regalo recortado y su sombra,
+   que se ponen encima cuando se completa. regalos/ trae la foto de cada regalo para la lista. */
+const VISTAS = { piso1: { name: "Piso 1", src: "casa/casa.webp" }, piso2: { name: "Piso 2", src: "casa/piso2.webp" }, patio: { name: "Patio", src: "casa/vista-patio.webp" } };
 const ROOMS = {
-  living: { f: 1, name: "Living", c: [236, 470], s: 470 }, cocina: { f: 1, name: "Cocina y comedor", c: [505, 300], s: 450 },
-  dorm: { f: 1, name: "Dormitorio", c: [815, 525], s: 430 }, pieza: { f: 1, name: "Pieza de invitados", c: [530, 755], s: 450 },
-  bano: { f: 2, name: "Baño" }, estar: { f: 2, name: "Sala de estar" }, logia: { f: 2, name: "Logia" }, terraza: { f: 2, name: "Terraza" }
+  living: { name: "Living", v: "piso1", c: [225, 494], s: 520 },
+  cocina: { name: "Cocina y comedor", v: "piso1", c: [513, 318], s: 460 },
+  dorm: { name: "Dormitorio", v: "piso1", c: [794, 516], s: 420 },
+  pieza: { name: "Pieza de invitados", v: "piso1", c: [508, 784], s: 430 },
+  bano: { name: "Baño", v: "piso2", c: [608, 219], s: 350 },
+  estar: { name: "Sala de estar", v: "piso2", c: [261, 496], s: 440 },
+  logia: { name: "Logia", v: "piso2", c: [841, 476], s: 340 },
+  terraza: { name: "Terraza", v: "piso2", c: [506, 750], s: 450 },
+  patio: { name: "Comedor del patio", v: "patio", c: [549, 260], s: 400 },
+  jardin: { name: "Jardín", v: "patio", c: [506, 574], s: 820 }
 };
+const vistaDe = k => ROOMS[k] ? ROOMS[k].v : null, enVista = g => !!g.at && vistaDe(g.room) === S.vista;
 /* Lo que existe dibujado en la casa. Los novios eligen cuáles van en su lista y les ponen precio. */
 const CAT = [
-  ["sofa", "living", "Sofá", 1, [288, 530, 112, 80]], ["tele", "living", "Televisor", 1, [168, 600, 66, 56]], ["centro", "living", "Mesa de centro", 0, [203, 555, 36, 28]],
-  ["librero", "living", "Librero", 0, [305, 312, 44, 92]], ["planta", "living", "Plantas", 0, [80, 528, 30, 46]],
-  ["comedor", "cocina", "Mesa y sillas de comedor", 1, [392, 425, 78, 66]], ["florero", "cocina", "Florero", 0, [397, 398, 16, 22]], ["horno", "cocina", "Horno y encimera", 1, [608, 292, 44, 44]],
-  ["campana", "cocina", "Campana", 0, [626, 200, 30, 42]], ["vajilla", "cocina", "Vajilla y copas", 0, [553, 165, 52, 40]], ["pisos", "cocina", "Pisos de la isla", 0, [468, 385, 36, 34]], ["tetera", "cocina", "Tetera", 0, [612, 268, 16, 16]],
-  ["cama", "dorm", "Cama", 1, [835, 560, 100, 78]], ["comoda", "dorm", "Cómoda", 0, [715, 430, 44, 46]], ["veladores", "dorm", "Lámparas de velador", 0, [790, 412, 24, 26]],
-  ["alfombra", "dorm", "Alfombra", 0, [745, 618, 60, 34]], ["cuadro", "dorm", "Cuadro", 0, [878, 402, 40, 34]],
-  ["escritorio", "pieza", "Escritorio", 0, [372, 712, 62, 60]], ["cama2", "pieza", "Cama de invitados", 1, [545, 790, 96, 72]], ["librero2", "pieza", "Librero bajo", 0, [650, 700, 56, 56]],
-  ["toallas", "bano", "Juego de toallas", 0], ["espejo", "bano", "Espejo", 0],
-  ["sofacama", "estar", "Sofá cama", 1], ["parlante", "estar", "Parlante", 0], ["lampara", "estar", "Lámpara de pie", 0],
-  ["lavadora", "logia", "Lavadora", 1], ["aspiradora", "logia", "Aspiradora", 0], ["plancha", "logia", "Plancha", 0],
-  ["parrilla", "terraza", "Parrilla", 1], ["viaje", "terraza", "Luna de miel", 1]
+  ["sofa", "living", "Sofá", 1, [277, 548, 88, 78]], ["tele", "living", "Televisor", 1, [157, 624, 63, 68]], ["centro", "living", "Mesa de centro", 0, [222, 583, 40, 43]],
+  ["librero", "living", "Librero", 0, [309, 331, 44, 90]], ["planta", "living", "Plantas", 0, [90, 490, 44, 73]],
+  ["comedor", "cocina", "Mesa y sillas de comedor", 1, [390, 467, 67, 64]], ["florero", "cocina", "Florero", 0, [389, 412, 31, 31]], ["horno", "cocina", "Horno y encimera", 1, [624, 304, 28, 35]],
+  ["campana", "cocina", "Campana", 0, [639, 212, 33, 44]], ["vajilla", "cocina", "Vajilla y copas", 0, [572, 176, 49, 37]], ["pisos", "cocina", "Pisos de la isla", 0, [476, 397, 37, 44]], ["tetera", "cocina", "Tetera", 0, [639, 275, 16, 16]],
+  ["cama", "dorm", "Cama", 1, [801, 535, 115, 108]], ["comoda", "dorm", "Cómoda", 0, [699, 432, 39, 66]], ["veladores", "dorm", "Lámparas de velador", 0, [779, 437, 23, 28]],
+  ["alfombra", "dorm", "Alfombra", 0, [694, 563, 38, 33]], ["cuadro", "dorm", "Cuadro", 0, [877, 390, 44, 59]],
+  ["escritorio", "pieza", "Escritorio", 0, [372, 727, 59, 62]], ["cama2", "pieza", "Cama de invitados", 1, [572, 796, 90, 70]], ["librero2", "pieza", "Librero bajo", 0, [645, 714, 54, 68]],
+  ["toallas", "bano", "Juego de toallas", 0, [674, 263, 23, 31]], ["espejo", "bano", "Espejo", 0, [614, 194, 27, 33]],
+  ["sofacama", "estar", "Sofá cama", 1, [242, 505, 106, 90]], ["parlante", "estar", "Parlante", 0, [329, 384, 16, 41]], ["lampara", "estar", "Lámpara de pie", 0, [104, 519, 26, 70]],
+  ["lavadora", "logia", "Lavadora", 1, [748, 423, 38, 57]], ["aspiradora", "logia", "Aspiradora", 0, [849, 459, 18, 62]], ["plancha", "logia", "Plancha", 0, [921, 518, 48, 67]],
+  ["parrilla", "terraza", "Parrilla", 1, [367, 741, 48, 50]], ["viaje", "terraza", "Luna de miel", 1, [640, 727, 41, 56]],
+  ["mesapatio", "patio", "Comedor de exterior", 1, [492, 294, 82, 76]], ["quitasol", "patio", "Quitasol", 0, [613, 234, 72, 86]],
+  ["reposeras", "jardin", "Reposeras", 1, [262, 459, 115, 88]], ["fogon", "jardin", "Fogón", 0, [508, 566, 62, 49]], ["hamaca", "jardin", "Hamaca", 0, [789, 491, 119, 101]], ["cortadora", "jardin", "Cortadora de pasto", 0, [381, 709, 78, 82]]
 ].map(([key, room, name, multi, at]) => ({ key, room, name, multi: !!multi, at: at || null }));
 const CATK = Object.fromEntries(CAT.map(c => [c.key, c]));
 
@@ -31,18 +42,19 @@ const DISP = store("mat_disp") || (store("mat_disp", crypto.randomUUID()), store
 let MIS = store("mat_mis") || {};
 const saveMis = () => store("mat_mis", MIS);
 
-const S = { slug: null, asGuest: false, tab: "home", view: "foto", room: null, floor: 1, gift: null, step: "gift", amount: null, showName: true, name: store("mat_nombre") || "", filter: "all", gf: "all", pick: null, justSat: null, trivia: null, pending: null, design: 0, extraT: 0, saved: "" };
+const S = { slug: null, asGuest: false, tab: "home", vista: "piso1", room: null, gift: null, step: "gift", amount: null, showName: true, name: store("mat_nombre") || "", filter: "all", gf: "all", pick: null, justSat: null, trivia: null, pending: null, design: 0, extraT: 0, saved: "" };
 let D = null, W = null, G = [];
 const clave = () => S.slug && MIS[S.slug] && MIS[S.slug].clave || null;
 const mode = () => !S.slug ? "home" : clave() && !S.asGuest ? "couple" : "guest";
 const pct = g => Math.min(1, g.got / g.price), byId = id => G.find(g => g.id === id || g.key === id), isDone = g => pct(g) >= 1, hid = g => g.key || g.id;
-const roomName = g => g.key === "viaje" ? "Fondo entre varios" : ROOMS[g.room] ? ROOMS[g.room].name : "Otros regalos";
+const roomName = g => ROOMS[g.room] ? ROOMS[g.room].name : "Otros regalos";
 const total = () => G.reduce((a, g) => a + g.got, 0);
-const days = (w = W) => Math.max(0, Math.ceil((Date.parse(w.fecha + "T12:00:00Z") - Date.now()) / 864e5));
+const days = (w = W) => { const h = new Date(); return Math.max(0, Math.round((Date.parse(w.fecha + "T00:00:00Z") - Date.UTC(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5)) };
 const fdate = (w = W, y = true) => new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long", ...(y ? { year: "numeric" } : {}), timeZone: "UTC" }).format(new Date(w.fecha + "T12:00:00Z")).replace(",", "");
 const cap = t => t[0].toUpperCase() + t.slice(1), dnum = (w = W) => w.fecha.split("-").reverse().map((x, i) => i === 2 ? x.slice(2) : x);
 const faltan = (w = W) => { const n = days(w); return n === 0 ? "Es hoy o ya fue" : n === 1 ? "Falta 1 día" : `Faltan ${n} días` };
 const linkInv = () => location.origin + location.pathname + "#/m/" + S.slug;
+const linkPersonal = g => linkInv() + "/" + g.clave;
 const linkNov = () => location.origin + location.pathname + "#/n/" + S.slug + "/" + clave();
 
 const ICON = {
@@ -65,43 +77,52 @@ const GO = '<svg class="go" width="16" height="16" viewBox="0 0 16 16" aria-hidd
 const foto = (g, ancha) => `background-image:url(regalos/${g.key}${ancha ? "-ancha" : ""}.webp)`;
 const thumb = g => g.at ? `<span class="th" style="${foto(g)}"></span>` : `<span class="th">${svg(ICON[g.key] ? g.key : "caja")}</span>`;
 
+/* ---------- color y letra de cada matrimonio: los valores están en tema.css ---------- */
+const COLORES = [["olivo", "Olivo"], ["burdeos", "Burdeos"], ["cielo", "Cielo"]];
+const LETRAS = [["clasica", "Clásica"], ["fina", "Fina"], ["moderna", "Moderna"]];
+const deLista = (L, k) => (L.find(x => x[0] === k) || L[0])[0];
+function tema() { const d = document.body.dataset; d.color = deLista(COLORES, W && W.color); d.letra = deLista(LETRAS, W && W.letra); d.tab = S.tab; d.modo = mode() }
+/* Los nombres llenan el ancho: se busca el tamaño más grande que cabe. Un nombre muy largo se parte en dos líneas. */
+function ajustar() { $$(".ajusta").forEach(el => { const max = +el.dataset.max, w = el.clientWidth; el.classList.remove("parte"); el.style.fontSize = max + "px"; const real = Math.max(...[...el.children].map(c => c.firstChild.getBoundingClientRect().width)); const f = Math.min(max, Math.floor(max * w / real * .985)); el.classList.toggle("parte", f < 44); el.style.fontSize = Math.max(44, f) + "px" }) }
+const nombres = (w, max) => `<h1 class="nombres ajusta" data-max="${max}"><span><span>${esc(w.a)}</span></span> <span><span>&amp; ${esc(w.b)}</span></span></h1>`;
+if (document.fonts) document.fonts.addEventListener("loadingdone", () => ajustar());
+
 /* ---------- datos ---------- */
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 3400) }
 async function call(fn, args) { try { return await API.rpc(fn, args) } catch (e) { toast(e.message || "Algo falló. Prueba de nuevo."); throw e } }
 const own = extra => ({ p_slug: S.slug, p_clave: clave(), ...extra });
-const lvl = {}; const lv = p => p >= 1 ? 1 : p > 0 ? .28 + .4 * p : 0, target = g => lv(pct(g));
+/* cuánto se ve cada regalo en la casa: 0 no está, 1 está puesto */
+const lvl = {}; const target = g => isDone(g) ? 1 : 0;
 function ingest(d) {
   D = d; W = d.m;
   G = d.regalos.map(r => { const c = CATK[r.clave]; return { id: r.id, key: r.clave, room: r.pieza, name: r.nombre, price: r.precio, got: r.recibido, multi: r.entre_varios, who: r.quienes || [], at: c ? c.at : null } });
   const keep_ = S.pending ? S.pending.hid : drop.key; Object.keys(lvl).forEach(k => { if (!G.some(g => g.key === k)) delete lvl[k] });
   G.forEach(g => { if (!g.at) return; if (!lvl[g.key]) lvl[g.key] = { a: target(g), k: 1 }; else if (g.key !== keep_) { lvl[g.key].a = target(g); lvl[g.key].k = 1 } });
-  const me = MIS[S.slug] || (MIS[S.slug] = {}); Object.assign(me, { a: W.a, b: W.b, fecha: W.fecha, diseno: W.diseno }); if (d.yo_regale) me.regale = true; saveMis();
-  if (!W.horario) W.horario = []; if (!W.historia) W.historia = {}; if (!W.guia) W.guia = {};
+  const me = MIS[S.slug] || (MIS[S.slug] = {}); Object.assign(me, { a: W.a, b: W.b, fecha: W.fecha, diseno: W.diseno, parte: W.parte }); if (d.yo_regale) me.regale = true; if (me.inv) { if (d.yo) Object.assign(me.inv, d.yo); else delete me.inv } saveMis();
+  if (!W.horario) W.horario = []; if (!W.historia) W.historia = {}; if (!W.parte) W.parte = {}; if (!W.guia) W.guia = {};
   document.title = `${W.a} y ${W.b}`;
 }
+/* la clave del link personal: dice a quién invitaron, si va con su pareja y si va a la comida o recién a la fiesta */
+const miInv = () => (MIS[S.slug] && MIS[S.slug].inv || {}).clave || null;
 async function load() {
   const k = clave();
-  if (k) { const [p, v] = await Promise.all([call("mat_panel", own()), call("mat_ver", { p_slug: S.slug, p_disp: DISP })]); p.canciones = v.canciones; p.yo_regale = v.yo_regale; ingest(p) }
-  else ingest(await call("mat_ver", { p_slug: S.slug, p_disp: DISP }));
-  if (gl.ready) { sync3d(); labels3d() }
+  if (k) { const [p, v] = await Promise.all([call("mat_panel", own()), call("mat_ver", { p_slug: S.slug, p_disp: DISP, p_yo: miInv() })]); p.canciones = v.canciones; p.yo_regale = v.yo_regale; p.yo = v.yo; ingest(p) }
+  else ingest(await call("mat_ver", { p_slug: S.slug, p_disp: DISP, p_yo: miInv() }));
 }
 /* guardar campos del matrimonio sin recargar toda la pantalla: junta los cambios y los manda cada 0,6 s */
 let saveT = 0, saveQ = {};
 function saveSoon(patch) { Object.assign(saveQ, patch); Object.assign(W, patch); clearTimeout(saveT); mark("Guardando"); saveT = setTimeout(flush, 600) }
-async function flush() { clearTimeout(saveT); const q = saveQ; saveQ = {}; if (!Object.keys(q).length) return; try { await call("mat_guardar", own({ p_datos: q })); mark("Cambios guardados"); Object.assign(MIS[S.slug], { a: W.a, b: W.b, fecha: W.fecha, diseno: W.diseno }); saveMis() } catch (e) { mark("No se guardó") } }
+async function flush() { clearTimeout(saveT); const q = saveQ; saveQ = {}; if (!Object.keys(q).length) return; try { await call("mat_guardar", own({ p_datos: q })); mark("Cambios guardados"); Object.assign(MIS[S.slug], { a: W.a, b: W.b, fecha: W.fecha, diseno: W.diseno, parte: W.parte }); saveMis() } catch (e) { mark("No se guardó") } }
 function mark(t) { S.saved = t; const el = $("#saved"); if (el) el.textContent = t }
 
-/* ---------- la casa: dos vistas (foto con zonas que toman color, o 3D) ---------- */
+/* ---------- la casa: una foto vacía donde aparece cada regalo cuando se completa ---------- */
 const stageEl = document.createElement("div"); stageEl.className = "stage"; stageEl.id = "stage";
-stageEl.innerHTML = `<div class="world" id="world"><canvas id="cv" role="img" aria-label="La casa de los novios vista desde arriba"></canvas><canvas id="cvr" aria-hidden="true"></canvas><div class="pins" id="pins"></div></div>
-  <canvas id="caja" aria-hidden="true"></canvas>
-  <div class="gl" id="gl"></div>
-  <div class="p2"><div><h3>Segundo piso</h3><p class="muted" style="margin-top:6px">En la vista Foto falta la imagen de este piso. Míralo en 3D.</p><button type="button" class="btn pri" data-view="3d" style="margin-top:14px">Ver en 3D</button></div></div>
+stageEl.innerHTML = `<div class="world" id="world"><div class="silueta"><canvas id="cv" role="img" aria-label="La casa de los novios vista desde arriba"></canvas><canvas id="cvr" aria-hidden="true"></canvas></div><div class="pins" id="pins"></div></div>
   <button type="button" class="back" id="back"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Toda la casa</button>
-  <div class="seg floors" role="group" aria-label="Piso"><button type="button" data-floor="1">Piso 1</button><button type="button" data-floor="2">Piso 2</button></div>
-  <div class="seg views" role="group" aria-label="Vista"><button type="button" data-view="foto">Foto</button><button type="button" data-view="3d">3D</button></div>
   <button type="button" class="peek" id="peek">Verla completa</button>`;
-const world = stageEl.querySelector("#world"), glEl = stageEl.querySelector("#gl");
+const vistasEl = document.createElement("div"); vistasEl.className = "vistas"; vistasEl.setAttribute("role", "group"); vistasEl.setAttribute("aria-label", "Parte de la casa");
+vistasEl.innerHTML = Object.entries(VISTAS).map(([k, v]) => `<button type="button" data-vista="${k}">${v.name}</button>`).join("");
+const world = stageEl.querySelector("#world");
 /* La casa se dibuja en dos capas: la casa entera y, encima, la pieza abierta con cuatro veces más detalle.
    Las coordenadas son siempre las de la casa (1024 por lado); cada capa usa los pixeles que traiga su imagen. */
 const capa = id => { const c = stageEl.querySelector(id); return { c, ctx: c.getContext("2d"), img: null, x: 0, y: 0, w: 1024 } };
@@ -111,36 +132,37 @@ function ponerImg(L, img, x, y, w) { L.img = img; L.x = x; L.y = y; L.w = w; L.c
 const cuadroPieza = k => { const { c, s } = ROOMS[k], m = v => Math.max(0, Math.min(1024 - s, v - s / 2)); return [m(c[0]), m(c[1]), s] };
 async function verPieza(k) {
   piezaL.c.classList.remove("on"); if (!k || !ROOMS[k].c) return;
-  try { const img = await cargar(`casa/${k}.webp`); if (S.room !== k) return; velo(); ponerImg(piezaL, img, ...cuadroPieza(k)); piezaL.c.classList.add("on") } catch (e) { /* sin la pieza en grande se sigue viendo la casa entera */ }
+  try { const img = await cargar(`casa/${k}.webp`); if (S.room !== k) return; ponerImg(piezaL, img, ...cuadroPieza(k)); piezaL.c.classList.add("on") } catch (e) { /* sin la pieza en grande se sigue viendo la casa entera */ }
 }
-cargar("casa/casa.webp").then(img => { velo(); ponerImg(casaL, img, 0, 0, 1024) }).catch(() => toast("No se pudo cargar la imagen de la casa. Recarga la página."));
-/* El velo tapa lo que todavía no se regala y deja huecos donde ya hay color. Con él la foto pasa a gris claro. */
-const VQ = .5, vC = document.createElement("canvas"), vx = vC.getContext("2d"); vC.width = vC.height = 1024 * VQ;
+/* cambia entre los pisos y el patio; devuelve cuando la imagen ya está puesta */
+async function verVista(v) {
+  S.vista = v; stageEl.dataset.vista = v; vistasEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.vista === v));
+  try { const img = await cargar(VISTAS[v].src); if (S.vista !== v) return; ponerImg(casaL, img, 0, 0, 1024) } catch (e) { toast("No se pudo cargar la imagen de la casa. Recarga la página.") }
+}
+function cambiarVista(v) {
+  if (v === S.vista && !S.room) return; const otra = v !== S.vista; leave(); if (!otra) return;
+  dropFin(); casaL.img = null; casaL.ctx.setTransform(1, 0, 0, 1, 0, 0); casaL.ctx.clearRect(0, 0, casaL.c.width, casaL.c.height); verVista(v); pins(); if (!reduce) world.querySelector(".silueta").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" })
+}
+/* Dónde va cada regalo recortado: [x, y, ancho, alto] en coordenadas de la casa. El orden es de atrás hacia adelante. */
+const PUESTOS = { alfombra: [585, 462, 357, 244], cuadro: [826, 323, 108, 137], comoda: [635, 356, 129, 155], veladores: [740, 369, 246, 242], cama: [674, 399, 266, 260], librero: [217, 187, 143, 250], planta: [36, 393, 515, 373], sofa: [145, 427, 250, 225], centro: [176, 533, 98, 115], tele: [84, 537, 153, 181], pisos: [428, 325, 95, 127], comedor: [313, 384, 178, 170], florero: [356, 226, 193, 233], campana: [601, 161, 85, 115], vajilla: [462, 82, 255, 259], horno: [591, 262, 75, 84], tetera: [627, 258, 29, 35], librero2: [559, 637, 168, 163], escritorio: [303, 631, 143, 189], cama2: [361, 656, 356, 286], espejo: [581, 151, 75, 110], toallas: [627, 220, 84, 86], parlante: [298, 329, 57, 104], sofacama: [112, 314, 343, 363], lampara: [57, 439, 79, 159], lavadora: [689, 354, 166, 181], aspiradora: [823, 388, 64, 153], plancha: [860, 418, 124, 177], viaje: [583, 663, 143, 173], parrilla: [294, 681, 134, 135], mesapatio: [399, 208, 211, 188], quitasol: [531, 138, 183, 226], reposeras: [44, 360, 376, 206], fogon: [422, 490, 198, 205], hamaca: [657, 307, 316, 304], cortadora: [293, 616, 194, 237] };
+const puesto = {}, traerPuesto = k => Promise.all([srcPuesto(k), srcSombra(k)].map(src => cargar(src).then(i => { puesto[src] = i }).catch(() => { }))), traer = src => { if (puesto[src] === undefined) { puesto[src] = null; cargar(src).then(i => { puesto[src] = i; paint() }).catch(() => { delete puesto[src] }) } return puesto[src] };
+const srcPuesto = k => `casa/puestos/${k}.webp`, srcSombra = k => `casa/sombras/${k}.webp`;
 let peekK = 0;
-function velo() {
-  vx.setTransform(1, 0, 0, 1, 0, 0); vx.globalCompositeOperation = "source-over"; vx.clearRect(0, 0, vC.width, vC.height); vx.fillStyle = "#f2f2f2"; vx.fillRect(0, 0, vC.width, vC.height);
-  vx.globalCompositeOperation = "destination-out"; vx.setTransform(VQ, 0, 0, VQ, 0, 0);
-  G.forEach(g => { const L = lvl[g.key]; if (!g.at || !L || L.a <= 0) return; const [x, y, rx, ry] = g.at; vx.save(); vx.translate(x, y); vx.scale(rx * 1.5 * L.k, ry * 1.5 * L.k);
-    const gr = vx.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(0,0,0,${L.a})`); gr.addColorStop(.62, `rgba(0,0,0,${L.a})`); gr.addColorStop(1, "rgba(0,0,0,0)"); vx.fillStyle = gr; vx.fillRect(-1, -1, 2, 2); vx.restore() });
-  if (peekK > 0) { vx.fillStyle = `rgba(0,0,0,${peekK})`; vx.fillRect(0, 0, 1024, 1024) }
-}
 function pintarCapa(L) {
-  if (!L.img) return; const c = L.ctx, n = L.c.width, tapar = () => c.drawImage(vC, L.x * VQ, L.y * VQ, L.w * VQ, L.w * VQ, 0, 0, n, n);
-  c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.drawImage(L.img, 0, 0, n, n);
-  c.globalCompositeOperation = "saturation"; tapar(); c.globalCompositeOperation = "source-over"; c.globalAlpha = .378; tapar(); c.globalAlpha = 1
+  if (!L.img) return; const c = L.ctx, n = L.c.width, e = n / L.w; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.imageSmoothingQuality = "high"; c.drawImage(L.img, 0, 0, n, n); c.setTransform(e, 0, 0, e, -L.x * e, -L.y * e);
+  const toca = (x, y, w, h) => x < L.x + L.w && y < L.y + L.w && x + w > L.x && y + h > L.y;
+  for (const key in PUESTOS) { const g = byId(key), v = lvl[key]; if (!g || !v || !enVista(g)) continue; const a = Math.max(v.a, peekK), [x, y, w, h] = PUESTOS[key]; if (a <= 0 || !toca(x, y - (v.y || 0), w, h + (v.y || 0))) continue; const img = traer(srcPuesto(key)), som = traer(srcSombra(key));
+    if (som) { c.globalAlpha = Math.min(1, v.s === undefined ? a : Math.max(v.s, peekK)); c.drawImage(som, x, y, w, h) }
+    if (!img) continue; const k = v.k || 1, kx = k * (2 - (v.p || 1)), ky = k * (v.p || 1); c.globalAlpha = Math.min(1, a); c.drawImage(img, x + w * (1 - kx) / 2, y - (v.y || 0) + h * (1 - ky) * (v.p ? 1 : .5), w * kx, h * ky) }
+  c.globalAlpha = 1
 }
 /* mientras algo se anima dentro de una pieza se pinta solo esa capa; la casa entera se pone al día al final */
-function paint(animando) { velo(); const p = piezaL.c.classList.contains("on"); if (p) pintarCapa(piezaL); if (!p || !animando) pintarCapa(casaL) }
-function reveal(key, from, to) {
-  const L = lvl[key]; if (!L) return; const a0 = lv(from), a1 = lv(to), k0 = from > 0 ? 1 : .2; if (reduce) { L.a = a1; L.k = 1; return paint() }
-  const t0 = performance.now(), turno = drop.n; (function f(t) { if (turno !== drop.n) return; const k = Math.max(0, Math.min(1, (t - t0) / 1100)), e = 1 - Math.pow(1 - k, 4); L.a = a0 + (a1 - a0) * Math.min(1, e * 1.6); L.k = k0 + (1 - k0) * e; paint(k < 1); if (k < 1) requestAnimationFrame(f) })(t0)
-}
+function paint(animando) { const p = piezaL.c.classList.contains("on"); if (p) pintarCapa(piezaL); if (!p || !animando) pintarCapa(casaL) }
 let peeking = false;
-function peek() {
+async function peek() {
   if (peeking) return; peeking = true; $("#peek").textContent = "Así queda con todo";
-  if (S.view === "3d" && gl.ready) { CAT.forEach((c, i) => { const g = byId(c.key); if (H3.has(c.key) && !(g && isDone(g))) setTimeout(() => H3.fill(c.key, g ? pct(g) : 0, 1), reduce ? 0 : i * 45) });
-    setTimeout(() => { CAT.forEach(c => { const g = byId(c.key); H3.has(c.key) && H3.set(c.key, g ? pct(g) : 0) }); peeking = false; $("#peek").textContent = "Verla completa" }, reduce ? 1500 : 4200); return }
-  const t0 = performance.now(), Dd = reduce ? 1500 : 3600; (function f(t) { const k = Math.max(0, (t - t0) / Dd); peekK = reduce ? (k < 1 ? 1 : 0) : k < .3 ? k / .3 : k > .75 ? Math.max(0, 1 - (k - .75) / .25) : 1; paint(k < 1);
+  await Promise.all(G.filter(enVista).map(g => traerPuesto(g.key)));
+  const t0 = performance.now(), Dd = reduce ? 1500 : 3600; (function f(t) { const k = Math.max(0, (t - t0) / Dd); peekK = reduce ? (k < 1 ? 1 : 0) : k < .2 ? k / .2 : k > .8 ? Math.max(0, 1 - (k - .8) / .2) : 1; paint(k < 1);
     if (k < 1) requestAnimationFrame(f); else { peekK = 0; paint(); peeking = false; $("#peek").textContent = "Verla completa" } })(t0)
 }
 let vista = { k: 1, x: 0, y: 0 };
@@ -149,73 +171,43 @@ function setView() {
   vista = { k, x: Ww / 2 - r.c[0] * k, y: H / 2 - r.c[1] * k };
   world.style.transform = `translate(${vista.x.toFixed(1)}px,${vista.y.toFixed(1)}px) scale(${k.toFixed(4)})`; world.style.setProperty("--k", (1 / k).toFixed(4))
 }
-/* ---------- el regalo que llega: la caja cae, se abre y lo que había adentro toma color ----------
-   caja.webp trae los cuadros en filas de 6: 0 la caja sin sombra, 1 la sombra sola, y del 2 al 29 cómo se abre.
-   El punto donde la caja toca el piso está en (.5, .694) de cada cuadro y la caja ocupa 1/3.2 del ancho. */
-const CAJA = { src: "casa/caja.webp", col: 6, n: 28, lado: 3.2, px: .5, py: .694 }, drop = { n: 0, key: null };
-const T_CAE = 520, T_POSA = 380, T_ABRE = 1150, T_SALE = 480;
+/* ---------- el regalo que llega ----------
+   Cuando se completa, el objeto mismo baja hasta su lugar, con su sombra, y se asienta. Lo que va en el muro o tendido en el piso
+   no cae: se posa. Si todavía falta plata no se pone nada en la casa; solo avanza el anillo de su punto. */
+const drop = { n: 0, key: null }, POSA = ["cuadro", "espejo", "toallas", "campana", "alfombra", "horno"];
+const quieto = L => { delete L.y; delete L.s; delete L.p; L.k = 1 };
 function dropFin(ok) {
   if (!drop.key) return; const g = byId(drop.key), L = lvl[drop.key], fin = drop.fin; drop.n++; drop.key = drop.fin = null; stageEl.classList.remove("llega");
-  const c = stageEl.querySelector("#caja"); c.width = c.height = 0; if (g && L) { L.a = target(g); L.k = 1; paint() } if (fin) fin(ok)
+  if (g && L) { quieto(L); L.a = target(g); paint() } if (fin) fin(ok)
 }
 async function llegaRegalo(g, from, to, fin) {
-  dropFin(); drop.key = g.key; drop.fin = fin; const turno = ++drop.n, L = lvl[g.key], sigue = () => turno === drop.n; L.a = lv(from); L.k = 1; paint();
-  const espera = ms => new Promise(ok => setTimeout(ok, ms)), entra = S.room !== g.room; if (entra) enter(g.room); else alInicio();
-  const [hoja] = await Promise.all([cargar(CAJA.src).catch(() => null), espera(entra ? 1050 : 380)]); if (!sigue()) return;
-  if (!hoja) { reveal(g.key, from, to); await espera(1150); return sigue() && dropFin(true) }
-  stageEl.classList.add("llega"); const c = stageEl.querySelector("#caja"), x = c.getContext("2d"), q = hoja.naturalWidth / CAJA.col, [gx, gy, rx, ry] = g.at;
-  const ancho = Math.max(36, Math.min(84, Math.min(rx, ry) * 1.1));
-  let abre = false; const t0 = performance.now();
+  dropFin(); drop.key = g.key; drop.fin = fin; const turno = ++drop.n, L = lvl[g.key], sigue = () => turno === drop.n, listo = to >= 1; L.a = 0; quieto(L);
+  const espera = ms => new Promise(ok => setTimeout(ok, ms)), entra = S.room !== g.room; paint(); if (entra) enter(g.room); else alInicio();
+  await Promise.all([espera(entra ? 1050 : 380), listo && traerPuesto(g.key)]); if (!sigue()) return;
+  const pin = stageEl.querySelector(`.pin[data-gift="${g.id}"]`); if (pin) { pin.classList.add("sube"); setTimeout(() => pin.classList.remove("sube"), 700) }
+  if (!listo) { await espera(500); if (sigue()) dropFin(true); return }
+  stageEl.classList.add("llega"); const posa = POSA.includes(g.key), alto = Math.max(70, Math.min(190, PUESTOS[g.key][3] * 1.15)), CAE = posa ? 620 : 420 + alto * 1.1, FIN = CAE + (posa ? 0 : 420), t0 = performance.now();
   (function f(ahora) {
-    if (!sigue()) return; const t = Math.max(0, ahora - t0), dpr = Math.min(3, devicePixelRatio || 1), W0 = stageEl.clientWidth, H0 = stageEl.clientHeight;
-    if (c.width !== Math.round(W0 * dpr) || c.height !== Math.round(H0 * dpr)) { c.width = Math.round(W0 * dpr); c.height = Math.round(H0 * dpr) }
-    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W0, H0); x.imageSmoothingQuality = "high";
-    const lado = ancho * CAJA.lado * vista.k, px = vista.x + gx * vista.k, py = vista.y + (gy + ry * .35) * vista.k;
-    const cuadro = (i, alfa, sube = 0, sx = 1, sy = 1) => { x.globalAlpha = Math.max(0, Math.min(1, alfa)); x.drawImage(hoja, i % CAJA.col * q, Math.floor(i / CAJA.col) * q, q, q, px - lado * CAJA.px * sx, py - sube - lado * CAJA.py * sy, lado * sx, lado * sy) };
-    if (t < T_CAE) { const k = t / T_CAE, alto = 1 - k * k; cuadro(1, .15 + .85 * k * k, 0, 1 + alto * .25, 1 + alto * .25); cuadro(0, t / 110, alto * (py + lado * .1)) }
-    else if (t < T_CAE + T_POSA) { const k = (t - T_CAE) / T_POSA, r = Math.sin(k * Math.PI * 2.5) * Math.pow(1 - k, 2) * .13; cuadro(2, 1, 0, 1 + r * .7, 1 - r) }
-    else { const u = t - T_CAE - T_POSA, i = Math.min(CAJA.n - 1, Math.floor(u / T_ABRE * CAJA.n)), s = Math.max(0, (u - T_ABRE * .8) / T_SALE);
-      if (!abre && u > T_ABRE * .38) { abre = true; reveal(g.key, from, to) }
-      if (s < 1) cuadro(2 + i, 1 - s * s * (3 - 2 * s), s * lado * .03) }
-    if (t < T_CAE + T_POSA + T_ABRE * .38 + 1200) requestAnimationFrame(f); else dropFin(true)
+    if (!sigue()) return; const t = Math.max(0, ahora - t0);
+    if (posa) { const k = Math.min(1, t / CAE), u = 1 - Math.pow(1 - k, 3); L.a = Math.min(1, k * 2.2); L.k = 1.14 - .14 * u; L.y = 10 * (1 - u); L.s = u * u }
+    else if (t < CAE) { const k = t / CAE; L.a = Math.min(1, k * 4); L.y = alto * (1 - k * k); L.s = k * k * k; L.p = 1 }
+    else { const k = Math.min(1, (t - CAE) / 420), b = Math.max(0, Math.sin(Math.min(1, k / .62) * Math.PI)); L.a = 1; L.y = b * alto * .035; L.s = 1 - b * .12; L.p = 1 - Math.sin(Math.min(1, k * 3.2) * Math.PI) * .035 }
+    if (t < FIN) { paint(true); requestAnimationFrame(f) } else dropFin(true)
   })(t0)
 }
 function roomCount(k) { const n = G.filter(g => g.room === k); return [n.filter(isDone).length, n.length] }
 const cnt_ = ([d, n]) => n ? `${d}/${n}` : "";
 function pins() {
-  const P = stageEl.querySelector("#pins"); P.innerHTML = Object.keys(ROOMS).filter(k => ROOMS[k].c).map(k => { const r = ROOMS[k];
+  const P = stageEl.querySelector("#pins"); P.innerHTML = Object.keys(ROOMS).filter(k => vistaDe(k) === S.vista).map(k => { const r = ROOMS[k];
     return `<button type="button" class="rl ${S.room ? "" : "on"}" data-room="${k}" style="left:${r.c[0]}px;top:${r.c[1] - 30}px"><span>${r.name}<i>${cnt_(roomCount(k))}</i></span></button>` }).join("") +
-    G.filter(g => g.at).map(g => { const p = pct(g), d = p >= 1; return `<button type="button" class="pin ${d ? "done" : p > 0 ? "part" : ""} ${S.room === g.room ? "on" : ""}" data-gift="${g.id}" data-pinroom="${g.room}" style="left:${g.at[0]}px;top:${g.at[1]}px;--p:${p * 100}%" aria-label="${esc(g.name)}"><span>${d ? CHECK : ""}</span><b>${esc(g.name)}</b></button>` }).join("");
-  labels3d()
+    G.filter(enVista).map(g => { const p = pct(g), d = p >= 1; return `<button type="button" class="pin ${d ? "done" : p > 0 ? "part" : ""} ${S.room === g.room ? "on" : ""}" data-gift="${g.id}" data-pinroom="${g.room}" style="left:${g.at[0]}px;top:${g.at[1]}px;--p:${p * 100}%" aria-label="${esc(g.name)}"><span>${d ? CHECK : ""}</span><b>${esc(g.name)}</b></button>` }).join("");
 }
-/* vista 3D: three.js y la escena se cargan recién la primera vez que se pide */
-const gl = { tried: false, ready: false, boxes: new Set() }; let three = null;
-function load3() { return three || (three = new Promise((ok, no) => { const add = (src, next) => { const s = document.createElement("script"); s.src = src; s.onload = next; s.onerror = () => no(new Error("no cargó " + src)); document.head.appendChild(s) }; add(THREE_URL, () => add("scene.js", ok)) })) }
-async function init3d() {
-  if (gl.tried) return gl.ready; gl.tried = true; glEl.innerHTML = `<div class="nogl"><p>Cargando la casa en 3D</p></div>`;
-  try { await load3(); glEl.innerHTML = ""; gl.ready = H3.init(glEl, { reduce, onRoom: k => k ? enter(k) : leave(), onGift: k => byId(k) && openGift(k) }) } catch (e) { console.error(e); gl.ready = false }
-  if (gl.ready) { sync3d(); labels3d() } else glEl.innerHTML = `<div class="nogl"><p>No pudimos mostrar la casa en 3D en este navegador. Usa la vista Foto.</p></div>`; return gl.ready
-}
-function sync3d() { G.forEach(g => { const h = hid(g); if (S.pending && S.pending.hid === h) return; if (H3.has(h)) H3.set(h, pct(g)); else if (ROOMS[g.room]) { H3.addBox(h, g.room, pct(g)); gl.boxes.add(h) } }) }
-function labels3d() {
-  if (!gl.ready) return; Object.keys(ROOMS).forEach(k => H3.roomLabel(k, `<span>${ROOMS[k].name}<i>${cnt_(roomCount(k))}</i></span>`));
-  G.forEach(g => { if (!H3.has(hid(g))) return; const d = isDone(g); H3.giftLabel(hid(g), `<span>${d ? CHECK : ""}${esc(g.name)}</span>`, d) }); H3.refreshLabels()
-}
-function stageState() {
-  stageEl.classList.toggle("v3d", S.view === "3d"); stageEl.classList.toggle("f2", S.floor === 2);
-  stageEl.querySelectorAll("[data-floor]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.floor === S.floor)); stageEl.querySelectorAll(".views [data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === S.view));
-  $("#back").classList.toggle("on", !!S.room); $("#peek").style.display = S.room || (S.view === "foto" && S.floor === 2) ? "none" : ""
-}
-function mountStage() { const slot = $("#stageSlot"); if (!slot) return; dropFin(); slot.appendChild(stageEl); S.room = null; verPieza(null); if (S.view === "3d" && gl.ready) { H3.floor(S.floor); H3.nudge() } pins(); stageState(); setView(); paint() }
-async function setViewMode(v) {
-  if (v === S.view) return; dropFin(); S.view = v; S.room = null; verPieza(null); stageState();
-  if (v === "3d") { await init3d(); if (gl.ready) { sync3d(); H3.floor(S.floor) } } else { G.forEach(g => { if (lvl[g.key]) { lvl[g.key].a = target(g); lvl[g.key].k = 1 } }); paint() }
-  setView(); pins(); showPins(); stageState(); if ($("#under")) { $("#under").innerHTML = overviewHTML(); bars() }
-}
+function stageState() { $("#back").classList.toggle("on", !!S.room); $("#peek").style.display = S.room ? "none" : "" }
+function mountStage() { const slot = $("#stageSlot"); if (!slot) return; dropFin(); slot.append(vistasEl, stageEl); S.room = null; verPieza(null); verVista(S.vista); pins(); stageState(); setView(); paint() }
 new ResizeObserver(setView).observe(stageEl);
 world.addEventListener("click", e => {
   if (e.target.closest("button")) return; const r = world.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1024, y = (e.clientY - r.top) / r.height * 1024;
-  const near = () => { let best = null, bd = 1e9; for (const k in ROOMS) { const c = ROOMS[k].c; if (!c) continue; const d = Math.hypot(x - c[0], y - c[1]); if (d < bd) { bd = d; best = k } } return [best, bd] };
+  const near = () => { let best = null, bd = 1e9; for (const k in ROOMS) { if (vistaDe(k) !== S.vista) continue; const c = ROOMS[k].c; const d = Math.hypot(x - c[0], y - c[1]); if (d < bd) { bd = d; best = k } } return [best, bd] };
   if (!S.room) { const [k, d] = near(); if (d < 260) enter(k); return }
   let best = null, bd = 1e9; G.forEach(g => { if (!g.at || g.room !== S.room) return; const d = Math.hypot((x - g.at[0]) / (g.at[2] * 1.2), (y - g.at[1]) / (g.at[3] * 1.2)); if (d < bd) { bd = d; best = g } });
   if (best && bd < 1) return openGift(best.id); const [k, d] = near(); if (k !== S.room && d < 230) enter(k)
@@ -225,20 +217,24 @@ world.addEventListener("pointermove", e => {
   G.forEach(g => { if (g.at && g.room === S.room && Math.hypot((x - g.at[0]) / (g.at[2] * 1.2), (y - g.at[1]) / (g.at[3] * 1.2)) < 1) hot = hot || g.id });
   stageEl.querySelectorAll(".pin").forEach(p => p.classList.toggle("hot", p.dataset.gift === hot))
 });
-function showPins() { stageEl.querySelectorAll(".rl").forEach(b => b.classList.toggle("on", !S.room && S.floor === 1)); stageEl.querySelectorAll(".pin").forEach(b => b.classList.toggle("on", b.dataset.pinroom === S.room)) }
+function showPins() { stageEl.querySelectorAll(".rl").forEach(b => b.classList.toggle("on", !S.room || !ROOMS[S.room].c)); stageEl.querySelectorAll(".pin").forEach(b => b.classList.toggle("on", b.dataset.pinroom === S.room)) }
 function alInicio() { if (innerWidth < 980) { const b = stageEl.getBoundingClientRect(); if (b.top < 50 || b.top > innerHeight * .3) scrollTo({ top: scrollY + b.top - 58, behavior: reduce ? "auto" : "smooth" }) } }
 async function enter(k) {
   if (S.tab !== "casa" || mode() !== "guest") return; const r = ROOMS[k]; if (drop.key && !(byId(drop.key) && byId(drop.key).room === k)) dropFin();
-  if (S.view === "foto" && !r.c) { S.view = "3d"; stageState(); await init3d(); if (gl.ready) sync3d() }
-  S.floor = r.f; S.room = k; if (S.view === "3d" && gl.ready) H3.focus(k); setView(); showPins(); stageState(); $("#under").innerHTML = roomHTML(k);
-  if (S.view === "foto") verPieza(k); alInicio()
+  if (vistaDe(k) !== S.vista) { S.room = null; verPieza(null); verVista(vistaDe(k)); pins() }
+  S.room = k; setView(); showPins(); stageState(); $("#under").innerHTML = roomHTML(k);
+  verPieza(k); if (r.c) alInicio()
 }
-function leave() { if (!S.room) return; dropFin(); S.room = null; verPieza(null); if (S.view === "3d" && gl.ready) H3.focus(null); setView(); showPins(); stageState(); $("#under").innerHTML = overviewHTML(); bars() }
-function setFloor(n) { dropFin(); S.floor = n; S.room = null; verPieza(null); if (S.view === "3d" && gl.ready) H3.floor(n); setView(); showPins(); stageState(); $("#under").innerHTML = overviewHTML(); bars() }
+function leave() { if (!S.room) return; dropFin(); S.room = null; verPieza(null); setView(); showPins(); stageState(); $("#under").innerHTML = overviewHTML(); bars() }
+
 
 /* ---------- piezas comunes ---------- */
 const priceLine = g => isDone(g) ? `<span class="state">${CHECK}Listo</span>` : g.multi ? `<span class="muted num">${clp(g.got)} de ${clp(g.price)}</span>` : `<span class="muted num">${clp(g.price)}</span>`;
-function giftCard(g) { return `<button type="button" class="gift" data-gift="${g.id}">${thumb(g)}<span class="in"><b>${esc(g.name)}</b>${priceLine(g)}${g.multi && !isDone(g) ? `<span class="bar" style="margin-top:4px"><i style="width:${pct(g) * 100}%"></i></span>` : ""}</span></button>` }
+const deQuien = g => !g.who.length ? "" : "Regalo de " + (g.who.length < 3 ? g.who.map(esc).join(" y ") : `${esc(g.who[0])} y ${g.who.length - 1} más`);
+function giftCard(g) {
+  const d = isDone(g), linea = d ? deQuien(g) || "Ya está regalado" : g.multi ? `${clp(g.got)} de ${clp(g.price)}` : clp(g.price);
+  return `<button type="button" class="gift ${g.at ? "" : "dib"} ${d ? "fin" : ""}" data-gift="${g.id}"${g.at ? ` style="${foto(g, 1)}"` : ""}>${g.at ? "" : svg(ICON[g.key] ? g.key : "caja")}<span class="in"><b>${esc(g.name)}</b><span class="num">${d ? CHECK : ""}${linea}</span>${g.multi && !d ? `<span class="bar"><i style="width:${pct(g) * 100}%"></i></span>` : ""}</span></button>`
+}
 function giftRow(g) { return `<button type="button" class="row" data-gift="${g.id}">${thumb(g)}<span class="grow"><b>${esc(g.name)}</b>${priceLine(g)}${g.multi && !isDone(g) ? `<span class="bar"><i style="width:${pct(g) * 100}%"></i></span>` : ""}</span>${GO}</button>` }
 function countUp(el, from, to, ms = 800) { if (!el) return; if (reduce) { el.textContent = clp(to); return } const t0 = performance.now(); (function tk(t) { let k = Math.max(0, Math.min(1, (t - t0) / ms)); k = 1 - Math.pow(1 - k, 4); el.textContent = clp(from + (to - from) * k); if (k < 1) requestAnimationFrame(tk) })(t0) }
 const aviso = () => `<p class="notice">Cada regalo es un aporte en plata de libre disposición para los novios. No es la compra ni el despacho del producto de la imagen.</p>`;
@@ -254,15 +250,105 @@ const between = (a, b) => `<div style="display:flex;justify-content:space-betwee
 async function share(url, text) { if (navigator.share) { try { await navigator.share({ text, url }); return } catch (e) { if (e.name === "AbortError") return } } try { await navigator.clipboard.writeText(url); toast("Link copiado. Pégalo donde quieras mandarlo.") } catch (e) { openSheet(`<div class="stack"><h2>Copia este link</h2><label class="f">Link<input type="text" readonly value="${esc(url)}" onfocus="this.select()"></label></div>`) } }
 
 /* ---------- invitaciones ---------- */
-const DES = [{ k: "d1", name: "Clásica", note: "Blanca, con marco fino" }, { k: "d2", name: "Noche", note: "Azul oscuro, letra grande" }, { k: "d3", name: "Limón", note: "Amarilla, directa" }, { k: "d4", name: "Olivo", note: "Verde, con arco" }, { k: "d5", name: "Granada", note: "Burdeos, en diagonal" }, { k: "d6", name: "Cielo", note: "Celeste, fecha grande" }];
-function invHTML(k, w = W) {
-  const f = `<span class="when">${cap(fdate(w))}</span>`, d = dnum(w), a = esc(w.a), b = esc(w.b);
-  return ({ d1: `<span class="fr"><span class="sm">Nos casamos</span><span class="nm">${a} <em>&amp;</em> ${b}</span>${f}</span>`,
-    d2: `<span class="nm">${a}<br><em>&amp;</em> ${b}</span><span class="ft">${f}<span class="sm">¿Nos acompañas?</span></span>`,
-    d3: `<span class="sm">${d.join(".")}</span><span class="nm">${a}<br>y ${b}<br>se casan</span><span class="sm">¿Vienes?</span>`,
-    d4: `<span class="arch"><span class="nm">${esc(w.a[0])} <em>&amp;</em> ${esc(w.b[0])}</span></span><span class="ft"><span class="nm2">${a} y ${b}</span>${f}</span>`,
-    d5: `<span class="nm">${a}</span><span class="amp">&amp;</span><span class="nm r">${b}</span>${f}`,
-    d6: `<span class="big">${d.join("<br>")}</span><span class="ft"><span class="nm2">${a} y ${b}</span><span class="sm">Nos casamos. ¿Nos acompañas?</span></span>` })[k]
+/* Partes de matrimonio formales. El texto sigue la fórmula que se usa en Chile: los papás de cada uno arriba,
+   "participan a usted el matrimonio de sus hijos", la ceremonia, la recepción y R.S.V.P. al pie. */
+const ESTILOS = { formal: "Formales", cursiva: "En cursiva", doble: "Dos tarjetas", moderna: "Modernas" };
+const DES = [{ k: "in1", c: "formal", name: "Tradicional", note: "Blanca, con marco en relieve", o: { l: "mayus", p: "lino", b: "relieve", c: "negro" } }, { k: "in2", c: "formal", name: "Inglesa", note: "Marfil, con letra inglesa", o: { l: "inglesa", p: "marfil", b: "sin", c: "negro" } }, { k: "in3", c: "formal", name: "Dorada", note: "Monograma y filete dorados", o: { p: "marfil", b: "dorado", c: "negro" } }, { k: "in4", c: "formal", name: "Marina", note: "Borde y tinta azul marino", o: { p: "lino", b: "marco", c: "azul" } },
+  { k: "in8", c: "formal", name: "Lineal", note: "Horizontal, con la fecha al centro", h: 1, o: { p: "hilado", b: "sin", c: "negro" } },
+  { k: "in5", c: "cursiva", name: "Hilado", note: "Papel hilado, con una ramita dorada", h: 1, o: { l: "inglesa", p: "hilado", b: "sin", c: "negro" } }, { k: "in6", c: "cursiva", name: "Verjurado", note: "Marfil, como los partes de los años 20", h: 1, o: { l: "inglesa", p: "verjurado", b: "sin", c: "negro" } }, { k: "in7", c: "cursiva", name: "Azul", note: "Tinta azul y marco en relieve", h: 1, o: { l: "inglesa", p: "texturado", b: "relieve", c: "azul" } },
+  { k: "t2a", c: "doble", name: "Burdeos", note: "Doble filete burdeos, y una tarjeta chica para la fiesta", h: 1, o: { l: "inglesa", p: "texturado", b: "doble", c: "negro", f: "burdeos" } }, { k: "t2b", c: "doble", name: "Marino", note: "Papel hilado, filete fino y tinta azul", h: 1, o: { l: "inglesa", p: "hilado", b: "fino", c: "azul" } },
+  { k: "t2c", c: "doble", name: "Relieve", note: "Marfil, con el marco en relieve y sin color", h: 1, o: { l: "inglesa", p: "verjurado", b: "relieve", c: "negro" } }, { k: "t2d", c: "doble", name: "Verde", note: "Filete verde y tinta gris", h: 1, o: { l: "inglesa", p: "texturado", b: "grueso", c: "gris", f: "verde" } },
+  { k: "d1", c: "moderna", name: "Clásica", note: "Blanca, con marco fino", o: { m: "blanca" } }, { k: "d2", c: "moderna", name: "Noche", note: "Azul oscuro, letra grande", o: { m: "noche" } }, { k: "d3", c: "moderna", name: "Limón", note: "Amarilla, directa", o: { m: "limon" } }, { k: "d4", c: "moderna", name: "Olivo", note: "Verde, con una rama de olivo", o: { m: "olivo" } }, { k: "d5", c: "moderna", name: "Granada", note: "Burdeos, en diagonal", o: { m: "granada" } }, { k: "d6", c: "moderna", name: "Cielo", note: "Celeste, fecha grande", o: { m: "cielo" } }];
+const desDe = w => DES.find(d => d.k === dis(w)), LD = () => DES.filter(d => d.c === S.cat);
+const dis = w => DES.some(d => d.k === w.diseno) ? w.diseno : "in1";
+/* personalizar: cada diseño trae su letra, fondo, borde y color; lo que cambian los novios se guarda en parte.est[diseño] */
+const EST = {
+  l: ["Letra", { inglesa: "Inglesa", garamond: "Garamond", cormorant: "Cormorant", mayus: "Mayúsculas" }],
+  p: ["Fondo", { liso: "Liso", lino: "Lino", marfil: "Lino marfil", hilado: "Hilado", verjurado: "Verjurado", texturado: "Texturado" }],
+  b: ["Borde", { sin: "Sin borde", fino: "Fino", doble: "Doble", grueso: "Grueso", marco: "Marco", relieve: "En relieve", dorado: "Dorado" }],
+  c: ["Color de la letra", { negro: "Negro", gris: "Gris", azul: "Azul", verde: "Verde", burdeos: "Burdeos", dorado: "Dorado" }],
+  f: ["Color del borde", { negro: "Negro", gris: "Gris", azul: "Azul", verde: "Verde", burdeos: "Burdeos", dorado: "Dorado" }],
+  m: ["Color", { blanca: "Blanca", noche: "Noche", limon: "Limón", olivo: "Olivo", granada: "Granada", cielo: "Cielo" }]
+};
+const estDe = (k, w) => { const e = ((w.parte || {}).est || {})[k] || {}; return Object.fromEntries(Object.entries(e).filter(([x, v]) => EST[x] && EST[x][1][v])) };
+function invCls(k, w = W) {
+  const o = DES.find(d => d.k === k).o, e = estDe(k, w), c = ["inv", k];
+  ["l", "p", "c", "m"].forEach(x => e[x] && c.push(`x${x}-${e[x]}`));
+  /* si cambia el borde o su color, el borde se dibuja de nuevo; si no, queda el del diseño */
+  if (e.b || e.f) c.push("xb", `xb-${e.b || o.b}`, `xf-${e.f || o.f || e.c || o.c}`);
+  return c.join(" ")
+}
+const yo = n => /^\s*(h?[ií]|y[^aeiouáéíóú])/i.test(n) ? "e" : "y";
+const PARTE_TIPO = ["Religiosa", "Civil"], TENIDAS = ["Tenida formal", "Traje oscuro", "Tenida de etiqueta", "Tenida de cóctel", "Tenida elegante sport"];
+/* quién invita a quién: la persona sola o con su pareja (nunca más de dos). A la ceremonia van todos; después, a la comida o recién a la fiesta */
+const esFiesta = yo => !!yo && yo.invitado_a === "fiesta", conPareja = yo => !!yo && !!yo.mas_uno;
+const yPareja = g => !conPareja(g) ? "" : g.pareja ? ` ${yo(g.pareja)} ${esc(g.pareja)}` : " y pareja";
+const YO = () => mode() === "guest" && D && D.yo || null;
+const CEREMONIA = /ceremonia|misa|civil|iglesia/i, FIESTA = /fiesta|baile/i;
+const horasDe = (w, yo) => { const l = (w.horario || []).filter(h => h[0] || h[1]); if (!esFiesta(yo)) return l; const i = l.findIndex(h => FIESTA.test(h[1])); return l.filter((h, n) => i >= 0 && n >= i || CEREMONIA.test(h[1])) };
+const partesFecha = w => { const d = new Date(w.fecha + "T12:00:00"), x = o => d.toLocaleDateString("es-CL", o); return [x({ weekday: "long" }), x({ month: "long" }), String(d.getDate()).padStart(2, "0"), d.getFullYear()] };
+function textoParte(w, quien) {
+  const p = w.parte || {}, a = (p.na || w.a || "").trim(), b = (p.nb || w.b || "").trim();
+  const papas = [[p.pa1, p.pa2], [p.pb1, p.pb2]].map(l => l.map(x => (x || "").trim()).filter(Boolean)), n = papas[0].length + papas[1].length, ambos = papas[0].length && papas[1].length;
+  const hs = (w.horario || []).filter(h => h[0]), hora = (hs.find(h => CEREMONIA.test(h[1])) || !esFiesta(quien) && hs[0] || [""])[0], horaF = (hs.find(h => FIESTA.test(h[1])) || [""])[0];
+  const sl = w.lugar || "", sd = w.direccion || "", sitio = sl || sd, U = conPareja(quien) ? "ustedes" : "usted", le = conPareja(quien) ? "les" : "le";
+  const en = (l, d) => l ? ` en ${esc(l)}${d ? ` (${esc(d)})` : ""}` : d ? ` en ${esc(d)}` : "";
+  return {
+    a: esc(a), b: esc(b), y: yo(b), ia: esc((a[0] || "").toUpperCase()), ib: esc((b[0] || "").toUpperCase()), papas: papas.map(l => l.map(esc)), n,
+    participan: !n ? `Participamos a ${U} nuestro matrimonio` : `${n > 1 ? "Participan" : "Participa"} a ${U} el matrimonio de${ambos ? " sus hijos" : ""}`,
+    invitan: `y ${le} ${!n ? "invitamos" : n > 1 ? "invitan" : "invita"}`,
+    U, le, ambos, hora: hora ? `${esc(hora)} hrs.` : "", fecha: partesFecha(w), nombre: quien ? esc(quien.nombre) + yPareja(quien) : "", para: quien ? conPareja(quien) ? `Invitación para ${esc(quien.nombre)}${yPareja(quien)}` : `Invitación personal para ${esc(quien.nombre)}` : "",
+    acto: `a la ceremonia${p.tipo ? " " + esc(p.tipo.toLowerCase()) : ""}`, horaF: esc(horaF), aa: esc(p.aa), ab: esc(p.ab),
+    cuando: `que se efectuará${sitio ? en(sl, sd) + "," : ""} el ${fdate(w)}${hora ? `, a las ${esc(hora)} horas` : ""}`,
+    cuandoSin: `que se efectuará${sitio ? en(sl, sd) : ""}`,
+    recepcion: esFiesta(quien) ? `y a una fiesta${horaF ? ` después de las ${esc(horaF)} horas` : ""}${en(p.rec, p.recdir)}` : p.rec || p.recdir ? `y a una recepción${en(p.rec, p.recdir)}` : "y a la recepción que se ofrecerá a continuación",
+    pie: [["R.S.V.P.", esc(p.rsvp)].filter(Boolean).join(" "), esc(p.tenida)].filter(Boolean).join("<br>"), lugarFecha: esc(p.pie)
+  }
+}
+/* las modernas: poco texto, con el nombre del invitado y desde qué hora es la fiesta, si no va a la comida */
+function modernaHTML(k, w, quien) {
+  const f = `<span class="when">${cap(fdate(w))}</span>`, d = dnum(w), a = esc(w.a), b = esc(w.b), y = yo(w.b), t = textoParte(w, quien), p = quien ? `<span class="pa">${t.para}${esFiesta(quien) ? `<br>Ceremonia y fiesta${t.horaF ? ` desde las ${t.horaF}` : ""}` : ""}</span>` : "";
+  return `<span class="md">${({ d1: `<span class="fr"><span class="sm">Nos casamos</span><span class="nm">${a} <em>&amp;</em> ${b}</span>${f}${p}</span>`,
+    d2: `<span class="nm">${a}<br><em>&amp;</em> ${b}</span><span class="ft">${f}<span class="sm">¿Nos acompañas?</span>${p}</span>`,
+    d3: `<span class="sm">${d.join(".")}</span><span class="nm">${a}<br>${y} ${b}<br>se casan</span><span class="ft"><span class="sm">¿Vienes?</span>${p}</span>`,
+    d4: `${RAMITA}<span class="nm">${a}<br><em>${y}</em> ${b}</span><span class="ft">${f}${p}</span>`,
+    d5: `<span class="nm">${a}</span><span class="amp">&amp;</span><span class="nm r">${b}</span>${f}${p}`,
+    d6: `<span class="big">${d.join("<br>")}</span><span class="ft"><span class="nm2">${a} ${y} ${b}</span><span class="sm">Nos casamos. ¿Nos acompañas?</span>${p}</span>` })[k]}</span>`
+}
+function invHTML(k, w = W, quien = null) {
+  if (k[0] === "d") return modernaHTML(k, w, quien);
+  const t = textoParte(w, quien), s = (c, x) => x ? `<span class="${c}">${x}</span>` : "";
+  const papas = t.n ? `<span class="pp">${t.papas.map(l => `<span>${l.map(x => `<b>${x}</b>`).join("")}</span>`).join("")}</span>` : "", pie = `<span class="pi"><span>${t.pie}</span><span>${t.lugarFecha}</span></span>`;
+  const mono = `<span class="mo"><i>${t.ia}</i><i>${t.ib}</i></span>`, nm = `<span class="nm"><span>${t.a}</span> <span>${t.y} ${t.b}</span></span>`, nm3 = `<span class="nm"><span>${t.a}</span><small>${t.y}</small><span>${t.b}</span></span>`;
+  const rec = s("tx", t.recepcion && t.recepcion + "."), para = s("tx pa", t.para);
+  const inv = s("tx", `${t.invitan} ${t.acto} ${t.cuando}${t.recepcion ? "" : "."}`) + rec + para;
+  const novios = `<em>${t.a} ${t.y} ${t.b}</em>`;
+  if (k.startsWith("t2")) return `<span class="c1"><span class="pt">${papas}${s("tx", t.participan)}<span class="nm"><span>${t.a} ${t.aa}</span><span>${t.aa || t.ab ? "" : `${t.y} `}${t.b} ${t.ab}</span></span>${s("tx", `${t.invitan} ${t.acto} ${t.cuando}.`)}${s("lf", t.lugarFecha)}</span></span>
+    <span class="c2"><span class="pt">${s("tx", `${t.recepcion[0].toUpperCase()}${t.recepcion.slice(1)}.`)}${s("tx", t.pie)}${para}</span></span>`;
+  const cuerpo = ({
+    in1: papas + s("tx", t.participan) + nm + inv + pie,
+    in2: mono + papas + s("tx", t.participan) + nm + inv + pie,
+    in5: RAMITA + s("tx", t.papas.filter(l => l.length).map(l => l.join(` ${yo(l[1] || "")} `)).join("<br>junto a<br>")) + (t.n ? "" : nm)
+      + s("tx", t.n === 1 ? "tiene el agrado de invitar a" : "tienen el agrado de invitar a") + `<span class="ln">${t.nombre}</span>`
+      + s("tx", (t.n ? "al " : "a ") + (t.n ? `matrimonio de${t.ambos ? " sus hijos" : ""}` : "su matrimonio")) + (t.n ? nm : "") + s("tx", `${t.cuando}${t.recepcion ? ` ${t.recepcion}` : ""}.`) + pie,
+    in6: `<span class="bl">${t.n ? `${t.papas.filter(l => l.length).map(l => l.join(` ${yo(l[1] || "")} `)).join(", ")}${t.ambos ? "," : ""} ${t.participan[0].toLowerCase()}${t.participan.slice(1)} ${novios}` : `${novios} participan a ${t.U} su matrimonio`} y ${t.le} ${t.n === 1 ? "invita" : "invitan"} ${t.acto} ${t.cuando}${t.recepcion ? ` ${t.recepcion}` : ""}.</span><span class="lf">${t.lugarFecha}</span>` + `<span class="pi"><span>${t.pie}</span><span>${t.para}</span></span>`,
+    in7: papas + s("tx", t.participan) + nm + inv + pie,
+    in8: papas + s("tx", t.participan) + nm3 + s("tx", `${t.invitan} ${t.acto} ${t.cuandoSin}${t.recepcion ? ` ${t.recepcion}` : ""}.`)
+      + `<span class="fe"><small>${t.fecha[1]}</small><span>${t.fecha[0]}</span><b>${t.fecha[2]}</b><span>${t.hora}</span><small>${t.fecha[3]}</small></span>` + para + pie,
+    in3: mono + papas + s("tx", t.participan) + nm3 + inv + pie,
+    in4: nm3 + s("tx", t.n ? "junto a sus padres" : "") + papas + s("tx", `tienen el agrado de invitar a ${t.U} ${t.acto} de su matrimonio, ${t.cuando}${t.recepcion ? "" : "."}`) + rec + para + pie })[k];
+  return `${k === "in3" ? FILETE : ""}<span class="pt">${cuerpo}</span>`
+}
+const RAMITA = '<svg class="ra" viewBox="0 0 126 44" aria-hidden="true"><defs><linearGradient id="oroR" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="#8f6b25"/><stop offset=".35" stop-color="#cfa850"/><stop offset=".6" stop-color="#a37b2e"/><stop offset=".85" stop-color="#d9b868"/><stop offset="1" stop-color="#8f6b25"/></linearGradient></defs><path d="M6.0 30.0 19.5 25.0 33.0 20.6 46.5 17.5 60.0 16.2 73.5 16.8 87.0 19.4 100.5 23.6 114.0 29.1" fill="none" stroke="url(#oroR)" stroke-width="1.1"/><path d="M19.0 25.2Q23.0 30.2 30.6 30.2Q25.4 24.7 19.0 25.2M23.3 23.6Q28.6 20.0 29.1 12.4Q23.3 17.2 23.3 23.6M31.9 20.9Q36.0 26.4 43.9 27.1Q38.7 21.0 31.9 20.9M36.2 19.7Q42.0 16.1 43.3 8.2Q36.8 13.0 36.2 19.7M44.9 17.8Q48.7 23.9 56.9 25.7Q51.9 18.9 44.9 17.8M49.2 17.1Q55.5 13.8 57.9 5.7Q50.7 10.2 49.2 17.1M57.8 16.3Q60.9 22.9 69.1 25.9Q64.8 18.3 57.8 16.3M62.2 16.2Q69.0 13.5 72.6 5.7Q64.7 9.3 62.2 16.2M70.8 16.5Q72.7 23.2 80.0 27.0Q77.2 19.3 70.8 16.5M75.1 17.0Q81.9 15.6 86.2 8.6Q78.3 10.8 75.1 17.0M83.8 18.6Q84.5 25.2 91.1 29.5Q89.5 21.8 83.8 18.6M88.1 19.6Q94.7 19.3 99.5 13.1Q91.7 14.1 88.1 19.6M96.7 22.3Q96.7 28.5 102.5 33.1Q102.0 25.7 96.7 22.3M101.0 23.8Q107.3 24.3 112.3 18.8Q104.9 18.8 101.0 23.8M108.6 26.8Q112.2 31.5 119.2 31.2Q114.5 26.0 108.6 26.8" fill="url(#oroR)"/></svg>';
+const FILETE = '<svg class="fi" viewBox="0 0 250 350" aria-hidden="true"><path d="M20 10H230A10 10 0 0 0 240 20V330A10 10 0 0 0 230 340H20A10 10 0 0 0 10 330V20A10 10 0 0 0 20 10Z" stroke-width="1.1"/><path d="M23 13.5H227A12 12 0 0 0 236.500 23V327A12 12 0 0 0 227 336.500H23A12 12 0 0 0 13.500 327V23A12 12 0 0 0 23 13.500Z" stroke-width=".4"/></svg>';
+/* si el texto es largo, achica la letra hasta que quepa entero */
+function ajustaPartes() { $$(".inv .pt, .inv .md").forEach(p => { let z = 1; p.style.setProperty("--z", 1); while (z > .62 && (p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)) p.style.setProperty("--z", z -= .03) }) }
+document.fonts.addEventListener("loadingdone", ajustaPartes);
+/* la invitación a pantalla completa; si es horizontal y el teléfono está parado, se gira para que se lea */
+function verGrande(el) {
+  const d = document.createElement("dialog"), k = [...el.classList].find(c => DES.some(x => x.k === c)), h = !!DES.find(x => x.k === k).h;
+  d.className = `gran${h ? " h" : ""}`; d.setAttribute("aria-label", "Invitación en grande"); d.innerHTML = `<div class="${el.className.replace(/ (solo|mini)\b/g, "")}">${el.innerHTML}</div><button type="button" class="btn sec">Cerrar</button>`;
+  d.onclick = () => d.close(); d.onclose = () => { d.remove(); el.isConnected && el.focus() }; document.body.append(d); d.showModal(); ajustaPartes()
 }
 let caruRaf = 0;
 function caruPaint() {
@@ -271,14 +357,36 @@ function caruPaint() {
     el.style.transform = `translateY(${(a * 14).toFixed(1)}px) rotate(${(Math.max(-1.6, Math.min(1.6, d)) * 4).toFixed(2)}deg) scale(${(1 - a * .13).toFixed(3)})`; el.style.opacity = (1 - a * .28).toFixed(2); el.style.zIndex = 10 - Math.round(a * 4) });
   if (best !== S.design) { S.design = best; desInfo() }
 }
-function desInfo() { const d = DES[S.design], on = W.diseno === d.k; $("#desname").textContent = d.name; $("#desnote").textContent = d.note; $$("#dots button").forEach((b, i) => b.setAttribute("aria-pressed", i === S.design)); const p = $("#pickdes"); p.disabled = on; p.textContent = on ? "Esta es la invitación elegida" : `Elegir la invitación ${d.name}` }
+/* hoja para personalizar: la invitación queda arriba, a la vista, mientras se elige */
+const estOps = k => Object.keys(DES.find(d => d.k === k).o).includes("m") ? ["m"] : ["l", "p", "b", "f", "c"];
+function persoFilas(k) {
+  const o = DES.find(d => d.k === k).o, e = estDe(k, W), b = e.b || o.b;
+  return estOps(k).filter(x => x !== "f" || !["sin", "relieve", "dorado"].includes(b)).map(x => {
+    const [t, ops] = EST[x], v = e[x] || (x === "f" ? o.f || e.c || o.c : o[x]) || "", color = "cfm".includes(x);
+    return `<div class="stack efila"><span class="f">${t}${color ? `: ${ops[v].toLowerCase()}` : ""}</span><div class="${color ? "tonos" : "chips"}" role="group" aria-label="${t}">${x === "l" && !o.l ? `<button type="button" class="chip" data-est="l:" aria-pressed="${!v}">Original</button>` : ""}${Object.entries(ops).map(([n, l]) => `<button type="button" class="${color ? `tono x${x}-${n}` : "chip"}" data-est="${x}:${n}" aria-pressed="${v === n}"${color ? ` aria-label="${l}"` : ""}>${color ? "" : l}</button>`).join("")}</div></div>`
+  }).join("") + `<button type="button" class="btn txt" data-est="" ${Object.keys(e).length ? "" : "hidden"}>Volver al original</button>`
+}
+function persoSheet(k) {
+  S.perso = k;
+  openSheet(`<h2>Personalizar ${DES.find(d => d.k === k).name}</h2><div class="pver"><div class="${invCls(k)}" id="pver">${invHTML(k)}</div></div><div class="stack" id="pfilas">${persoFilas(k)}</div>
+    <button type="button" class="btn pri" id="persook">${W.diseno === k ? "Listo" : "Elegir esta invitación"}</button>`);
+  ajustaPartes()
+}
+function persoPon(v) {
+  const k = S.perso, [x, n] = v.split(":"), o = DES.find(d => d.k === k).o, est = { ...(W.parte.est || {}) }, e = { ...estDe(k, W) };
+  if (!x) delete est[k]; else { if (!n || n === o[x]) delete e[x]; else e[x] = n; if (Object.keys(e).length) est[k] = e; else delete est[k] }
+  W.parte.est = est; saveSoon({ parte: W.parte });
+  $("#pver").className = invCls(k); $$("#caru .inv").forEach((el, i) => el.className = invCls(LD()[i].k)); $("#pfilas").innerHTML = persoFilas(k); ajustaPartes();
+  const b = $(`#pfilas [data-est="${v}"]`); if (b && !b.hidden) b.focus({ preventScroll: true })
+}
+function desInfo() { const d = LD()[S.design], on = !!W.diseno && dis(W) === d.k; $("#desname").textContent = d.name; $("#desnote").textContent = d.note; $$("#dots button").forEach((b, i) => b.setAttribute("aria-pressed", i === S.design)); const p = $("#pickdes"); p.disabled = on; p.textContent = on ? "Esta es la invitación elegida" : `Elegir la invitación ${d.name}` }
 function caruGo(i, smooth) { const c = $("#caru"), el = c && c.children[i]; if (!el) return; c.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - c.clientWidth / 2, behavior: smooth && !reduce ? "smooth" : "auto" }) }
 function mountCarousel() {
   const c = $("#caru"); if (!c) return; c.addEventListener("scroll", () => { if (!caruRaf) caruRaf = requestAnimationFrame(caruPaint) }, { passive: true });
   let down = null; c.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") down = { x: e.clientX, l: c.scrollLeft, m: false } });
   addEventListener("pointermove", e => { if (!down || !c.isConnected) return; const dx = e.clientX - down.x; if (Math.abs(dx) > 4) { down.m = true; c.classList.add("drag"); c.scrollLeft = down.l - dx } });
   addEventListener("pointerup", () => { if (!down) return; const m = down.m; down = null; if (m && c.isConnected) { c.dataset.moved = 1; setTimeout(() => { c.classList.remove("drag"); delete c.dataset.moved; caruGo(S.design, true) }, 0) } });
-  caruGo(S.design, false); caruPaint(); desInfo()
+  ajustaPartes(); caruGo(S.design, false); caruPaint(); desInfo()
 }
 
 /* ---------- invitados y mesas ---------- */
@@ -287,13 +395,21 @@ const grp = g => GRP()[g.grupo] || GRP()[""];
 const ini = n => esc(n.replace(/^T[íi][oa] /, "").slice(0, 2));
 const RS = { si: ["Va", "ok"], quizas: ["Tal vez", "later"], no: ["No va", "no"], "": ["Sin responder", "none"] };
 const INV = () => D.invitados || [];
-const cnt = () => ({ si: INV().filter(g => g.respuesta === "si").reduce((s, g) => s + 1 + g.acompanantes, 0), quizas: INV().filter(g => g.respuesta === "quizas").length, no: INV().filter(g => g.respuesta === "no").length, "": INV().filter(g => !g.respuesta).length });
-const seatable = () => INV().filter(g => g.respuesta === "si" || g.respuesta === "quizas");
+/* cuántas personas van, separadas por comida y solo fiesta: es lo que piden la comida y las mesas */
+const cnt = () => { const l = r => INV().filter(g => g.respuesta === r), van = f => l("si").filter(g => esFiesta(g) === f).reduce((s, g) => s + 1 + g.acompanantes, 0); return { comida: van(false), fiesta: van(true), quizas: l("quizas").length, no: l("no").length, "": l("").length, faltan: [...l("quizas"), ...l("")].reduce((s, g) => s + 1 + +conPareja(g), 0) } };
+const piden = () => INV().filter(g => g.cambio && g.cambio.estado === "pendiente");
+/* lo que respondió o pide un invitado, dicho a los novios */
+const queDice = (g, x) => x.respuesta === "no" ? "no va" : x.acompanantes ? `van los dos, con ${esc(x.pareja) || "su pareja"}` : conPareja(g) ? "va sin pareja" : "va";
+const GF = { all: () => true, comida: g => g.respuesta === "si" && !esFiesta(g), fiesta: g => g.respuesta === "si" && esFiesta(g), quizas: g => g.respuesta === "quizas", no: g => g.respuesta === "no", "": g => !g.respuesta };
+const seatable = () => INV().filter(g => !esFiesta(g)).filter(g => g.respuesta === "si" || g.respuesta === "quizas");
 const seats = g => 1 + (g.respuesta === "si" ? g.acompanantes : 0), used = t => INV().filter(g => g.mesa === t).reduce((s, g) => s + seats(g), 0);
 const nTables = () => Math.max(1, S.extraT, ...INV().map(g => g.mesa), Math.ceil(seatable().reduce((s, g) => s + seats(g), 0) / W.sillas));
 let mesaT = 0; function saveMesas() { clearTimeout(mesaT); mesaT = setTimeout(() => call("mat_mesas", own({ p_lista: INV().map(g => ({ id: g.id, mesa: g.mesa })) })).catch(() => { }), 500) }
-const guestRows = () => INV().filter(g => S.gf === "all" || g.respuesta === S.gf).map(g => `<button type="button" class="row gst" data-inv="${g.id}"><span class="gav" style="--c:${grp(g)[1]}">${ini(g.nombre)}</span><span class="grow"><b>${esc(g.nombre)}${g.respuesta === "si" && g.acompanantes ? ` <span class="muted">más ${g.acompanantes}</span>` : ""}</b><span class="muted">${g.grupo ? grp(g)[0] : g.origen === "invitado" ? "Respondió por el link. Falta ponerle grupo" : "Sin grupo"}</span></span><span class="state ${RS[g.respuesta][1]}">${RS[g.respuesta][0]}</span></button>`).join("") || `<p class="muted" style="padding:14px 0">${INV().length ? "Nadie en este grupo." : "Todavía no hay invitados. Agrégalos acá arriba, o espera a que respondan por el link."}</p>`;
-const kpiHTML = n => [["si", "Van"], ["quizas", "Tal vez"], ["no", "No van"], ["", "Sin responder"]].map(([k, l]) => `<div><b class="num">${n[k]}</b><span>${l}</span></div>`).join("");
+const guestRows = () => INV().filter(GF[S.gf] || GF.all).map(g => `<button type="button" class="row gst" data-inv="${g.id}"><span class="gav" style="--c:${grp(g)[1]}">${ini(g.nombre)}</span><span class="grow"><b>${esc(g.nombre)}${g.respuesta === "si" && g.acompanantes && g.pareja ? yPareja(g) : ""}</b><span class="muted">${g.grupo ? grp(g)[0] : g.origen === "invitado" ? "Respondió por el link. Falta ponerle grupo" : "Sin grupo"}${!conPareja(g) || g.respuesta === "no" ? "" : g.respuesta !== "si" ? ". Con pareja" : !g.acompanantes ? ". Va sin pareja" : g.pareja ? "" : ". Van los dos, falta el nombre de su pareja"}${esFiesta(g) ? ". A la fiesta, sin comida" : ""}</span></span><span class="state ${RS[g.respuesta][1]}">${RS[g.respuesta][0]}</span></button>`).join("") || `<p class="muted" style="padding:14px 0">${INV().length ? "Nadie en este grupo." : "Todavía no hay invitados. Agrégalos acá arriba, o espera a que respondan por el link."}</p>`;
+const conteoHTML = n => { const t = (k, l) => `<div><b class="num">${n[k]}</b><span>${l}</span></div>`;
+  return `<div class="stack conteo"><h3>${n.comida + n.fiesta ? `${n.comida + n.fiesta === 1 ? "Va 1 persona" : `Van ${n.comida + n.fiesta} personas`}` : "Todavía no confirma nadie"}</h3><div class="kpis dos">${t("comida", "A la comida")}${t("fiesta", "A la fiesta, sin comida")}</div><div class="kpis tres">${t("quizas", "Tal vez")}${t("no", "No van")}${t("", "Sin responder")}</div>${n.faltan ? `<p class="muted">Si confirman todos los que faltan, se suman hasta ${n.faltan} ${n.faltan === 1 ? "persona" : "personas"}.</p>` : ""}</div>` };
+const punto = t => t.replace(/\.?$/, "."); /* "Daniela P." ya trae su punto */
+const pidenHTML = () => { const l = piden(); return l.length ? `<div class="box stack"><h3>${l.length === 1 ? "Te piden un cambio" : `Te piden ${l.length} cambios`}</h3>${l.map(g => `<div class="pide"><b>${esc(g.nombre)}</b><p>Confirmó que ${punto(queDice(g, g))} Ahora pide: ${punto(queDice(g, g.cambio))}</p>${g.cambio.nota ? `<p class="muted">“${esc(g.cambio.nota)}”</p>` : ""}<div class="pair"><button type="button" class="btn pri" data-resuelve="${g.id}" data-ok="1">Aceptar</button><button type="button" class="btn sec" data-resuelve="${g.id}" data-ok="">No aceptar</button></div></div>`).join("")}</div>` : "" };
 
 /* ---------- guía: se marca sola según lo que ya está hecho ---------- */
 const caps = () => (W.historia.caps || []).filter(c => c && (c.x || "").trim());
@@ -303,15 +419,15 @@ const TODO = () => [
   ["Completar el día", "Lugar, dirección y horario.", "datos", !!(W.lugar && W.direccion && W.horario.length)],
   ["Escribir su historia", "Tres capítulos cortos para los invitados.", "historiaEd", caps().length > 0],
   ["Elegir la invitación", "Un diseño del carrusel.", "invita", !!W.diseno],
-  ["Mandar la invitación", "Por WhatsApp, con el link de la lista. Este paso lo marcas tú.", "invita", !!W.guia.mandada, "mandada"],
+  ["Mandar la invitación", "Por WhatsApp, a cada invitado con su propio link. Este paso lo marcas tú.", "invitados", !!W.guia.mandada, "mandada"],
   ["Revisar quién va", "Y recordarles a los que no responden.", "invitados", INV().length > 0],
   ["Armar las mesas", "Con la propuesta por grupos.", "mesas", INV().some(g => g.mesa > 0)],
   ["Agradecer los regalos", "Con el mensaje sugerido.", "panel", (D.aportes || []).length > 0 && D.aportes.every(a => a.agradecido)]
 ].map(([t, s, go, d, k]) => ({ t, s, go, d, k }));
 
 /* ---------- vistas ---------- */
-const TABS = { home: [], guest: [["casa", "La casa", "home"], ["lista", "Regalos", "list"], ["dia", "El día", "cal"], ["historia", "Su historia", "book"], ["musica", "Canciones", "nota"]], couple: [["panel", "Resumen", "chart"], ["milista", "Mi lista", "list"], ["datos", "El día", "cal"], ["invitados", "Invitados", "gente"], ["mas", "Más", "mas"]] };
-const SUB = ["invita", "mesas", "musica", "historiaEd", "guia", "cuenta"];
+const TABS = { home: [], guest: [["casa", "Casa", "home"], ["lista", "Regalos", "list"], ["dia", "El día", "cal"], ["historia", "Historia", "book"], ["musica", "Música", "nota"]], couple: [["panel", "Resumen", "chart"], ["milista", "Mi lista", "list"], ["datos", "El día", "cal"], ["invitados", "Invitados", "gente"], ["mas", "Más", "mas"]] };
+const SUB = ["invita", "mesas", "musica", "historiaEd", "guia", "cuenta", "estilo"];
 function thumbSeg() { const b = $("#modes button[aria-pressed=true]"), t = $("#modes .thumb"); if (b) { t.style.width = b.offsetWidth + "px"; t.style.transform = `translateX(${b.offsetLeft}px)` } }
 function render() {
   const m = mode(), local = W && W.ejemplo ? "Lista de ejemplo: todo es inventado" : API.remoto ? "" : "Mockup: lo que hagas se guarda solo en este navegador";
@@ -319,48 +435,68 @@ function render() {
   $("#gohome").innerHTML = m === "home" ? `<b>Listas de novios</b>${local || "Nombre provisorio"}` : `<b>${BACK}Mis matrimonios</b>${local || esc(W.a + " y " + W.b)}`;
   const nav = $("#nav"), cur = m === "couple" && SUB.includes(S.tab) ? "mas" : S.tab; nav.innerHTML = TABS[m].map(([k, l, i]) => `<button type="button" data-tab="${k}" aria-pressed="${cur === k}">${svg(i)}${l}</button>`).join(""); nav.style.display = TABS[m].length ? "flex" : "none";
   if (stageEl.parentNode) stageEl.remove();
-  $("#view").innerHTML = `<div class="view">${VIEWS[S.tab]()}</div>`; scrollTo(0, 0); after()
+  tema(); $("#view").innerHTML = `<div class="view">${VIEWS[S.tab]()}</div>`; scrollTo(0, 0); after()
 }
-function keep() { const y = scrollY; if (stageEl.parentNode) stageEl.remove(); $("#view").innerHTML = `<div class="view" style="animation:none">${VIEWS[S.tab]()}</div>`; after(); scrollTo(0, y) }
-function after() { if (S.tab === "casa") mountStage(); if (S.tab === "panel") countUp($("#tot"), 0, total(), 1000); bars(); if (S.tab === "invita") mountCarousel() }
+function keep() { const y = scrollY; tema(); if (stageEl.parentNode) stageEl.remove(); $("#view").innerHTML = `<div class="view" style="animation:none">${VIEWS[S.tab]()}</div>`; after(); scrollTo(0, y) }
+function after() { ajustar(); if (S.tab === "casa") mountStage(); if (S.tab === "panel") countUp($("#tot"), 0, total(), 1000); bars(); if (S.tab === "invita") mountCarousel(); else ajustaPartes(); pintaClima() }
 function overviewHTML() {
   if (!G.length) return `<div class="empty"><p>La lista todavía no tiene regalos.</p><p class="muted">${clave() ? "Agrégalos desde Mi lista, en la vista de novios." : "Vuelve cuando los novios la tengan lista."}</p></div>`;
-  const d = G.filter(isDone).length, v = byId("viaje"), rooms = Object.keys(ROOMS).filter(k => ROOMS[k].f === S.floor), otros = G.filter(g => !ROOMS[g.room]);
-  return `<div class="prog"><div class="top"><b>${d} de ${G.length} regalos listos</b><span class="muted">La casa toma color con cada regalo</span></div><span class="bar"><i data-w="${d / G.length * 100}%" style="width:0"></i></span></div>
+  const d = G.filter(isDone).length, rooms = Object.keys(ROOMS), otros = G.filter(g => !ROOMS[g.room]);
+  return `<button type="button" class="btn pri" data-tab="lista">Elegir un regalo</button>
+  <div class="prog"><div class="top"><b>${d} de ${G.length} regalos listos</b><span class="muted">La casa se arma con cada regalo</span></div><span class="bar"><i data-w="${d / G.length * 100}%" style="width:0"></i></span></div>
   <div class="rows">${rooms.map(k => { const [a, n] = roomCount(k); return `<button type="button" class="row" data-room="${k}" style="min-height:52px"><span class="grow"><b>${ROOMS[k].name}</b></span><span class="muted num">${n ? `${a} de ${n}` : "Sin regalos"}</span>${GO}</button>` }).join("")}
-  ${v ? giftRow(v) : ""}${otros.map(giftRow).join("")}</div>
-  <button type="button" class="btn pri" data-tab="lista">Ver todos los regalos</button>`
+  ${otros.map(giftRow).join("")}</div>`
 }
 function roomHTML(k) { const l = G.filter(g => g.room === k).sort((a, b) => a.price - b.price); return `<div><h2>${ROOMS[k].name}</h2><p class="muted" style="margin-top:4px">${l.length ? "Toca un regalo en la casa o elige acá." : "Los novios no pidieron nada para esta pieza."}</p></div><div class="rows">${l.map(giftRow).join("")}</div>${l.length ? aviso() : ""}` }
 const BANDS = { all: ["Todos", () => true], b1: ["Hasta $100.000", g => g.price <= 100000], b2: ["$100.000 a $500.000", g => g.price > 100000 && g.price <= 500000], b3: ["Más de $500.000", g => g.price > 500000] };
 const RSL = { si: "Confirmaste que vas", quizas: "Respondiste tal vez", no: "Avisaste que no vas", "": "Falta que confirmes" };
-const wcard = (slug, w) => `<button type="button" class="wed" data-wed="${esc(slug)}"><span class="inv mini ${w.diseno || "d1"}" aria-hidden="true">${invHTML(w.diseno || "d1", w)}</span>
+const wcard = (slug, w) => `<button type="button" class="wed" data-wed="${esc(slug)}"><span class="${invCls(dis(w), w)} mini" aria-hidden="true">${invHTML(dis(w), w)}</span>
   <span class="grow"><b>${esc(w.a)} y ${esc(w.b)}</b><span class="muted">${cap(fdate(w))}</span><span class="muted num">${faltan(w)}</span>
   ${w.clave ? `<span class="state">Tu lista</span>` : `<span class="state ${w.inv && w.inv.respuesta === "si" ? "ok" : w.inv ? "no" : "later"}">${w.inv && w.inv.respuesta === "si" ? CHECK : ""}${RSL[w.inv ? w.inv.respuesta : ""]}</span>`}</span>${GO}</button>`;
 const diaHTML = w => `<div class="kv"><span class="muted">Fecha</span><b>${cap(fdate(w))}</b></div>
   <div class="kv"><span class="muted">Lugar</span><b>${esc(w.lugar) || "Por confirmar"}</b>${w.direccion ? `<span class="muted">${esc(w.direccion)}</span>` : ""}</div>
+  ${w.parte && (w.parte.rec || w.parte.recdir) ? `<div class="kv"><span class="muted">${esFiesta(YO()) ? "Fiesta" : "Recepción"}</span><b>${esc(w.parte.rec || w.parte.recdir)}</b>${w.parte.rec && w.parte.recdir ? `<span class="muted">${esc(w.parte.recdir)}</span>` : ""}</div>` : ""}
   ${w.dress || w.nota ? `<div class="kv"><span class="muted">Dress code</span><b>${esc(w.dress) || "Sin indicación"}</b>${w.nota ? `<span class="muted">${esc(w.nota)}</span>` : ""}</div>` : ""}`;
-const schedHTML = () => W.horario.filter(h => h[0] || h[1]).length ? `<div><h3>Horario</h3><div class="sched">${W.horario.filter(h => h[0] || h[1]).map(([h, t]) => `<b>${esc(h)}</b><span>${esc(t)}</span>`).join("")}</div></div>` : "";
+const schedHTML = () => { const l = horasDe(W, YO()); return l.length ? `<div><h3>Horario</h3><div class="sched">${l.map(([h, t]) => `<b>${esc(h)}</b><span>${esc(t)}</span>`).join("")}</div></div>` : "" };
+/* el clima llega después de dibujar la página; si no hay dato, no aparece */
+function climaHTML(c) {
+  const de10 = Math.round(c.lluvia * 10), hs = c.tipo === "normal" ? [] : horasDe(W, YO()).filter(([h, t]) => /^(0[6-9]|1\d|2[0-3]):/.test(h) && (CEREMONIA.test(t) || FIESTA.test(t)) && c.horas[+h.slice(0, 2)] != null);
+  return `<h3>El clima</h3><p class="grados num">${c.max}°<span>${c.min}° de mínima</span></p>
+  ${c.tipo === "normal" ? `<p>Es lo normal para esa fecha en ${esc(c.lugar)}. ${c.lluvia < .02 ? "Casi nunca llueve." : de10 < 1 ? "Rara vez llueve." : `Llueve ${de10} de cada 10 días.`}</p><p class="muted">Promedio de los últimos ${c.años} años. Dos semanas antes aparece acá el pronóstico.` : `<p>${c.cielo} en ${esc(c.lugar)}${c.lluvia == null ? "" : c.lluvia < 5 ? ", sin lluvia a la vista" : `, con ${c.lluvia}% de probabilidad de lluvia`}.${hs.length ? ` ${hs.map(([h, t], i) => `${i ? "a" : "A"} las ${esc(h)} (${esc(t.toLowerCase())}), ${Math.round(c.horas[+h.slice(0, 2)])}°`).join("; ")}.` : ""}</p><p class="muted">Pronóstico de hoy. Se afina a medida que se acerca el día.`} Datos de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>`
+}
+async function pintaClima() {
+  if (!$("#clima") || !W) return; const k = W.direccion + W.fecha, c = await CLIMA(W.direccion, W.fecha), el = $("#clima"); if (!el || !W || k !== W.direccion + W.fecha) return;
+  el.hidden = !c; el.innerHTML = c ? climaHTML(c) : ""
+}
 const DRESS = ["Formal", "Elegante sport", "Cóctel", "Libre"];
+const pin = (k, l, ph, max = 80, aria = "") => `<label class="f">${l}<input type="text" data-p="${k}" value="${esc(W.parte[k])}" placeholder="${ph}" maxlength="${max}" autocomplete="off"${aria ? ` aria-label="${aria}"` : ""}></label>`;
+const pintaPartes = () => { $$("#caru .inv").forEach((el, i) => el.innerHTML = invHTML(LD()[i].k)); ajustaPartes() };
 const VIEWS = {
   home() {
     const all = Object.entries(MIS).filter(([, w]) => w.a && w.fecha), mine = all.filter(([, w]) => w.clave), inv = all.filter(([, w]) => !w.clave).sort((a, b) => a[1].fecha < b[1].fecha ? -1 : 1);
-    return `<div class="col"><div><h2>Tus matrimonios</h2><p class="muted" style="margin-top:4px">${all.length ? "El tuyo y los que abriste en este navegador." : "Arma tu lista de novios o abre una invitación con su link."}</p></div>
+    return `${all.length ? "" : `<section class="franja entrada"><h1>Una casa que se llena con cada regalo</h1><img src="casa/completa.webp" alt="Casa amoblada vista desde arriba" class="casita"></section>`}<div class="col">${all.length ? `<div><h2>Tus matrimonios</h2><p class="muted" style="margin-top:4px">El tuyo y los que abriste en este navegador.</p></div>` : ""}
   ${mine.length ? `<div class="stack"><h3>Tu matrimonio</h3>${mine.map(([s, w]) => wcard(s, w)).join("")}</div>` : ""}
   ${inv.length ? `<div class="stack">${between("<h3>Te invitaron</h3>", `<span class="muted num">${inv.length} ${inv.length === 1 ? "matrimonio" : "matrimonios"}</span>`)}${inv.map(([s, w]) => wcard(s, w)).join("")}</div>` : ""}
   <div class="stack">${API.remoto ? "" : `<button type="button" class="btn ${all.length ? "sec" : "pri"}" id="ejemplo">Ver una lista de ejemplo</button>`}<button type="button" class="btn ${mine.length || !API.remoto ? "sec" : "pri"}" id="crear">Crear mi lista de novios</button>
     <div class="addsong"><label class="f">¿Te mandaron una invitación?<input type="text" id="pegar" placeholder="Pega acá el link" autocomplete="off"></label><button type="button" class="btn sec" id="abrir">Abrir</button></div></div>
   <p class="notice">${API.remoto ? "" : "Esto es un mockup para mostrar la idea. Lo que hagas queda solo en este navegador: no lo ve nadie más y los links no se abren en otro teléfono. "}Los pagos todavía no están activos: las listas funcionan en modo de prueba y no se mueve plata.</p></div>` },
   dia() {
-    const me = MIS[S.slug].inv || {}, r = me.respuesta || "";
-    return `<div class="col">${W.diseno ? `<div class="inv ${W.diseno} solo" aria-hidden="true">${invHTML(W.diseno)}</div>` : ""}${head("El día", `${esc(W.a)} y ${esc(W.b)} se casan el ${fdate()}.`)}
-  <div class="stack"><div><h3>Tu confirmación</h3><p class="muted" style="margin-top:4px">${RSL[r]}.</p></div>
-    <label class="f">Tu nombre<input type="text" id="rname" value="${esc(me.nombre || S.name)}" placeholder="Cómo te conocen los novios" autocomplete="name"></label>
-    <div class="rsvp">${[["si", "Voy"], ["quizas", "Tal vez"], ["no", "No puedo"]].map(([k, l]) => `<button type="button" data-wrsvp="${k}" aria-pressed="${r === k}">${l}</button>`).join("")}</div>
-    ${r === "si" ? `<div class="plus"><span class="grow"><b>¿Vas con alguien?</b><span class="muted">Los novios ven cuántos son.</span></span><div class="step"><button type="button" data-plus="-1" aria-label="Uno menos" ${me.acompanantes ? "" : "disabled"}>−</button><b class="num">${me.acompanantes || 0}</b><button type="button" data-plus="1" aria-label="Uno más" ${(me.acompanantes || 0) < 5 ? "" : "disabled"}>+</button></div></div>` : ""}</div>
-  <div class="kvs">${diaHTML(W)}</div>
-  <div class="pair">${W.direccion ? `<button type="button" class="btn sec" id="mapa">Cómo llegar</button>` : ""}<button type="button" class="btn sec" id="calen">Al calendario</button></div>
-  ${schedHTML()}</div>` },
+    const ese = YO(), sitio = W.lugar, dir = W.direccion, P = W.parte || {};
+    const [sem, num, , mes, , an] = fdate().split(" ");
+    return `<div class="dia"><section class="franja"><h1 class="fecha"><span class="sem">${cap(sem)}</span> <span class="n">${num}</span> <span class="mes">de ${mes}, ${an}</span></h1>
+    <div class="donde"><b>${esc(sitio) || "Lugar por confirmar"}</b>${dir ? `<span>${esc(dir)}</span>` : ""}${P.rec || P.recdir ? `<span>${esFiesta(ese) ? "Fiesta" : "Recepción"}: ${esc([P.rec, P.recdir].filter(Boolean).join(", "))}</span>` : ""}
+      ${W.dress || W.nota ? `<span>${[W.dress && `Dress code: ${esc(W.dress.toLowerCase())}.`, esc(W.nota)].filter(Boolean).join(" ")}</span>` : ""}</div></section>
+  <div class="col">${asistencia(ese)}
+  ${schedHTML()}
+  <div id="clima" hidden></div>
+  <div class="pair">${sitio || dir ? `<button type="button" class="btn sec" id="mapa">Cómo llegar</button>` : ""}<button type="button" class="btn sec" id="calen">Al calendario</button></div>
+  ${W.diseno ? `<div><button type="button" class="${invCls(dis(W))} solo" data-gran aria-label="Ver la invitación en grande">${invHTML(dis(W), W, ese)}</button><p class="muted gnota">Toca la invitación para verla en grande.</p></div>` : ""}</div></div>` },
+  estilo() {
+    return `<div class="col">${head("Color y letra", `Cambian toda la página que ven tus invitados. <span id="saved">${S.saved || "Cada cambio se guarda solo."}</span>`, 1)}
+  <div class="muestra">${nombres(W, 84)}<p class="cuando"><span>${fdate().replace(/^\S+ /, "")}</span></p><img src="casa/completa.webp" alt="" class="casita"></div>
+  <div class="stack"><h3>Color</h3><div class="colores">${COLORES.map(([k, n]) => `<button type="button" data-estilo="color" data-v="${k}" data-color="${k}" aria-pressed="${document.body.dataset.color === k}"><i></i>${n}</button>`).join("")}</div></div>
+  <div class="stack"><h3>Letra</h3><div class="letras">${LETRAS.map(([k, n]) => `<button type="button" data-estilo="letra" data-v="${k}" data-letra="${k}" aria-pressed="${document.body.dataset.letra === k}"><span>${esc(W.a[0])}&amp;${esc(W.b[0])}</span>${n}</button>`).join("")}</div></div>
+  <button type="button" class="btn pri" data-as="guest" data-to="casa">Verla como invitado</button></div>` },
   datos() {
     return `<div class="col">${head("El día", `Lo que ven tus invitados. <span id="saved">${S.saved || "Cada cambio se guarda solo."}</span>`)}
   <div class="stack"><div class="pair"><label class="f">Nombre<input type="text" data-w="a" value="${esc(W.a)}" maxlength="40"></label><label class="f">Nombre<input type="text" data-w="b" value="${esc(W.b)}" maxlength="40"></label></div>
@@ -371,20 +507,21 @@ const VIEWS = {
   <div class="stack"><h3>Horario</h3>${W.horario.map(([h, t], i) => `<div class="hr three"><input type="time" data-sh="${i}" value="${esc(h)}" aria-label="Hora"><input type="text" data-st="${i}" value="${esc(t)}" placeholder="Qué pasa a esa hora" aria-label="Qué pasa a esa hora" maxlength="60"><button type="button" class="xr" data-delh="${i}" aria-label="Quitar esta hora">×</button></div>`).join("")}
     <button type="button" class="btn sec" id="addh">Agregar una hora</button></div>
   <div class="stack">${between("<h3>Así lo ven</h3>", `<span class="muted">Se actualiza mientras escribes</span>`)}<div class="kvs box" id="prev">${diaHTML(W)}</div>
+    <div id="clima" hidden></div>
     <button type="button" class="btn pri" data-as="guest" data-to="dia">Verlo como invitado</button></div></div>` },
-  casa() { return `<div class="casa"><div class="hero"><h1>${esc(W.a)} <em>&amp;</em> ${esc(W.b)}</h1><p>Se casan el ${fdate()}. ${faltan()}.</p></div><div class="stageslot" id="stageSlot"></div><div class="under" id="under">${overviewHTML()}</div></div>` },
+  casa() { return `<div class="casa"><div class="hero">${nombres(W, 104)}<p class="cuando"><span>${fdate().replace(/^\S+ /, "")}</span><span class="num">${faltan()}</span></p></div><div class="stageslot" id="stageSlot"></div><div class="under" id="under">${overviewHTML()}</div></div>` },
   lista() {
-    const list = G.filter(BANDS[S.filter][1]).sort((a, b) => a.price - b.price);
-    return `<div class="col wide">${head("Regalos", G.length ? "Ordenados de menor a mayor precio." : "")}
+    const list = G.filter(BANDS[S.filter][1]).sort((a, b) => isDone(a) - isDone(b) || pct(b) - pct(a) || a.price - b.price); /* primero los que están por completarse; al final los ya regalados */
+    return `<div class="col wide">${head("Regalos", (n => !G.length ? "" : n === 0 ? "Ya están todos regalados." : n === 1 ? "Queda 1 por regalar." : `Quedan ${n} por regalar.`)(G.filter(g => !isDone(g)).length))}
   ${G.length ? `<div class="chips">${Object.keys(BANDS).map(k => `<button type="button" class="chip" data-filter="${k}" aria-pressed="${S.filter === k}">${BANDS[k][0]}</button>`).join("")}</div>
-  ${list.length ? `<div class="grid wide">${list.map(giftCard).join("")}</div>` : `<p class="muted">No hay regalos en ese rango.</p>`}${aviso()}` : `<div class="empty"><p>La lista todavía no tiene regalos.</p></div>`}</div>` },
+  ${list.length ? `<div class="vitrina">${list.map(giftCard).join("")}</div>` : `<p class="muted">No hay regalos en ese rango.</p>`}${aviso()}` : `<div class="empty"><p>La lista todavía no tiene regalos.</p></div>`}</div>` },
   historia() {
     const H = W.historia, c = H.caps || [], t = H.trivia || {}, has = i => c[i] && (c[i].x || "").trim(), cap_ = (i, n, body) => `<div class="chap"><p class="when">Capítulo ${n}</p>${c[i].t ? `<h3>${esc(c[i].t)}</h3>` : ""}${body}</div>`;
     const txt = i => `<p class="story">${esc(c[i].x)}</p>`, trivOn = t.q && (t.ops || []).filter(Boolean).length >= 2, open2 = !trivOn || S.trivia === 1 || MIS[S.slug].trivia, regale = MIS[S.slug].regale;
     if (![0, 1, 2].some(has)) return `<div class="col">${head("Su historia")}<div class="empty"><p>${esc(W.a)} y ${esc(W.b)} todavía no escriben su historia.</p>${clave() ? `<p class="muted">Se escribe desde Más, en la vista de novios.</p>` : ""}</div></div>`;
     let n = 0; return `<div class="col">${head("Su historia", "Los capítulos se abren a medida que avanzas.")}<div class="tl">
   ${has(0) ? cap_(0, ++n, txt(0)) : ""}
-  ${has(1) ? cap_(1, ++n, open2 ? txt(1) : `<div class="lockbox"><p><b>Responde para abrirlo.</b> ${esc(t.q)}</p><div class="chips">${t.ops.map((o, i) => o ? `<button type="button" class="chip" style="background:#fff" data-triv="${i}">${esc(o)}</button>` : "").join("")}</div>${S.trivia === 0 ? `<p class="muted">Casi. Prueba otra.</p>` : ""}</div>`) : ""}
+  ${has(1) ? cap_(1, ++n, open2 ? txt(1) : `<div class="lockbox"><p><b>Responde para abrirlo.</b> ${esc(t.q)}</p><div class="chips">${t.ops.map((o, i) => o ? `<button type="button" class="chip" data-triv="${i}">${esc(o)}</button>` : "").join("")}</div>${S.trivia === 0 ? `<p class="muted">Casi. Prueba otra.</p>` : ""}</div>`) : ""}
   ${has(2) ? cap_(2, ++n, regale ? txt(2) : `<div class="lockbox"><p class="muted">Se abre cuando haces tu regalo.</p><button type="button" class="btn pri" data-tab="casa">Ir a la casa</button></div>`) : ""}
   <button type="button" class="btn sec" data-tab="dia">Ver el horario y el lugar</button></div></div>` },
   historiaEd() {
@@ -403,7 +540,7 @@ const VIEWS = {
   ${!G.length ? `<div class="empty"><p>Tu lista está vacía.</p><p class="muted">Parte eligiendo los regalos que quieren para la casa.</p><button type="button" class="btn pri" data-tab="milista" style="margin-top:14px">Elegir regalos</button></div>` : ""}
   <div><h3>Últimos aportes</h3>${A.length ? `<div class="rows" style="margin-top:6px">${A.map(f => `<div class="row"><span class="av">${esc((f.nombre || "?").trim()[0].toUpperCase())}</span><span class="grow"><b>${esc(f.nombre) || "Sin nombre"}</b><span class="muted num">${clp(f.monto)} · ${esc(f.regalo)}</span>${f.saludo ? `<span class="muted">“${esc(f.saludo)}”</span>` : ""}</span>${f.agradecido ? `<span class="state">${CHECK}Agradecido</span>` : `<button type="button" class="chip" data-thank="${f.id}">Agradecer</button>`}</div>`).join("")}</div>` : `<p class="muted" style="margin-top:6px">Todavía no llega ninguno. Comparte tu lista para partir.</p>`}</div>
   <div class="rows"><label class="sw">Mostrar quiénes aportaron, sin montos<input type="checkbox" id="showwho" ${W.mostrar_nombres ? "checked" : ""}></label></div>
-  <div class="rows"><button type="button" class="row" data-tab="guia" style="min-height:52px"><span class="grow"><b>Guía paso a paso</b><span class="muted">${(x => `${x.filter(y => y.d).length} de ${x.length} pasos listos`)(TODO())}</span></span>${GO}</button></div>
+  <div class="rows">${piden().length ? `<button type="button" class="row" data-tab="invitados" style="min-height:52px"><span class="grow"><b>${piden().length === 1 ? "1 invitado pide" : `${piden().length} invitados piden`} un cambio</b><span class="muted">En su confirmación de asistencia</span></span>${GO}</button>` : ""}<button type="button" class="row" data-tab="guia" style="min-height:52px"><span class="grow"><b>Guía paso a paso</b><span class="muted">${(x => `${x.filter(y => y.d).length} de ${x.length} pasos listos`)(TODO())}</span></span>${GO}</button></div>
   <p class="notice">Los pagos todavía no están activos. Los aportes que ves son de prueba: sirven para ver cómo funciona la lista, no mueven plata.</p></div>` },
   milista() {
     const free = k => CAT.filter(c => c.room === k && !G.some(g => g.key === c.key));
@@ -412,37 +549,51 @@ const VIEWS = {
     <button type="button" class="btn sec" style="background:#fff" id="otro">Agregar otro regalo</button></div>
   ${G.length ? `<div>${between(`<h3>En la lista</h3>`, `<span class="muted num">${G.length} ${G.length === 1 ? "regalo" : "regalos"}</span>`)}<div class="rows" style="margin-top:6px">${G.slice().sort((a, b) => a.price - b.price).map(giftRow).join("")}</div></div>` : ""}</div>` },
   invitados() {
-    return `<div class="col">${head("Invitados", "Los que agregas tú y los que responden por el link.")}
-  <div class="kpis">${kpiHTML(cnt())}</div>
-  <div class="box stack"><h3>Agregar un invitado</h3><div class="pair"><label class="f">Nombre<input type="text" id="iname" style="background:#fff" autocomplete="off" maxlength="60"></label><label class="f">Grupo<select id="igrp" style="background:#fff">${Object.entries(GRP()).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join("")}</select></label></div><button type="button" class="btn pri" id="addinv">Agregar invitado</button></div>
-  <div class="chips">${[["all", "Todos"], ["si", "Van"], ["quizas", "Tal vez"], ["no", "No van"], ["", "Sin responder"]].map(([k, l]) => `<button type="button" class="chip" data-gf="${k}" aria-pressed="${S.gf === k}">${l}</button>`).join("")}</div>
+    return `<div class="col">${head("Invitados", "Cada uno tiene su propia invitación: solo o con su pareja, y a la comida o recién a la fiesta. Toca a alguien para mandársela.")}
+  ${pidenHTML()}${conteoHTML(cnt())}
+  <div class="box stack"><h3>Agregar un invitado</h3><div class="pair"><label class="f">Nombre<input type="text" id="iname" style="background:#fff" autocomplete="off" maxlength="60"></label><label class="f">Grupo<select id="igrp" style="background:#fff">${Object.entries(GRP()).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join("")}</select></label></div><label class="f">Invitado a<select id="ia" style="background:#fff"><option value="comida">Ceremonia y comida</option><option value="fiesta">Ceremonia y fiesta, sin comida</option></select></label><label class="check"><input type="checkbox" id="imas">Va con su pareja</label><button type="button" class="btn pri" id="addinv">Agregar invitado</button></div>
+  <div class="chips">${[["all", "Todos"], ["comida", "A la comida"], ["fiesta", "Solo fiesta"], ["quizas", "Tal vez"], ["no", "No van"], ["", "Sin responder"]].map(([k, l]) => `<button type="button" class="chip" data-gf="${k}" aria-pressed="${S.gf === k}">${l}</button>`).join("")}</div>
   <div class="rows" id="glist">${guestRows()}</div></div>` },
   mas() {
     const r = (k, t, s) => `<button type="button" class="row" data-tab="${k}" style="min-height:56px"><span class="grow"><b>${t}</b><span class="muted">${s}</span></span>${GO}</button>`;
-    return `<div class="col">${head("Más")}<div class="rows">${r("invita", "Invitación", W.diseno ? `Elegida: ${DES.find(d => d.k === W.diseno).name}` : "Elige un diseño y mándala por WhatsApp")}${r("mesas", "Mesas", `${INV().filter(g => g.mesa).length} de ${seatable().length} personas con mesa`)}${r("musica", "Canciones", `${D.canciones.length} propuestas`)}${r("historiaEd", "Su historia", caps().length ? `${caps().length} de 3 capítulos escritos` : "Todavía sin escribir")}${r("guia", "Guía paso a paso", (x => `${x.filter(y => y.d).length} de ${x.length} pasos listos`)(TODO()))}${r("cuenta", "Pagos, tarifa y tu link", "Qué está activo y qué falta")}</div></div>` },
+    return `<div class="col">${head("Más")}<div class="rows">${r("estilo", "Color y letra", `${COLORES.find(c => c[0] === document.body.dataset.color)[1]}, letra ${LETRAS.find(c => c[0] === document.body.dataset.letra)[1].toLowerCase()}`)}${r("invita", "Invitación", W.diseno ? `Elegida: ${DES.find(d => d.k === dis(W)).name}` : "Elige un diseño y mándala por WhatsApp")}${r("mesas", "Mesas", `${INV().filter(g => g.mesa).length} de ${seatable().length} personas con mesa`)}${r("musica", "Canciones", `${D.canciones.length} propuestas`)}${r("historiaEd", "Su historia", caps().length ? `${caps().length} de 3 capítulos escritos` : "Todavía sin escribir")}${r("guia", "Guía paso a paso", (x => `${x.filter(y => y.d).length} de ${x.length} pasos listos`)(TODO()))}${r("cuenta", "Pagos, tarifa y tu link", "Qué está activo y qué falta")}</div></div>` },
   cuenta() {
     const o = (t, d, s) => `<div class="row" style="align-items:flex-start"><span class="grow"><b>${t}</b><span class="muted">${d}</span></span>${s ? `<span class="state later">${s}</span>` : ""}</div>`;
     return `<div class="col">${head("Pagos, tarifa y tu link", "", 1)}
   <div class="stack"><h3>Tu link de novios</h3><p class="muted">Es la única llave para editar esta lista. Guárdalo: quien lo tenga puede editarla, y si lo pierdes no hay cómo recuperarlo todavía.</p><button type="button" class="btn sec" id="copynov">Copiar mi link de novios</button></div>
   <div><h3>Qué falta</h3><div class="rows" style="margin-top:6px">${o("Pagos reales", "Hoy los aportes son de prueba. Falta elegir el proveedor de pagos y cómo llega la plata a tu cuenta.", "Pendiente")}${o("Tarifa", "Hay tres opciones conversadas: comisión por regalo, cuota fija o mixta. Los montos no están definidos.", "Por definir")}${o("Avisos por WhatsApp", "El aviso automático cuando llega un regalo.", "Pendiente")}${o("Fotos por QR", "Un código por mesa para juntar las fotos de la fiesta.", "Pendiente")}${o("Entrar con cuenta", "Hoy se entra solo con el link, sin correo ni clave.", "Por definir")}</div></div></div>` },
   invita() {
-    S.design = Math.max(0, DES.findIndex(d => d.k === W.diseno)); const d = DES[S.design];
-    return `<div class="col">${head("La invitación", "Elige un diseño y mándala por WhatsApp con el link de tu lista. Desliza para verlos.", 1)}
-  <div class="caru" id="caru" aria-label="Diseños de invitación">${DES.map((x, i) => `<button type="button" class="inv ${x.k}" data-des="${i}" aria-label="Diseño ${x.name}">${invHTML(x.k)}</button>`).join("")}</div>
-  <div class="caruinfo"><div><b id="desname">${d.name}</b><span class="muted" id="desnote">${d.note}</span></div><div class="dots" id="dots">${DES.map((x, i) => `<button type="button" data-des="${i}" aria-label="${x.name}" aria-pressed="${i === S.design}"></button>`).join("")}</div></div>
-  <div class="stack"><button type="button" class="btn pri" id="pickdes"></button><button type="button" class="btn sec" id="sendinv">Mandar la invitación por WhatsApp</button>
-  <p class="notice">Se abre WhatsApp con el mensaje y el link listos, y tú eliges a quién mandarlo. La invitación elegida se ve cuando el invitado abre el link.</p></div></div>` },
+    S.cat = S.cat || desDe(W).c; const L = LD(); S.design = Math.max(0, L.findIndex(d => d.k === dis(W))); const d = L[S.design];
+    return `<div class="col">${head("La invitación", "Elige un diseño y escribe lo que dice. Desliza para verlos y toca uno para verlo en grande.", 1)}
+  <div class="chips" role="group" aria-label="Estilo">${Object.entries(ESTILOS).map(([k, l]) => `<button type="button" class="chip" data-cat="${k}" aria-pressed="${S.cat === k}">${l}</button>`).join("")}</div>
+  <div class="caru" id="caru" aria-label="Diseños de invitación">${L.map((x, i) => `<button type="button" class="${invCls(x.k)}" data-des="${i}" aria-label="Diseño ${x.name}">${invHTML(x.k)}</button>`).join("")}</div>
+  <div class="caruinfo"><div><b id="desname">${d.name}</b><span class="muted" id="desnote">${d.note}</span></div><div class="dots" id="dots">${L.map((x, i) => `<button type="button" data-des="${i}" aria-label="${x.name}" aria-pressed="${i === S.design}"></button>`).join("")}</div></div>
+  <div class="stack"><button type="button" class="btn pri" id="pickdes"></button><button type="button" class="btn sec" id="perso">Personalizar</button><button type="button" class="btn sec" data-tab="invitados">Mandarla a cada invitado</button>
+  <p class="notice">Cada invitado recibe su propio link. Su invitación dice su nombre, si va solo o con su pareja, y si va a la comida o recién a la fiesta.</p></div>
+  <div class="stack"><div><h3>Lo que dice el parte</h3><p class="muted" style="margin-top:4px">Se actualiza mientras escribes. <span id="saved">${S.saved || "Cada cambio se guarda solo."}</span></p></div>
+    <div class="pair">${pin("na", `Nombre de ${esc(W.a)}`, "Como va en el parte", 60)}${pin("nb", `Nombre de ${esc(W.b)}`, "Como va en el parte", 60)}</div>
+    <div class="pair">${pin("aa", `Apellidos de ${esc(W.a)}`, "Opcional", 60)}${pin("ab", `Apellidos de ${esc(W.b)}`, "Opcional", 60)}</div>
+    <p class="muted">Los apellidos salen en los diseños de dos tarjetas.</p>
+    ${pin("pa1", `Papás de ${esc(W.a)}`, "Nombre y apellidos")}${pin("pa2", "", "Nombre y apellidos", 80, `Papás de ${esc(W.a)}, segunda persona`)}
+    ${pin("pb1", `Papás de ${esc(W.b)}`, "Nombre y apellidos")}${pin("pb2", "", "Nombre y apellidos", 80, `Papás de ${esc(W.b)}, segunda persona`)}
+    <p class="muted">Si los dejas en blanco, invitan ustedes. Si alguien falleció, se acostumbra poner una cruz después del nombre: †</p>
+    <div class="stack"><span class="f">Ceremonia</span><div class="chips">${PARTE_TIPO.map(x => `<button type="button" class="chip" data-tipo="${x}" aria-pressed="${W.parte.tipo === x}">${x}</button>`).join("")}</div></div>
+    ${pin("rec", "Recepción, si es en otro lugar", "Nombre del lugar", 120)}${pin("recdir", "Dirección de la recepción", "Calle, número y comuna", 200)}
+    <div class="stack">${pin("tenida", "Tenida, solo si quieren ponerla", "En blanco no sale en el parte", 60).replace("<input", '<input list="tenidas"')}<datalist id="tenidas">${TENIDAS.map(x => `<option value="${x}">`).join("")}</datalist>
+    <p class="muted">En un parte se asume que la tenida es formal, así que no hace falta decirlo.</p></div>
+    ${pin("rsvp", "Teléfono o correo para confirmar", "Opcional, también confirman en la app", 80)}${pin("pie", "Ciudad y fecha del parte", "Santiago, diciembre de 2026", 60)}
+    <button type="button" class="btn sec" data-tab="datos">Cambiar la fecha, la hora o el lugar</button></div></div>` },
   mesas() {
     const free = seatable().filter(g => !g.mesa), n = nTables(), CAPN = W.sillas;
     return `<div class="col">${head("Mesas", "Toca a una persona y después la mesa. Para sacarla, tócala en su mesa.", 1)}
   ${!seatable().length ? `<div class="empty"><p>Todavía no hay a quién sentar.</p><p class="muted">Acá aparecen los invitados que van y los que respondieron tal vez.</p><button type="button" class="btn pri" data-tab="invitados" style="margin-top:14px">Ir a invitados</button></div>` : `
   <div class="plus"><span class="grow"><b>Sillas por mesa</b></span><div class="step"><button type="button" data-sillas="-1" aria-label="Una menos" ${CAPN > 2 ? "" : "disabled"}>−</button><b class="num">${CAPN}</b><button type="button" data-sillas="1" aria-label="Una más" ${CAPN < 20 ? "" : "disabled"}>+</button></div></div>
   <div class="stack">${between("<h3>Sin mesa</h3>", `<span class="muted num">${free.length} de ${seatable().length}</span>`)}
-    <div class="chips" id="free">${free.length ? free.map(g => `<button type="button" class="chip who" data-seat="${g.id}" aria-pressed="${S.pick === g.id}"><i style="--c:${grp(g)[1]}"></i>${esc(g.nombre)}${seats(g) > 1 ? ` más ${seats(g) - 1}` : ""}</button>`).join("") : `<p class="muted">Todos tienen mesa.</p>`}</div>
+    <div class="chips" id="free">${free.length ? free.map(g => `<button type="button" class="chip who" data-seat="${g.id}" aria-pressed="${S.pick === g.id}"><i style="--c:${grp(g)[1]}"></i>${esc(g.nombre)}${seats(g) > 1 ? yPareja(g) : ""}</button>`).join("") : `<p class="muted">Todos tienen mesa.</p>`}</div>
     <div class="legend">${Object.values(GRP()).map(([l, c]) => `<span><i style="--c:${c}"></i>${esc(l)}</span>`).join("")}</div></div>
   <div class="tables">${Array.from({ length: n }, (_, k) => k + 1).map(t => { const at = INV().filter(g => g.mesa === t), ss = at.flatMap(g => Array.from({ length: seats(g) }, (_, i) => ({ g, main: !i }))), u = ss.length, N = Math.max(CAPN, u);
       return `<div class="tbl ${S.pick && u < CAPN ? "can" : ""}"><button type="button" class="top" data-table="${t}" aria-label="Mesa ${t}"><b>Mesa ${t}</b><span class="num">${u} de ${CAPN}</span></button>
-    ${Array.from({ length: N }, (_, i) => { const s = ss[i], a = i / N * Math.PI * 2 - Math.PI / 2, x = 50 + Math.cos(a) * 41, y = 50 + Math.sin(a) * 41; return s ? `<button type="button" class="seat on ${S.justSat === s.g.id ? "pop" : ""}" data-unseat="${s.g.id}" style="left:${x}%;top:${y}%;--c:${grp(s.g)[1]}" aria-label="${esc(s.g.nombre)}, sacar de la mesa">${s.main ? ini(s.g.nombre) : "+"}</button>` : `<span class="seat" style="left:${x}%;top:${y}%"></span>` }).join("")}</div>` }).join("")}</div>
+    ${Array.from({ length: N }, (_, i) => { const s = ss[i], a = i / N * Math.PI * 2 - Math.PI / 2, x = 50 + Math.cos(a) * 41, y = 50 + Math.sin(a) * 41; return s ? `<button type="button" class="seat on ${S.justSat === s.g.id ? "pop" : ""}" data-unseat="${s.g.id}" style="left:${x}%;top:${y}%;--c:${grp(s.g)[1]}" aria-label="${esc(s.main ? s.g.nombre : s.g.pareja || `Pareja de ${s.g.nombre}`)}, sacar de la mesa">${s.main ? ini(s.g.nombre) : s.g.pareja ? ini(s.g.pareja) : "+"}</button>` : `<span class="seat" style="left:${x}%;top:${y}%"></span>` }).join("")}</div>` }).join("")}</div>
   <div class="pair"><button type="button" class="btn pri" id="auto">Proponer mesas</button><button type="button" class="btn sec" id="addT">Agregar una mesa</button></div><button type="button" class="btn txt" id="clearT">Vaciar las mesas</button>
   <p class="notice">La propuesta junta a cada grupo en una mesa. Se sientan los que van, con sus acompañantes, y los que respondieron tal vez.</p>`}</div>` },
   musica() {
@@ -464,14 +615,12 @@ function openSheet(html) { $("#sheet").innerHTML = `<div class="grab"></div><but
 function closeSheet() { const was = $("#sheet").classList.contains("on"); $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); if (was && S.pending) playPending() }
 function refreshUnder() { pins(); if ($("#under")) { $("#under").innerHTML = S.room ? roomHTML(S.room) : overviewHTML(); bars() } }
 function playPending() {
-  const p = S.pending; if (!p) return; S.pending = null; const g = byId(p.id); if (!g) return; const inCasa = mode() === "guest" && S.tab === "casa", h = hid(g);
-  if (lvl[g.key] && !(inCasa && S.view === "foto")) { lvl[g.key].a = target(g); lvl[g.key].k = 1; paint() }
-  if (gl.ready && !(inCasa && S.view === "3d")) H3.set(h, p.to);
+  const p = S.pending; if (!p) return; S.pending = null; const g = byId(p.id); if (!g) return; const inCasa = mode() === "guest" && S.tab === "casa";
+  if (lvl[g.key] && !inCasa) { lvl[g.key].a = target(g); lvl[g.key].k = 1; paint() }
   if (!inCasa) return; refreshUnder();
-  const aviso_ = () => toast(p.to >= 1 ? `${g.name}: listo. Ya tiene color en la casa.` : `Tu aporte ya se nota en la casa.`);
-  if (S.view === "foto") { if (!g.at) return; if (reduce) { reveal(g.key, p.from, p.to); return aviso_() } return llegaRegalo(g, p.from, p.to, ok => ok && aviso_()) }
-  if (gl.ready) { if (S.room !== g.room && H3.has(h)) enter(g.room); H3.fill(h, p.from, p.to) }
-  aviso_()
+  const enCasa = g.at && PUESTOS[g.key], aviso_ = () => toast(p.to >= 1 ? enCasa ? `${g.name}: ya está en la casa.` : `${g.name}: listo.` : enCasa ? "Tu aporte ya se sumó. Llega a la casa cuando se complete." : "Tu aporte quedó anotado.");
+  if (!enCasa || reduce) { if (lvl[g.key]) { lvl[g.key].a = target(g); lvl[g.key].k = 1; paint() } return aviso_() }
+  llegaRegalo(g, p.from, p.to, ok => ok && aviso_())
 }
 function openGift(id) { const g = byId(id); if (!g) return; if (mode() === "couple") return regaloSheet(g); S.gift = g.id; S.step = "gift"; S.amount = null; giftSheet() }
 function giftSheet() {
@@ -488,7 +637,7 @@ function giftSheet() {
     <label class="check"><input type="checkbox" id="gshow" ${S.showName ? "checked" : ""}>Que mi nombre aparezca entre quienes aportaron</label>
     <button type="button" class="btn pri" id="topay" ${S.amount ? "" : "disabled"}>Continuar</button>`}</div>`)
   }
-  if (S.step === "pay" && g.at) cargar(CAJA.src).catch(() => { });
+  if (S.step === "pay" && g.at) traerPuesto(g.key);
   if (S.step === "pay") return openSheet(`<div class="stack"><div><p class="muted">${esc(g.name)}</p><p class="amt num">${clp(S.amount)}</p></div>
     <div class="box"><p style="font-weight:600">Los pagos todavía no están activos</p><p class="muted" style="margin-top:4px">Esta lista está en modo de prueba. Si sigues, tu aporte queda anotado como prueba para ver cómo funciona: no se mueve plata y ${esc(W.a)} y ${esc(W.b)} no reciben nada.</p></div>
     ${aviso()}<button type="button" class="btn pri" id="pay">Anotar aporte de prueba</button><button type="button" class="btn txt" id="backgift">Volver</button></div>`);
@@ -511,7 +660,7 @@ async function pay(btn) {
 function regaloSheet(g, c) {
   const nuevo = !g, n = g ? g.name : c ? c.name : "", multi = g ? g.multi : c ? c.multi : false;
   S.edit = { id: g && g.id, clave: c ? c.key : null, pieza: c ? c.room : null };
-  openSheet(`<div class="stack"><div><p class="muted">${g ? roomName(g) : c ? ROOMS[c.room].name : "Aparece en la casa 3D como una caja de regalo"}</p><h2>${nuevo ? "Agregar regalo" : "Editar regalo"}</h2></div>
+  openSheet(`<div class="stack"><div><p class="muted">${g ? roomName(g) : c ? ROOMS[c.room].name : "Queda en la lista de regalos"}</p><h2>${nuevo ? "Agregar regalo" : "Editar regalo"}</h2></div>
     <label class="f">Qué es<input type="text" id="nname" value="${esc(n)}" placeholder="Por ejemplo: juego de sábanas" maxlength="80"></label>
     <div class="pair"><label class="f">Precio en pesos<input type="text" id="nprice" inputmode="numeric" value="${g ? g.price : ""}" placeholder="200000"></label>
     ${nuevo && !c ? `<label class="f">Pieza<select id="nroom">${Object.keys(ROOMS).map(k => `<option value="${k}">${ROOMS[k].name}</option>`).join("")}</select></label>` : "<span></span>"}</div>
@@ -520,24 +669,83 @@ function regaloSheet(g, c) {
     ${g ? (g.got ? `<p class="notice">Ya tiene aportes por ${clp(g.got)}, así que no se puede borrar.</p>` : `<button type="button" class="btn txt" id="delg">Quitar de la lista</button>`) : ""}</div>`)
 }
 function invSheet(g) {
-  S.edit = { id: g.id };
-  openSheet(`<div class="stack"><h2>${esc(g.nombre)}</h2><label class="f">Nombre<input type="text" id="ename" value="${esc(g.nombre)}" maxlength="60"></label>
+  S.edit = { ...g };
+  openSheet(`<div class="stack"><h2>${esc(g.nombre)}</h2>
+    <button type="button" class="${invCls(dis(W))} solo" id="epre" data-gran aria-label="Ver la invitación en grande">${invHTML(dis(W), W, g)}</button>
+    <label class="check"><input type="checkbox" id="emas" ${g.mas_uno ? "checked" : ""}>Va con su pareja</label>
+    <label class="f" id="eparl" ${g.mas_uno ? "" : "hidden"}>Nombre de su pareja<input type="text" id="epar" value="${esc(g.pareja)}" placeholder="Si no lo sabes, se lo pedimos al confirmar" maxlength="60" autocomplete="off"></label>
+    <label class="f">Invitado a<select id="ea"><option value="comida">Ceremonia y comida</option><option value="fiesta" ${esFiesta(g) ? "selected" : ""}>Ceremonia y fiesta, sin comida</option></select></label>
+    <button type="button" class="btn pri" id="sendinv">Mandar su invitación por WhatsApp</button><button type="button" class="btn sec" id="copyinv">Copiar su link</button>
+    <label class="f">Nombre<input type="text" id="ename" value="${esc(g.nombre)}" maxlength="60"></label>
     <label class="f">Grupo<select id="egrp">${Object.entries(GRP()).map(([k, v]) => `<option value="${k}" ${g.grupo === k ? "selected" : ""}>${esc(v[0])}</option>`).join("")}</select></label>
-    <label class="f">Respuesta<select id="eres">${Object.entries(RS).map(([k, v]) => `<option value="${k}" ${g.respuesta === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>
-    <button type="button" class="btn pri" id="saveinv">Guardar invitado</button><button type="button" class="btn txt" id="delinv">Quitar de la lista</button></div>`)
+    <label class="f">Respuesta<select id="eres">${[["", "Sin responder"], ["si", "Va"], ["si2", "Van los dos"], ["quizas", "Tal vez"], ["no", "No va"]].map(([k, l]) => `<option value="${k}" ${(g.respuesta === "si" && g.acompanantes ? "si2" : g.respuesta) === k ? "selected" : ""} ${k === "si2" && !g.mas_uno ? "hidden disabled" : ""}>${l}</option>`).join("")}</select></label>
+    <button type="button" class="btn sec" id="saveinv">Guardar cambios</button><button type="button" class="btn txt" id="delinv">Quitar de la lista</button></div>`);
+  ajustaPartes()
 }
+const invForm = () => ({ id: S.edit.id, nombre: $("#ename").value.trim(), grupo: $("#egrp").value, respuesta: $("#eres").value.replace("2", ""), acompanantes: $("#eres").value === "si2" ? 1 : 0, mas_uno: $("#emas").checked, pareja: $("#epar").value.trim(), invitado_a: $("#ea").value });
+/* el WhatsApp que acompaña la invitación: formal, o más suelto si el diseño es moderno. A quien va a la fiesta le dice la hora de la fiesta */
+function mensajeInv(g, link) {
+  const dos = conPareja(g), fi = esFiesta(g), hs = W.horario || [], h = (hs.find(x => x[0] && (fi ? FIESTA : CEREMONIA).test(x[1])) || [""])[0];
+  const quien = `${g.nombre}${dos && g.pareja ? ` ${yo(g.pareja)} ${g.pareja}` : ""}`, firma = `${W.a} ${yo(W.b)} ${W.b}`, cuando = `el ${fdate()}${h ? ` a las ${h}` : ""}`;
+  if (desDe(W).c === "moderna") return `Hola, ${quien}. ¡Nos casamos! ${fi ? `La fiesta es ${cuando}` : `Es ${cuando}`} y queremos que ${dos ? "estén" : "estés"} ahí.\n\nAcá está ${dos ? "su" : "tu"} invitación: ${link}\n\n${firma}`;
+  return `${quien}: queremos ${dos ? "invitarlos" : "invitarte"} a ${fi ? "la fiesta de " : ""}nuestro matrimonio, ${cuando}. Nos haría muy felices que nos ${dos ? "acompañen" : "acompañes"}.\n\nAcá está ${dos ? "su" : "tu"} invitación: ${link}\n\nUn abrazo,\n${firma}`
+}
+const pintaInv = () => { if ($("#epre")) { const m = $("#emas").checked, o = $("#eres [value=si2]"); $("#eparl").hidden = !m; o.hidden = o.disabled = !m; if (!m && $("#eres").value === "si2" || $("#eres").selectedIndex < 0) $("#eres").value = "si"; const f = invForm(); $("#epre").innerHTML = invHTML(dis(W), W, { ...f, nombre: f.nombre || S.edit.nombre }); ajustaPartes() } };
+/* antes de mandar se guarda lo que se ve, para que el link diga lo mismo que la invitación */
+const guardaInv = () => call("mat_invitado_guardar", own({ p_datos: invForm() })).then(load);
 function ics() {
-  const d = W.fecha.replace(/-/g, ""), h = (W.horario.find(x => /^\d\d:\d\d$/.test(x[0])) || [])[0], e = s => String(s).replace(/([,;\\])/g, "\\$1");
+  const d = W.fecha.replace(/-/g, ""), h = (horasDe(W, YO()).find(x => /^\d\d:\d\d$/.test(x[0])) || [])[0], e = s => String(s).replace(/([,;\\])/g, "\\$1");
   const nx = new Date(Date.parse(W.fecha + "T12:00:00Z") + 864e5).toISOString().slice(0, 10).replace(/-/g, "");
   const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lista de novios//ES", "BEGIN:VEVENT", "UID:" + S.slug + "@lista-de-novios", "DTSTAMP:" + new Date().toISOString().replace(/[-:]|\.\d+/g, ""),
     h ? `DTSTART:${d}T${h.replace(":", "")}00` : `DTSTART;VALUE=DATE:${d}`, h ? "DURATION:PT8H" : `DTEND;VALUE=DATE:${nx}`, "SUMMARY:" + e(`Matrimonio de ${W.a} y ${W.b}`), W.lugar || W.direccion ? "LOCATION:" + e([W.lugar, W.direccion].filter(Boolean).join(", ")) : "", "URL:" + linkInv(), "END:VEVENT", "END:VCALENDAR"].filter(Boolean);
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([L.join("\r\n")], { type: "text/calendar" })); a.download = "matrimonio.ics"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
-async function rsvp(r, ac) {
-  const me = MIS[S.slug].inv || {}, nombre = $("#rname").value.trim(); if (!nombre) { $("#rname").focus(); return toast("Escribe tu nombre para responder.") }
-  const res = await call("mat_responder", { p_slug: S.slug, p_datos: { id: me.id, clave: me.clave, nombre, respuesta: r, acompanantes: r === "si" ? ac : 0 } });
-  MIS[S.slug].inv = { ...res, nombre, respuesta: r, acompanantes: r === "si" ? ac : 0 }; saveMis(); S.name = nombre; store("mat_nombre", nombre); keep();
-  if (ac === (me.acompanantes || 0) || r !== "si") toast(r === "si" ? `Listo. ${W.a} y ${W.b} ya saben que vas.` : "Respuesta guardada. Puedes cambiarla después.")
+/* ---------- confirmar asistencia: al confirmar, la respuesta queda cerrada; después solo se pide el cambio ---------- */
+const novios = () => `${esc(W.a)} ${yo(W.b)} ${esc(W.b)}`;
+const queDigo = (y, x) => x.respuesta === "no" ? "No vas" : x.acompanantes ? `Van tú ${x.pareja ? `${yo(x.pareja)} ${esc(x.pareja)}` : "y tu pareja"}` : y.mas_uno ? "Vas sin pareja" : "Vas";
+function asistencia(y) {
+  const a = !y ? "" : `<p style="margin-top:4px">Tu invitación es a ${esFiesta(y) ? "la ceremonia y la fiesta" : "la ceremonia, la comida y la fiesta"}${y.mas_uno ? `, con ${esc(y.pareja) || "tu pareja"}` : ""}.</p>`;
+  if (y && (y.respuesta === "si" || y.respuesta === "no")) {
+    const c = y.cambio, pend = c && c.estado === "pendiente";
+    return `<div class="stack"><div><h3>${esc(y.nombre)}, ${y.respuesta === "no" ? "gracias por avisar" : y.acompanantes ? "los esperamos" : "te esperamos"}</h3>${a}</div>
+    <div class="box stack cerrada"><div><span class="state">${CHECK}Confirmado</span><p class="va">${queDigo(y, y)}</p></div>
+      <p class="muted">${pend ? `Pediste cambiarlo a: ${(q => q[0].toLowerCase() + q.slice(1))(queDigo(y, c))}. Falta que ${novios()} lo acepten; mientras tanto vale lo que confirmaste.` : c ? `${novios()} no aceptaron el cambio que pediste. Sigue valiendo lo que confirmaste.` : "Tu respuesta quedó cerrada, porque con ella se arman las mesas y la comida."}</p>
+      <button type="button" class="btn sec" id="${pend ? "anulacambio" : "pidecambio"}">${pend ? "Anular la solicitud" : "Pedir un cambio"}</button></div></div>`
+  }
+  const ops = y && y.mas_uno ? [["si", 1, "Vamos los dos"], ["si", 0, "Voy sin pareja"], ["quizas", 0, "Tal vez"], ["no", 0, "No puedo"]] : [["si", 0, "Voy"], ["quizas", 0, "Tal vez"], ["no", 0, "No puedo"]], r = y ? y.respuesta : "";
+  return `<div class="stack"><div><h3>${y ? `${esc(y.nombre)}, ${y.mas_uno ? "¿vienen?" : "¿vienes?"}` : "¿Vas?"}</h3>${a}<p class="muted" style="margin-top:4px">${r === "quizas" ? "Respondiste tal vez. Cuando lo sepas, confirma acá." : "Falta que confirmes."}</p></div>
+    ${y ? "" : `<label class="f">Tu nombre<input type="text" id="rname" value="${esc(S.name)}" placeholder="Nombre y apellido" autocomplete="name"></label>`}
+    <div class="rsvp ${ops.length > 3 ? "dos" : ""}">${ops.map(([k, ac, l], i) => `<button type="button" data-wrsvp="${k}" data-ac="${ac}" ${!r && !i ? `class="pri"` : ""} aria-pressed="${r === k}">${l}</button>`).join("")}</div></div>`
+}
+const parejaCampo = v => `<label class="f" id="rparl">Nombre de tu pareja<input type="text" id="rpar" value="${esc(v)}" placeholder="Nombre y apellido" maxlength="60" autocomplete="off"></label>`;
+/* "Tal vez" se guarda al tiro; ir o no ir pasa por "Confirmo" */
+function responde(r, ac) {
+  const y = D.yo, nombre = y ? y.nombre : $("#rname").value.trim(); if (!nombre) { $("#rname").focus(); return toast("Escribe tu nombre para responder.") }
+  S.conf = { nombre, respuesta: r, acompanantes: ac, pareja: "" }; if (r === "quizas") return confirma();
+  openSheet(`<div class="stack"><h2>${r === "no" ? "¿Confirmas que no puedes ir?" : ac ? "¿Confirmas que van los dos?" : y && y.mas_uno ? "¿Confirmas que vas sin pareja?" : "¿Confirmas que vas?"}</h2>
+    ${!ac ? "" : y.pareja ? `<p>Vas con ${esc(y.pareja)}.</p>` : parejaCampo("")}
+    <p class="muted">Al confirmar, tu respuesta queda cerrada: con ella ${novios()} arman las mesas y la comida. Si después algo cambia, les puedes pedir el cambio desde acá.</p>
+    <button type="button" class="btn pri" id="confirmo">Confirmo</button><button type="button" class="btn txt" id="noaun">Todavía no</button></div>`)
+}
+async function confirma() {
+  const c = S.conf, me = MIS[S.slug].inv || {};
+  if (c.acompanantes && $("#rpar")) { c.pareja = $("#rpar").value.trim(); if (!c.pareja) { $("#rpar").focus(); return toast("Falta el nombre de tu pareja.") } }
+  const res = await call("mat_responder", { p_slug: S.slug, p_datos: { ...c, id: me.id, clave: me.clave } });
+  MIS[S.slug].inv = { ...me, ...res }; saveMis(); S.name = c.nombre; store("mat_nombre", c.nombre); closeSheet(); await load(); keep();
+  toast(c.respuesta === "quizas" ? "Respuesta guardada. Cuando lo sepas, confirma acá." : `Confirmado. ${W.a} ${yo(W.b)} ${W.b} ya saben que ${c.respuesta === "no" ? "no puedes ir" : c.acompanantes ? "van los dos" : "vas"}.`)
+}
+function cambioSheet() {
+  const y = D.yo, dos = y.respuesta === "si" && y.acompanantes, solo = y.respuesta === "si" && !y.acompanantes;
+  const ops = [y.mas_uno && ["si", 1, dos ? "Voy con otra persona" : "Vamos los dos"], !solo && ["si", 0, y.mas_uno ? "Voy sin pareja" : "Sí voy"], y.respuesta !== "no" && ["no", 0, "No puedo ir"]].filter(Boolean);
+  S.conf = null;
+  openSheet(`<div class="stack"><div><h2>Pedir un cambio</h2><p class="muted" style="margin-top:4px">Le llega a ${novios()}, y vale desde que lo acepten.</p></div>
+    <div class="rsvp lista">${ops.map(([k, ac, l]) => `<button type="button" data-cop="${k}" data-ac="${ac}" aria-pressed="false">${l}</button>`).join("")}</div>
+    ${y.mas_uno ? parejaCampo(dos ? "" : y.pareja).replace('id="rparl"', 'id="rparl" hidden') : ""}
+    <label class="f">Mensaje, si quieres explicar<textarea id="rnota" maxlength="300"></textarea></label>
+    <button type="button" class="btn pri" id="mandacambio">Enviar la solicitud</button></div>`)
+}
+async function pideCambio(datos, listo) {
+  const y = MIS[S.slug].inv; await call("mat_cambio_pedir", { p_slug: S.slug, p_datos: { ...datos, id: y.id, clave: y.clave } }); closeSheet(); await load(); keep(); toast(listo)
 }
 const histPatch = () => saveSoon({ historia: W.historia });
 
@@ -545,11 +753,14 @@ const histPatch = () => saveSoon({ historia: W.historia });
 async function act(fn) { try { await fn(); await load(); keep() } catch (e) { } }
 document.addEventListener("click", async e => {
   const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.gran != null) return verGrande(t);
+  if (t.id === "perso") return persoSheet(LD()[S.design].k);
+  if (t.dataset.est != null) return persoPon(t.dataset.est);
+  if (t.id === "persook") { if (W.diseno !== S.perso) { saveSoon({ diseno: S.perso }); toast(`Invitación ${DES.find(d => d.k === S.perso).name} elegida.`) } closeSheet(); return desInfo() }
   if (t.dataset.as) { await flush(); S.asGuest = t.dataset.as === "guest"; S.tab = t.dataset.to || (S.asGuest ? "casa" : "panel"); S.room = null; closeSheet(); return render() }
   if (t.dataset.tab) { await flush(); const k = t.dataset.tab, m = mode(); if (m === "guest" && !TABS.guest.some(x => x[0] === k)) return; if (m === "couple" && !TABS.couple.some(x => x[0] === k) && !SUB.includes(k)) { S.asGuest = true } S.tab = k; S.room = null; closeSheet(); return render() }
-  if (t.dataset.floor) return setFloor(+t.dataset.floor);
-  if (t.dataset.view) return setViewMode(t.dataset.view);
   if (t.id === "peek") return peek();
+  if (t.dataset.vista) return cambiarVista(t.dataset.vista);
   if (t.dataset.room) return S.room === t.dataset.room ? null : enter(t.dataset.room);
   if (t.id === "back") return leave();
   if (t.dataset.gift) return openGift(t.dataset.gift);
@@ -561,9 +772,9 @@ document.addEventListener("click", async e => {
   if (t.id === "close") return closeSheet();
   if (t.id === "send") { const v = $("#msg").value.trim(), had = !!S.pending && S.tab === "casa"; if (v) { try { await call("mat_saludar", { p_id: S.aporte, p_disp: DISP, p_saludo: v }) } catch (e) { return } } closeSheet(); if (!had) toast(v ? "Saludo enviado a los novios." : "Listo."); return }
   if (t.id === "gocasa") { const p = S.pending, g = byId(S.gift); S.pending = null; $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); S.tab = "casa";
-    if (!g.at) { S.view = "3d"; await init3d() } S.floor = ROOMS[g.room] ? ROOMS[g.room].f : 1; if (lvl[g.key]) lvl[g.key].a = lv(p.from); render(); if (gl.ready) H3.set(hid(g), p.from);
+    if (lvl[g.key]) lvl[g.key].a = 0; render();
     return setTimeout(async () => { if (ROOMS[g.room]) await enter(g.room); setTimeout(() => { S.pending = p; playPending() }, reduce ? 0 : 1000) }, reduce ? 0 : 350) }
-  if (t.id === "gohist") { const p = S.pending, g = p && byId(p.id); if (g && lvl[g.key]) { lvl[g.key].a = target(g); paint() } if (g && gl.ready) H3.set(hid(g), p.to); S.pending = null; closeSheet(); S.tab = "historia"; return render() }
+  if (t.id === "gohist") { const p = S.pending, g = p && byId(p.id); if (g && lvl[g.key]) { lvl[g.key].a = target(g); paint() } S.pending = null; closeSheet(); S.tab = "historia"; return render() }
   if (t.dataset.triv) { const ok = +t.dataset.triv === (W.historia.trivia.ok || 0); S.trivia = ok ? 1 : 0; if (ok) { MIS[S.slug].trivia = true; saveMis() } return keep() }
   if (t.id === "gohome") { if (!S.slug) return; await flush(); location.hash = "#/"; return }
   if (t.dataset.wed) { location.hash = "#/m/" + t.dataset.wed; return }
@@ -573,18 +784,33 @@ document.addEventListener("click", async e => {
     <p class="notice">Queda guardado un link de novios en este navegador: es la llave para editar la lista.</p></div>`);
   if (t.id === "crearok") { t.disabled = true; try { const r = await call("mat_crear", { p_datos: { a: $("#ca").value, b: $("#cb").value, fecha: $("#cf").value } }); MIS[r.slug] = { clave: r.clave }; saveMis(); closeSheet(); S.tab = "guia"; location.hash = "#/m/" + r.slug } catch (e) { t.disabled = false } return }
   if (t.id === "ejemplo") { t.disabled = true; try { const r = await call("mat_ejemplo", {}); MIS[r.slug] = { clave: r.clave }; saveMis(); location.hash = "#/m/" + r.slug } catch (e) { t.disabled = false } return }
-  if (t.id === "abrir") { const m = $("#pegar").value.match(/#\/[mn]\/[a-z0-9-]+(\/[a-f0-9]+)?/); if (!m) return toast("Ese link no es de una lista. Cópialo completo desde la invitación."); location.hash = m[0]; return }
-  if (t.dataset.wrsvp) return rsvp(t.dataset.wrsvp, (MIS[S.slug].inv || {}).acompanantes || 0).catch(() => { });
-  if (t.dataset.plus) return rsvp("si", Math.max(0, Math.min(5, ((MIS[S.slug].inv || {}).acompanantes || 0) + +t.dataset.plus))).catch(() => { });
+  if (t.id === "abrir") { const m = $("#pegar").value.match(/#\/[mn]\/[a-z0-9-]+(\/[a-f0-9-]+)?/); if (!m) return toast("Ese link no es de una lista. Cópialo completo desde la invitación."); location.hash = m[0]; return }
+  if (t.dataset.wrsvp) return Promise.resolve(responde(t.dataset.wrsvp, +t.dataset.ac)).catch(() => { });
+  if (t.id === "confirmo") { t.disabled = true; return confirma().catch(() => { }).finally(() => t.disabled = false) }
+  if (t.id === "noaun") return closeSheet();
+  if (t.id === "pidecambio") return cambioSheet();
+  if (t.id === "anulacambio") return pideCambio({ respuesta: "" }, "Solicitud anulada.").catch(() => { });
+  if (t.dataset.cop) { S.conf = { respuesta: t.dataset.cop, acompanantes: +t.dataset.ac }; $$("[data-cop]").forEach(b => b.setAttribute("aria-pressed", b === t)); if ($("#rparl")) $("#rparl").hidden = !S.conf.acompanantes; return }
+  if (t.id === "mandacambio") { if (!S.conf) return toast("Elige qué quieres cambiar."); const p = S.conf.acompanantes ? $("#rpar").value.trim() : ""; if (S.conf.acompanantes && !p) { $("#rpar").focus(); return toast("Falta el nombre de tu pareja.") }
+    t.disabled = true; return pideCambio({ ...S.conf, pareja: p, nota: $("#rnota").value }, `Solicitud enviada a ${W.a} ${yo(W.b)} ${W.b}.`).catch(() => { }).finally(() => t.disabled = false) }
+  if (t.dataset.resuelve) { const g = INV().find(x => x.id === t.dataset.resuelve), ok = !!t.dataset.ok; return act(async () => { await call("mat_cambio_resolver", own({ p_id: g.id, p_aceptar: ok })); toast(ok ? `Cambio aceptado. ${g.nombre} ya aparece así en la lista.` : `No aceptaste el cambio. ${g.nombre} lo verá en su invitación.`) }) }
   if (t.id === "mapa") return window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([W.lugar, W.direccion].filter(Boolean).join(", ")), "_blank", "noopener");
   if (t.id === "calen") return ics();
+  if (t.dataset.estilo) { saveSoon({ [t.dataset.estilo]: t.dataset.v }); return keep() }
+  if (t.dataset.tipo) { W.parte.tipo = W.parte.tipo === t.dataset.tipo ? "" : t.dataset.tipo; saveSoon({ parte: W.parte }); $$("[data-tipo]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tipo === W.parte.tipo)); return pintaPartes() }
   if (t.dataset.dress) { saveSoon({ dress: W.dress === t.dataset.dress ? "" : t.dataset.dress }); $$("[data-dress]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dress === W.dress)); $("#prev").innerHTML = diaHTML(W); return }
   if (t.id === "addh") { W.horario.push(["", ""]); saveSoon({ horario: W.horario }); return keep() }
   if (t.dataset.delh) { W.horario.splice(+t.dataset.delh, 1); saveSoon({ horario: W.horario }); return keep() }
   if (t.dataset.tok) { const H = W.historia; H.trivia = H.trivia || {}; H.trivia.ok = +t.dataset.tok; $$("[data-tok]").forEach(b => b.setAttribute("aria-pressed", b === t)); return histPatch() }
-  if (t.dataset.des) { if ($("#caru").dataset.moved) return; return caruGo(+t.dataset.des, true) }
-  if (t.id === "pickdes") { saveSoon({ diseno: DES[S.design].k }); desInfo(); return toast(`Invitación ${DES[S.design].name} elegida.`) }
-  if (t.id === "sendinv") { if (!W.diseno) return toast("Primero elige un diseño."); return window.open("https://wa.me/?text=" + encodeURIComponent(`${W.a} y ${W.b} nos casamos el ${fdate()}. Acá están la invitación y nuestra lista de regalos: ${linkInv()}`), "_blank", "noopener") }
+  if (t.dataset.cat) { await flush(); S.cat = t.dataset.cat; return keep() }
+  if (t.dataset.des) { if ($("#caru").dataset.moved) return; if (+t.dataset.des === S.design && t.closest("#caru")) return verGrande(t); return caruGo(+t.dataset.des, true) }
+  if (t.id === "pickdes") { saveSoon({ diseno: LD()[S.design].k }); desInfo(); return toast(`Invitación ${LD()[S.design].name} elegida.`) }
+  if (t.id === "sendinv" || t.id === "copyinv") {
+    const f = invForm(), l = linkPersonal(S.edit); if (!f.nombre) return toast("Falta el nombre del invitado.");
+    if (t.id === "sendinv") open("https://wa.me/?text=" + encodeURIComponent(mensajeInv(f, l)), "_blank", "noopener");
+    else try { await navigator.clipboard.writeText(l); toast(`Link de ${f.nombre} copiado.`) } catch (x) { toast("No se pudo copiar el link.") }
+    return guardaInv().then(keep, () => { })
+  }
   if (t.id === "share") return share(linkInv(), `Lista de novios de ${W.a} y ${W.b}`);
   if (t.id === "copynov") return share(linkNov(), "Mi link de novios");
   if (t.dataset.cat) return regaloSheet(null, CATK[t.dataset.cat]);
@@ -598,9 +824,9 @@ document.addEventListener("click", async e => {
     <label class="f">Mensaje sugerido<textarea id="tmsg">${esc(f.nombre ? f.nombre + ", m" : "M")}uchas gracias por el regalo. Nos ayuda un montón con ${esc(f.regalo.toLowerCase())}. Nos vemos en el matrimonio. ${esc(W.a)} y ${esc(W.b)}</textarea></label>
     <button type="button" class="btn pri" id="wsp">Abrir WhatsApp con este mensaje</button><p class="notice">Lo mandas tú desde tu WhatsApp, eligiendo a quién. Puedes cambiar el texto antes. Al abrirlo, el aporte queda marcado como agradecido.</p></div>`) }
   if (t.id === "wsp") { window.open("https://wa.me/?text=" + encodeURIComponent($("#tmsg").value), "_blank", "noopener"); closeSheet(); return act(() => call("mat_agradecer", own({ p_id: S.edit.id }))) }
-  if (t.id === "addinv") { const n = $("#iname").value.trim(); if (!n) { $("#iname").focus(); return toast("Falta el nombre del invitado.") } return act(() => call("mat_invitado_guardar", own({ p_datos: { nombre: n, grupo: $("#igrp").value, respuesta: "" } }))) }
+  if (t.id === "addinv") { const n = $("#iname").value.trim(); if (!n) { $("#iname").focus(); return toast("Falta el nombre del invitado.") } return act(() => call("mat_invitado_guardar", own({ p_datos: { nombre: n, grupo: $("#igrp").value, respuesta: "", mas_uno: $("#imas").checked, invitado_a: $("#ia").value } }))) }
   if (t.dataset.inv) return invSheet(INV().find(g => g.id === t.dataset.inv));
-  if (t.id === "saveinv") { const d = { id: S.edit.id, nombre: $("#ename").value, grupo: $("#egrp").value, respuesta: $("#eres").value }; closeSheet(); return act(() => call("mat_invitado_guardar", own({ p_datos: d }))) }
+  if (t.id === "saveinv") { const d = invForm(); return act(async () => { await call("mat_invitado_guardar", own({ p_datos: d })); closeSheet() }) }
   if (t.id === "delinv") { closeSheet(); return act(() => call("mat_invitado_borrar", own({ p_id: S.edit.id }))) }
   if (t.dataset.gf != null && t.classList.contains("chip")) { S.gf = t.dataset.gf; $$("[data-gf]").forEach(b => b.setAttribute("aria-pressed", b === t)); $("#glist").innerHTML = guestRows(); return }
   if (t.dataset.sillas) { saveSoon({ sillas: Math.max(2, Math.min(20, W.sillas + +t.dataset.sillas)) }); return keep() }
@@ -620,7 +846,8 @@ function amtSync() { const g = byId(S.gift), p = $("#pre"), r = $("#amtr"), v = 
 document.addEventListener("input", e => {
   const el = e.target, d = el.dataset;
   if (el.id === "amtr") { S.amount = +el.value; $$("[data-amt]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.amt === S.amount)); $("#topay").disabled = false; return amtSync() }
-  if (d.w) { if ((d.w === "a" || d.w === "b" || d.w === "fecha") && !el.value.trim()) return; saveSoon({ [d.w]: el.value }); const p = $("#prev"); if (p) p.innerHTML = diaHTML(W); return }
+  if (d.w) { if ((d.w === "a" || d.w === "b" || d.w === "fecha") && !el.value.trim()) return; saveSoon({ [d.w]: el.value }); const p = $("#prev"); if (p) p.innerHTML = diaHTML(W); clearTimeout(pintaClima.t); if (d.w === "fecha" || d.w === "direccion") pintaClima.t = setTimeout(pintaClima, 1200); return }
+  if (d.p) { W.parte[d.p] = el.value; saveSoon({ parte: W.parte }); return pintaPartes() }
   if (d.sh) { W.horario[+d.sh][0] = el.value; return saveSoon({ horario: W.horario }) }
   if (d.st) { W.horario[+d.st][1] = el.value; return saveSoon({ horario: W.horario }) }
   const H = W && W.historia; if (!H) return;
@@ -628,29 +855,32 @@ document.addEventListener("input", e => {
   if ("tq" in d) { H.trivia = H.trivia || {}; H.trivia.q = el.value; return histPatch() }
   if (d.to) { H.trivia = H.trivia || {}; H.trivia.ops = H.trivia.ops || ["", "", ""]; H.trivia.ops[+d.to] = el.value; return histPatch() }
 });
-document.addEventListener("change", e => { if (e.target.id === "showwho") saveSoon({ mostrar_nombres: e.target.checked }) });
+document.addEventListener("change", e => { if (["emas", "ea", "ename", "epar"].includes(e.target.id)) return pintaInv(); if (e.target.id === "showwho") saveSoon({ mostrar_nombres: e.target.checked }) });
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && (e.target.id === "song" || e.target.id === "artist")) $("#addsong").click();
   if (e.key === "Enter" && e.target.id === "iname") $("#addinv").click();
   if (e.key === "Enter" && e.target.id === "pegar") $("#abrir").click();
   if (e.key === "Escape") { if ($("#sheet").classList.contains("on")) closeSheet(); else if (S.room) leave() }
 });
-$("#scrim").addEventListener("click", closeSheet); addEventListener("resize", thumbSeg);
+$("#scrim").addEventListener("click", closeSheet); addEventListener("resize", () => { thumbSeg(); ajustar() });
 
 /* ---------- rutas: #/ (inicio), #/m/slug (invitado o novios), #/n/slug/clave (link de novios) ---------- */
+let personal = false; /* se abrió un link personal: se entra como invitado, a El día */
 async function route() {
   const h = location.hash.replace(/^#\/?/, "").split("/");
   if (h[0] === "n" && h[1] && h[2]) { MIS[h[1]] = { ...(MIS[h[1]] || {}), clave: h[2] }; saveMis(); history.replaceState(null, "", "#/m/" + h[1]); return route() }
+  if (h[0] === "m" && h[1] && h[2]) { MIS[h[1]] = { ...(MIS[h[1]] || {}), inv: { clave: h[2] } }; saveMis(); S.slug = null; personal = true; history.replaceState(null, "", "#/m/" + h[1]); return route() }
   closeSheet();
   if (h[0] === "m" && h[1]) {
-    if (gl.tried && S.slug && S.slug !== h[1]) return location.reload(); /* la casa 3D se arma una vez por lista */
+
     const first = S.slug !== h[1]; S.slug = h[1];
-    if (first) { Object.assign(S, { asGuest: false, room: null, floor: 1, pick: null, trivia: null, pending: null, extraT: 0, saved: "", gf: "all", filter: "all" }); $("#view").innerHTML = `<div class="col"><p class="muted">Cargando</p></div>`; $("#nav").style.display = "none" }
+    if (first) { Object.assign(S, { asGuest: false, room: null, pick: null, trivia: null, pending: null, extraT: 0, saved: "", gf: "all", filter: "all" }); $("#view").innerHTML = `<div class="col"><p class="muted">Cargando</p></div>`; $("#nav").style.display = "none" }
     try { await load() } catch (e) {
       const mine = MIS[h[1]]; if (mine && !mine.a) { delete MIS[h[1]]; saveMis() } S.slug = null;
       $("#modes").style.display = "none"; $("#gohome").innerHTML = "<b>Listas de novios</b>"; $("#view").innerHTML = `<div class="col"><div class="empty"><p>No pudimos abrir esta lista.</p><p class="muted">Revisa que el link esté completo${API.remoto ? "" : ". En modo local, las listas solo se abren en el navegador donde se crearon"}.</p><button type="button" class="btn pri" id="gohome2" style="margin-top:14px" onclick="location.hash='#/'">Ir al inicio</button></div></div>`; return
     }
     if (first) S.tab = S.tab === "guia" && clave() ? "guia" : clave() ? "panel" : "casa";
+    if (personal) { personal = false; if (D.yo) { S.asGuest = true; S.tab = "dia"; if (!S.name) S.name = D.yo.nombre } }
     return render()
   }
   S.slug = null; D = W = null; G = []; S.tab = "home"; document.title = "Lista de novios"; render()
