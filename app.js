@@ -262,8 +262,8 @@ async function share(url, text) { if (navigator.share) { try { await navigator.s
 const ESTILOS = { formal: "Formales", cursiva: "En cursiva", moderna: "Modernas" };
 const DES = [{ k: "in1", c: "formal", name: "Tradicional", note: "Blanca, con marco en relieve" }, { k: "in2", c: "formal", name: "Inglesa", note: "Marfil, con letra inglesa" }, { k: "in3", c: "formal", name: "Dorada", note: "Monograma y filete dorados" }, { k: "in4", c: "formal", name: "Marina", note: "Borde y tinta azul marino" },
   { k: "in8", c: "formal", name: "Lineal", note: "Horizontal, con la fecha al centro", h: 1 },
-  { k: "in9", c: "cursiva", name: "Dos tarjetas", note: "Filete verde, con una tarjeta chica para la recepción o la fiesta", h: 1 },
   { k: "in5", c: "cursiva", name: "Hilado", note: "Papel hilado, con una ramita dorada", h: 1 }, { k: "in6", c: "cursiva", name: "Verjurado", note: "Marfil, como los partes de los años 20", h: 1 }, { k: "in7", c: "cursiva", name: "Azul", note: "Tinta azul y marco en relieve", h: 1 },
+  { k: "in9", c: "cursiva", name: "Dos tarjetas", note: "Doble filete burdeos, con una tarjeta chica para la recepción o la fiesta", h: 1 },
   { k: "d1", c: "moderna", name: "Clásica", note: "Blanca, con marco fino" }, { k: "d2", c: "moderna", name: "Noche", note: "Azul oscuro, letra grande" }, { k: "d3", c: "moderna", name: "Limón", note: "Amarilla, directa" }, { k: "d4", c: "moderna", name: "Olivo", note: "Verde, con arco" }, { k: "d5", c: "moderna", name: "Granada", note: "Burdeos, en diagonal" }, { k: "d6", c: "moderna", name: "Cielo", note: "Celeste, fecha grande" }];
 const desDe = w => DES.find(d => d.k === dis(w)), LD = () => DES.filter(d => d.c === S.cat);
 const dis = w => DES.some(d => d.k === w.diseno) ? w.diseno : "in1";
@@ -625,7 +625,7 @@ const invForm = () => ({ id: S.edit.id, nombre: $("#ename").value.trim(), grupo:
 /* el WhatsApp que acompaña la invitación: cercano, y a quien va a la fiesta le dice la hora de la fiesta */
 function mensajeInv(g, link) {
   const dos = conPareja(g), fi = esFiesta(g), hs = W.horario || [], h = (hs.find(x => x[0] && (fi ? FIESTA : CEREMONIA).test(x[1])) || [""])[0];
-  return `${g.nombre}: queremos ${dos ? "invitarlos" : "invitarte"} a ${fi ? "la fiesta de " : ""}nuestro matrimonio, el ${fdate()}${h ? ` a las ${h}` : ""}. Nos encantaría contar ${dos ? "con ustedes" : "contigo"} en un día tan importante para nosotros.\n\nAcá está ${dos ? "su" : "tu"} invitación: ${link}\n\nUn abrazo grande,\n${W.a} ${yo(W.b)} ${W.b}`
+  return `${g.nombre}: queremos ${dos ? "invitarlos" : "invitarte"} a ${fi ? "la fiesta de " : ""}nuestro matrimonio, el ${fdate()}${h ? ` a las ${h}` : ""}. Nos haría muy felices que nos ${dos ? "acompañen" : "acompañes"}.\n\nAcá está ${dos ? "su" : "tu"} invitación: ${link}\n\nUn abrazo,\n${W.a} ${yo(W.b)} ${W.b}`
 }
 const pintaInv = () => { if ($("#epre")) { const f = invForm(); $("#epre").innerHTML = invHTML(dis(W), W, { ...f, nombre: f.nombre || S.edit.nombre }); ajustaPartes() } };
 /* antes de mandar se guarda lo que se ve, para que el link diga lo mismo que la invitación */
