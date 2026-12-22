@@ -23,7 +23,7 @@ const LOCAL = (() => {
     };
     if (priv) {
       o.aportes = w.aportes.map(x => ({ id: x.id, regalo_id: x.regalo_id, regalo: (w.regalos.find(g => g.id === x.regalo_id) || {}).nombre || "", nombre: x.nombre, monto: x.monto, saludo: x.saludo, agradecido: x.agradecido, estado: x.estado, creado: x.creado }));
-      o.invitados = w.invitados.map(({ clave, ...i }) => i);
+      o.invitados = w.invitados.map(i => ({ mas_uno: false, invitado_a: "comida", ...i }));
     }
     return o;
   }
@@ -51,7 +51,7 @@ const LOCAL = (() => {
       ].map(([k, nombre, monto, saludo], i) => ({ id: uid(), regalo_id: rid(k), nombre, mostrar_nombre: true, monto, estado: "prueba", saludo, agradecido: i < 3, disp: "ejemplo", creado: t(12 - i) }));
       const I = [["Antonia R.", "fa", "si", 1], ["Pedro R.", "fa", "si", 0], ["Isidora M.", "fa", "quizas", 0], ["Tía Carmen", "fa", "si", 0], ["Joaquín S.", "fb", "si", 1], ["Marta S.", "fb", "si", 0], ["Tío Raúl", "fb", "no", 0], ["Elisa S.", "fb", "", 0],
         ["Vicente", "am", "si", 0], ["Trini", "am", "si", 1], ["Maxi", "am", "si", 0], ["Javiera", "am", "quizas", 0], ["Benja", "am", "", 0], ["Fran", "am", "si", 0], ["Coni", "tr", "si", 0], ["Diego", "tr", "", 0], ["Paula", "tr", "si", 0], ["Seba", "tr", "no", 0]
-      ].map(([nombre, grupo, respuesta, acompanantes]) => ({ id: uid(), clave: uid(), nombre, grupo, respuesta, acompanantes, mesa: 0, origen: "novios" }));
+      ].map(([nombre, grupo, respuesta, acompanantes]) => ({ id: uid(), clave: uid(), nombre, grupo, respuesta, acompanantes, mas_uno: acompanantes > 0 || nombre === "Diego", invitado_a: ["Seba", "Paula", "Diego"].includes(nombre) ? "fiesta" : "comida", mesa: 0, origen: "novios" }));
       const C = [["Vivir mi vida", "Marc Anthony", 9], ["Dancing Queen", "ABBA", 7], ["La bicicleta", "Carlos Vives y Shakira", 6], ["Mr. Brightside", "The Killers", 5], ["Persiana americana", "Soda Stereo", 3]
       ].map(([titulo, artista, n]) => ({ id: uid(), titulo, artista, disp: "ejemplo", votos: Array.from({ length: n }, (_, i) => "ejemplo" + i) }));
       d.m[slug] = { slug, clave, ejemplo: true, a: "Cata", b: "Nico", fecha: f, diseno: "in1", lugar: "Lugar de ejemplo", direccion: "Dirección de ejemplo 123, Santiago", dress: "Formal", nota: "La ceremonia es al aire libre.",
@@ -61,7 +61,10 @@ const LOCAL = (() => {
         mostrar_nombres: true, mensaje_gracias: "", sillas: 8, guia: {}, modo_prueba: true, regalos: R, aportes: A, invitados: I, canciones: C };
       wr(d); return { slug, clave };
     },
-    mat_ver({ p_slug, p_disp }) { return vista(get(rd(), p_slug), p_disp, false) },
+    mat_ver({ p_slug, p_disp, p_yo }) {
+      const w = get(rd(), p_slug), o = vista(w, p_disp, false), i = p_yo && w.invitados.find(x => x.clave === p_yo);
+      o.yo = i ? { id: i.id, nombre: i.nombre, mas_uno: !!i.mas_uno, invitado_a: i.invitado_a || "comida", respuesta: i.respuesta, acompanantes: i.acompanantes } : null; return o;
+    },
     mat_panel({ p_slug, p_clave }) { return vista(own(rd(), p_slug, p_clave), "", true) },
     mat_guardar({ p_slug, p_clave, p_datos }) {
       const d = rd(), w = own(d, p_slug, p_clave);
@@ -107,20 +110,21 @@ const LOCAL = (() => {
       const d = rd(), w = get(d, p_slug), nombre = txt(p_datos.nombre, 60), r = p_datos.respuesta;
       if (!nombre) err("Escribe tu nombre para responder.");
       if (!["si", "quizas", "no"].includes(r)) err("Elige una respuesta.");
-      const ac = r === "si" ? Math.max(0, Math.min(5, Math.round(+p_datos.acompanantes || 0))) : 0;
       let i = p_datos.id && w.invitados.find(x => x.id === p_datos.id && x.clave === p_datos.clave);
+      const ac = r === "si" && i && i.mas_uno && +p_datos.acompanantes > 0 ? 1 : 0; /* solo o con su pareja: lo deciden los novios */
       if (i) Object.assign(i, { nombre, respuesta: r, acompanantes: ac });
-      else { if (w.invitados.length >= 1000) err("La lista de invitados está llena."); i = { id: uid(), clave: uid(), nombre, grupo: "", respuesta: r, acompanantes: ac, mesa: 0, origen: "invitado" }; w.invitados.push(i) }
+      else { if (w.invitados.length >= 1000) err("La lista de invitados está llena."); i = { id: uid(), clave: uid(), nombre, grupo: "", mas_uno: false, invitado_a: "comida", respuesta: r, acompanantes: ac, mesa: 0, origen: "invitado" }; w.invitados.push(i) }
       if (r === "no") i.mesa = 0;
       wr(d); return { id: i.id, clave: i.clave };
     },
     mat_invitado_guardar({ p_slug, p_clave, p_datos }) {
       const d = rd(), w = own(d, p_slug, p_clave), nombre = txt(p_datos.nombre, 60);
       if (!nombre) err("Falta el nombre del invitado.");
-      const campos = { nombre, grupo: txt(p_datos.grupo, 4), respuesta: ["si", "quizas", "no"].includes(p_datos.respuesta) ? p_datos.respuesta : "" };
+      const campos = { nombre, grupo: txt(p_datos.grupo, 4), respuesta: ["si", "quizas", "no"].includes(p_datos.respuesta) ? p_datos.respuesta : "", mas_uno: !!p_datos.mas_uno, invitado_a: p_datos.invitado_a === "fiesta" ? "fiesta" : "comida" };
       let i = p_datos.id && w.invitados.find(x => x.id === p_datos.id);
       if (i) Object.assign(i, campos); else { if (w.invitados.length >= 1000) err("La lista de invitados está llena."); i = { id: uid(), clave: uid(), acompanantes: 0, mesa: 0, origen: "novios", ...campos }; w.invitados.push(i) }
-      if (i.respuesta === "no" || i.respuesta === "") i.mesa = 0;
+      if (!i.mas_uno) i.acompanantes = 0;
+      if (i.respuesta === "no" || i.respuesta === "" || i.invitado_a === "fiesta") i.mesa = 0;
       wr(d); return i.id;
     },
     mat_invitado_borrar({ p_slug, p_clave, p_id }) { const d = rd(), w = own(d, p_slug, p_clave); w.invitados = w.invitados.filter(i => i.id !== p_id); wr(d); return true },
