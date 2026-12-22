@@ -253,14 +253,31 @@ async function share(url, text) { if (navigator.share) { try { await navigator.s
 /* Partes de matrimonio formales. El texto sigue la fórmula que se usa en Chile: los papás de cada uno arriba,
    "participan a usted el matrimonio de sus hijos", la ceremonia, la recepción y R.S.V.P. al pie. */
 const ESTILOS = { formal: "Formales", cursiva: "En cursiva", doble: "Dos tarjetas", moderna: "Modernas" };
-const DES = [{ k: "in1", c: "formal", name: "Tradicional", note: "Blanca, con marco en relieve" }, { k: "in2", c: "formal", name: "Inglesa", note: "Marfil, con letra inglesa" }, { k: "in3", c: "formal", name: "Dorada", note: "Monograma y filete dorados" }, { k: "in4", c: "formal", name: "Marina", note: "Borde y tinta azul marino" },
-  { k: "in8", c: "formal", name: "Lineal", note: "Horizontal, con la fecha al centro", h: 1 },
-  { k: "in5", c: "cursiva", name: "Hilado", note: "Papel hilado, con una ramita dorada", h: 1 }, { k: "in6", c: "cursiva", name: "Verjurado", note: "Marfil, como los partes de los años 20", h: 1 }, { k: "in7", c: "cursiva", name: "Azul", note: "Tinta azul y marco en relieve", h: 1 },
-  { k: "t2a", c: "doble", name: "Burdeos", note: "Doble filete burdeos, y una tarjeta chica para la fiesta", h: 1 }, { k: "t2b", c: "doble", name: "Marino", note: "Papel hilado, filete fino y tinta azul", h: 1 },
-  { k: "t2c", c: "doble", name: "Relieve", note: "Marfil, con el marco en relieve y sin color", h: 1 }, { k: "t2d", c: "doble", name: "Verde", note: "Filete verde y tinta gris", h: 1 },
-  { k: "d1", c: "moderna", name: "Clásica", note: "Blanca, con marco fino" }, { k: "d2", c: "moderna", name: "Noche", note: "Azul oscuro, letra grande" }, { k: "d3", c: "moderna", name: "Limón", note: "Amarilla, directa" }, { k: "d4", c: "moderna", name: "Olivo", note: "Verde, con arco" }, { k: "d5", c: "moderna", name: "Granada", note: "Burdeos, en diagonal" }, { k: "d6", c: "moderna", name: "Cielo", note: "Celeste, fecha grande" }];
+const DES = [{ k: "in1", c: "formal", name: "Tradicional", note: "Blanca, con marco en relieve", o: { l: "mayus", p: "lino", b: "relieve", c: "negro" } }, { k: "in2", c: "formal", name: "Inglesa", note: "Marfil, con letra inglesa", o: { l: "inglesa", p: "marfil", b: "sin", c: "negro" } }, { k: "in3", c: "formal", name: "Dorada", note: "Monograma y filete dorados", o: { p: "marfil", b: "dorado", c: "negro" } }, { k: "in4", c: "formal", name: "Marina", note: "Borde y tinta azul marino", o: { p: "lino", b: "marco", c: "azul" } },
+  { k: "in8", c: "formal", name: "Lineal", note: "Horizontal, con la fecha al centro", h: 1, o: { p: "hilado", b: "sin", c: "negro" } },
+  { k: "in5", c: "cursiva", name: "Hilado", note: "Papel hilado, con una ramita dorada", h: 1, o: { l: "inglesa", p: "hilado", b: "sin", c: "negro" } }, { k: "in6", c: "cursiva", name: "Verjurado", note: "Marfil, como los partes de los años 20", h: 1, o: { l: "inglesa", p: "verjurado", b: "sin", c: "negro" } }, { k: "in7", c: "cursiva", name: "Azul", note: "Tinta azul y marco en relieve", h: 1, o: { l: "inglesa", p: "texturado", b: "relieve", c: "azul" } },
+  { k: "t2a", c: "doble", name: "Burdeos", note: "Doble filete burdeos, y una tarjeta chica para la fiesta", h: 1, o: { l: "inglesa", p: "texturado", b: "doble", c: "negro", f: "burdeos" } }, { k: "t2b", c: "doble", name: "Marino", note: "Papel hilado, filete fino y tinta azul", h: 1, o: { l: "inglesa", p: "hilado", b: "fino", c: "azul" } },
+  { k: "t2c", c: "doble", name: "Relieve", note: "Marfil, con el marco en relieve y sin color", h: 1, o: { l: "inglesa", p: "verjurado", b: "relieve", c: "negro" } }, { k: "t2d", c: "doble", name: "Verde", note: "Filete verde y tinta gris", h: 1, o: { l: "inglesa", p: "texturado", b: "grueso", c: "gris", f: "verde" } },
+  { k: "d1", c: "moderna", name: "Clásica", note: "Blanca, con marco fino", o: { m: "blanca" } }, { k: "d2", c: "moderna", name: "Noche", note: "Azul oscuro, letra grande", o: { m: "noche" } }, { k: "d3", c: "moderna", name: "Limón", note: "Amarilla, directa", o: { m: "limon" } }, { k: "d4", c: "moderna", name: "Olivo", note: "Verde, con una rama de olivo", o: { m: "olivo" } }, { k: "d5", c: "moderna", name: "Granada", note: "Burdeos, en diagonal", o: { m: "granada" } }, { k: "d6", c: "moderna", name: "Cielo", note: "Celeste, fecha grande", o: { m: "cielo" } }];
 const desDe = w => DES.find(d => d.k === dis(w)), LD = () => DES.filter(d => d.c === S.cat);
 const dis = w => DES.some(d => d.k === w.diseno) ? w.diseno : "in1";
+/* personalizar: cada diseño trae su letra, fondo, borde y color; lo que cambian los novios se guarda en parte.est[diseño] */
+const EST = {
+  l: ["Letra", { inglesa: "Inglesa", garamond: "Garamond", cormorant: "Cormorant", mayus: "Mayúsculas" }],
+  p: ["Fondo", { liso: "Liso", lino: "Lino", marfil: "Lino marfil", hilado: "Hilado", verjurado: "Verjurado", texturado: "Texturado" }],
+  b: ["Borde", { sin: "Sin borde", fino: "Fino", doble: "Doble", grueso: "Grueso", marco: "Marco", relieve: "En relieve", dorado: "Dorado" }],
+  c: ["Color de la letra", { negro: "Negro", gris: "Gris", azul: "Azul", verde: "Verde", burdeos: "Burdeos", dorado: "Dorado" }],
+  f: ["Color del borde", { negro: "Negro", gris: "Gris", azul: "Azul", verde: "Verde", burdeos: "Burdeos", dorado: "Dorado" }],
+  m: ["Color", { blanca: "Blanca", noche: "Noche", limon: "Limón", olivo: "Olivo", granada: "Granada", cielo: "Cielo" }]
+};
+const estDe = (k, w) => { const e = ((w.parte || {}).est || {})[k] || {}; return Object.fromEntries(Object.entries(e).filter(([x, v]) => EST[x] && EST[x][1][v])) };
+function invCls(k, w = W) {
+  const o = DES.find(d => d.k === k).o, e = estDe(k, w), c = ["inv", k];
+  ["l", "p", "c", "m"].forEach(x => e[x] && c.push(`x${x}-${e[x]}`));
+  /* si cambia el borde o su color, el borde se dibuja de nuevo; si no, queda el del diseño */
+  if (e.b || e.f) c.push("xb", `xb-${e.b || o.b}`, `xf-${e.f || o.f || e.c || o.c}`);
+  return c.join(" ")
+}
 const yo = n => /^\s*(h?[ií]|y[^aeiouáéíóú])/i.test(n) ? "e" : "y";
 const PARTE_TIPO = ["Religiosa", "Civil"], TENIDAS = ["Tenida formal", "Traje oscuro", "Tenida de etiqueta", "Tenida de cóctel", "Tenida elegante sport"];
 /* quién invita a quién: la persona sola o con su pareja (nunca más de dos). A la ceremonia van todos; después, a la comida o recién a la fiesta */
@@ -294,7 +311,7 @@ function modernaHTML(k, w, quien) {
   return `<span class="md">${({ d1: `<span class="fr"><span class="sm">Nos casamos</span><span class="nm">${a} <em>&amp;</em> ${b}</span>${f}${p}</span>`,
     d2: `<span class="nm">${a}<br><em>&amp;</em> ${b}</span><span class="ft">${f}<span class="sm">¿Nos acompañas?</span>${p}</span>`,
     d3: `<span class="sm">${d.join(".")}</span><span class="nm">${a}<br>${y} ${b}<br>se casan</span><span class="ft"><span class="sm">¿Vienes?</span>${p}</span>`,
-    d4: `<span class="arch"><span class="nm">${esc(w.a[0])} <em>&amp;</em> ${esc(w.b[0])}</span></span><span class="ft"><span class="nm2">${a} ${y} ${b}</span>${f}${p}</span>`,
+    d4: `${RAMITA}<span class="nm">${a}<br><em>${y}</em> ${b}</span><span class="ft">${f}${p}</span>`,
     d5: `<span class="nm">${a}</span><span class="amp">&amp;</span><span class="nm r">${b}</span>${f}${p}`,
     d6: `<span class="big">${d.join("<br>")}</span><span class="ft"><span class="nm2">${a} ${y} ${b}</span><span class="sm">Nos casamos. ¿Nos acompañas?</span>${p}</span>` })[k]}</span>`
 }
@@ -330,7 +347,7 @@ document.fonts.addEventListener("loadingdone", ajustaPartes);
 /* la invitación a pantalla completa; si es horizontal y el teléfono está parado, se gira para que se lea */
 function verGrande(el) {
   const d = document.createElement("dialog"), k = [...el.classList].find(c => DES.some(x => x.k === c)), h = !!DES.find(x => x.k === k).h;
-  d.className = `gran${h ? " h" : ""}`; d.setAttribute("aria-label", "Invitación en grande"); d.innerHTML = `<div class="inv ${k}">${el.innerHTML}</div><button type="button" class="btn sec">Cerrar</button>`;
+  d.className = `gran${h ? " h" : ""}`; d.setAttribute("aria-label", "Invitación en grande"); d.innerHTML = `<div class="${el.className.replace(/ (solo|mini)\b/g, "")}">${el.innerHTML}</div><button type="button" class="btn sec">Cerrar</button>`;
   d.onclick = () => d.close(); d.onclose = () => { d.remove(); el.isConnected && el.focus() }; document.body.append(d); d.showModal(); ajustaPartes()
 }
 let caruRaf = 0;
@@ -339,6 +356,28 @@ function caruPaint() {
   $$("#caru .inv").forEach((el, i) => { const w = el.offsetWidth, d = (el.offsetLeft + w / 2 - mid) / w, a = Math.min(1.6, Math.abs(d)); if (a < bd) { bd = a; best = i }
     el.style.transform = `translateY(${(a * 14).toFixed(1)}px) rotate(${(Math.max(-1.6, Math.min(1.6, d)) * 4).toFixed(2)}deg) scale(${(1 - a * .13).toFixed(3)})`; el.style.opacity = (1 - a * .28).toFixed(2); el.style.zIndex = 10 - Math.round(a * 4) });
   if (best !== S.design) { S.design = best; desInfo() }
+}
+/* hoja para personalizar: la invitación queda arriba, a la vista, mientras se elige */
+const estOps = k => Object.keys(DES.find(d => d.k === k).o).includes("m") ? ["m"] : ["l", "p", "b", "f", "c"];
+function persoFilas(k) {
+  const o = DES.find(d => d.k === k).o, e = estDe(k, W), b = e.b || o.b;
+  return estOps(k).filter(x => x !== "f" || !["sin", "relieve", "dorado"].includes(b)).map(x => {
+    const [t, ops] = EST[x], v = e[x] || (x === "f" ? o.f || e.c || o.c : o[x]) || "", color = "cfm".includes(x);
+    return `<div class="stack efila"><span class="f">${t}${color ? `: ${ops[v].toLowerCase()}` : ""}</span><div class="${color ? "tonos" : "chips"}" role="group" aria-label="${t}">${x === "l" && !o.l ? `<button type="button" class="chip" data-est="l:" aria-pressed="${!v}">Original</button>` : ""}${Object.entries(ops).map(([n, l]) => `<button type="button" class="${color ? `tono x${x}-${n}` : "chip"}" data-est="${x}:${n}" aria-pressed="${v === n}"${color ? ` aria-label="${l}"` : ""}>${color ? "" : l}</button>`).join("")}</div></div>`
+  }).join("") + `<button type="button" class="btn txt" data-est="" ${Object.keys(e).length ? "" : "hidden"}>Volver al original</button>`
+}
+function persoSheet(k) {
+  S.perso = k;
+  openSheet(`<h2>Personalizar ${DES.find(d => d.k === k).name}</h2><div class="pver"><div class="${invCls(k)}" id="pver">${invHTML(k)}</div></div><div class="stack" id="pfilas">${persoFilas(k)}</div>
+    <button type="button" class="btn pri" id="persook">${W.diseno === k ? "Listo" : "Elegir esta invitación"}</button>`);
+  ajustaPartes()
+}
+function persoPon(v) {
+  const k = S.perso, [x, n] = v.split(":"), o = DES.find(d => d.k === k).o, est = { ...(W.parte.est || {}) }, e = { ...estDe(k, W) };
+  if (!x) delete est[k]; else { if (!n || n === o[x]) delete e[x]; else e[x] = n; if (Object.keys(e).length) est[k] = e; else delete est[k] }
+  W.parte.est = est; saveSoon({ parte: W.parte });
+  $("#pver").className = invCls(k); $$("#caru .inv").forEach((el, i) => el.className = invCls(LD()[i].k)); $("#pfilas").innerHTML = persoFilas(k); ajustaPartes();
+  const b = $(`#pfilas [data-est="${v}"]`); if (b && !b.hidden) b.focus({ preventScroll: true })
 }
 function desInfo() { const d = LD()[S.design], on = !!W.diseno && dis(W) === d.k; $("#desname").textContent = d.name; $("#desnote").textContent = d.note; $$("#dots button").forEach((b, i) => b.setAttribute("aria-pressed", i === S.design)); const p = $("#pickdes"); p.disabled = on; p.textContent = on ? "Esta es la invitación elegida" : `Elegir la invitación ${d.name}` }
 function caruGo(i, smooth) { const c = $("#caru"), el = c && c.children[i]; if (!el) return; c.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - c.clientWidth / 2, behavior: smooth && !reduce ? "smooth" : "auto" }) }
@@ -411,7 +450,7 @@ function overviewHTML() {
 function roomHTML(k) { const l = G.filter(g => g.room === k).sort((a, b) => a.price - b.price); return `<div><h2>${ROOMS[k].name}</h2><p class="muted" style="margin-top:4px">${l.length ? "Toca un regalo en la casa o elige acá." : "Los novios no pidieron nada para esta pieza."}</p></div><div class="rows">${l.map(giftRow).join("")}</div>${l.length ? aviso() : ""}` }
 const BANDS = { all: ["Todos", () => true], b1: ["Hasta $100.000", g => g.price <= 100000], b2: ["$100.000 a $500.000", g => g.price > 100000 && g.price <= 500000], b3: ["Más de $500.000", g => g.price > 500000] };
 const RSL = { si: "Confirmaste que vas", quizas: "Respondiste tal vez", no: "Avisaste que no vas", "": "Falta que confirmes" };
-const wcard = (slug, w) => `<button type="button" class="wed" data-wed="${esc(slug)}"><span class="inv mini ${dis(w)}" aria-hidden="true">${invHTML(dis(w), w)}</span>
+const wcard = (slug, w) => `<button type="button" class="wed" data-wed="${esc(slug)}"><span class="${invCls(dis(w), w)} mini" aria-hidden="true">${invHTML(dis(w), w)}</span>
   <span class="grow"><b>${esc(w.a)} y ${esc(w.b)}</b><span class="muted">${cap(fdate(w))}</span><span class="muted num">${faltan(w)}</span>
   ${w.clave ? `<span class="state">Tu lista</span>` : `<span class="state ${w.inv && w.inv.respuesta === "si" ? "ok" : w.inv ? "no" : "later"}">${w.inv && w.inv.respuesta === "si" ? CHECK : ""}${RSL[w.inv ? w.inv.respuesta : ""]}</span>`}</span>${GO}</button>`;
 const diaHTML = w => `<div class="kv"><span class="muted">Fecha</span><b>${cap(fdate(w))}</b></div>
@@ -451,7 +490,7 @@ const VIEWS = {
   ${schedHTML()}
   <div id="clima" hidden></div>
   <div class="pair">${sitio || dir ? `<button type="button" class="btn sec" id="mapa">Cómo llegar</button>` : ""}<button type="button" class="btn sec" id="calen">Al calendario</button></div>
-  ${W.diseno ? `<div><button type="button" class="inv ${dis(W)} solo" data-gran aria-label="Ver la invitación en grande">${invHTML(dis(W), W, ese)}</button><p class="muted gnota">Toca la invitación para verla en grande.</p></div>` : ""}</div></div>` },
+  ${W.diseno ? `<div><button type="button" class="${invCls(dis(W))} solo" data-gran aria-label="Ver la invitación en grande">${invHTML(dis(W), W, ese)}</button><p class="muted gnota">Toca la invitación para verla en grande.</p></div>` : ""}</div></div>` },
   estilo() {
     return `<div class="col">${head("Color y letra", `Cambian toda la página que ven tus invitados. <span id="saved">${S.saved || "Cada cambio se guarda solo."}</span>`, 1)}
   <div class="muestra">${nombres(W, 84)}<p class="cuando"><span>${fdate().replace(/^\S+ /, "")}</span></p><img src="casa/completa.webp" alt="" class="casita"></div>
@@ -527,9 +566,9 @@ const VIEWS = {
     S.cat = S.cat || desDe(W).c; const L = LD(); S.design = Math.max(0, L.findIndex(d => d.k === dis(W))); const d = L[S.design];
     return `<div class="col">${head("La invitación", "Elige un diseño y escribe lo que dice. Desliza para verlos y toca uno para verlo en grande.", 1)}
   <div class="chips" role="group" aria-label="Estilo">${Object.entries(ESTILOS).map(([k, l]) => `<button type="button" class="chip" data-cat="${k}" aria-pressed="${S.cat === k}">${l}</button>`).join("")}</div>
-  <div class="caru" id="caru" aria-label="Diseños de invitación">${L.map((x, i) => `<button type="button" class="inv ${x.k}" data-des="${i}" aria-label="Diseño ${x.name}">${invHTML(x.k)}</button>`).join("")}</div>
+  <div class="caru" id="caru" aria-label="Diseños de invitación">${L.map((x, i) => `<button type="button" class="${invCls(x.k)}" data-des="${i}" aria-label="Diseño ${x.name}">${invHTML(x.k)}</button>`).join("")}</div>
   <div class="caruinfo"><div><b id="desname">${d.name}</b><span class="muted" id="desnote">${d.note}</span></div><div class="dots" id="dots">${L.map((x, i) => `<button type="button" data-des="${i}" aria-label="${x.name}" aria-pressed="${i === S.design}"></button>`).join("")}</div></div>
-  <div class="stack"><button type="button" class="btn pri" id="pickdes"></button><button type="button" class="btn sec" data-tab="invitados">Mandarla a cada invitado</button>
+  <div class="stack"><button type="button" class="btn pri" id="pickdes"></button><button type="button" class="btn sec" id="perso">Personalizar</button><button type="button" class="btn sec" data-tab="invitados">Mandarla a cada invitado</button>
   <p class="notice">Cada invitado recibe su propio link. Su invitación dice su nombre, si va solo o con su pareja, y si va a la comida o recién a la fiesta.</p></div>
   <div class="stack"><div><h3>Lo que dice el parte</h3><p class="muted" style="margin-top:4px">Se actualiza mientras escribes. <span id="saved">${S.saved || "Cada cambio se guarda solo."}</span></p></div>
     <div class="pair">${pin("na", `Nombre de ${esc(W.a)}`, "Como va en el parte", 60)}${pin("nb", `Nombre de ${esc(W.b)}`, "Como va en el parte", 60)}</div>
@@ -632,7 +671,7 @@ function regaloSheet(g, c) {
 function invSheet(g) {
   S.edit = { ...g };
   openSheet(`<div class="stack"><h2>${esc(g.nombre)}</h2>
-    <button type="button" class="inv ${dis(W)} solo" id="epre" data-gran aria-label="Ver la invitación en grande">${invHTML(dis(W), W, g)}</button>
+    <button type="button" class="${invCls(dis(W))} solo" id="epre" data-gran aria-label="Ver la invitación en grande">${invHTML(dis(W), W, g)}</button>
     <label class="check"><input type="checkbox" id="emas" ${g.mas_uno ? "checked" : ""}>Va con su pareja</label>
     <label class="f" id="eparl" ${g.mas_uno ? "" : "hidden"}>Nombre de su pareja<input type="text" id="epar" value="${esc(g.pareja)}" placeholder="Si no lo sabes, se lo pedimos al confirmar" maxlength="60" autocomplete="off"></label>
     <label class="f">Invitado a<select id="ea"><option value="comida">Ceremonia y comida</option><option value="fiesta" ${esFiesta(g) ? "selected" : ""}>Ceremonia y fiesta, sin comida</option></select></label>
@@ -715,6 +754,9 @@ async function act(fn) { try { await fn(); await load(); keep() } catch (e) { } 
 document.addEventListener("click", async e => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.gran != null) return verGrande(t);
+  if (t.id === "perso") return persoSheet(LD()[S.design].k);
+  if (t.dataset.est != null) return persoPon(t.dataset.est);
+  if (t.id === "persook") { if (W.diseno !== S.perso) { saveSoon({ diseno: S.perso }); toast(`Invitación ${DES.find(d => d.k === S.perso).name} elegida.`) } closeSheet(); return desInfo() }
   if (t.dataset.as) { await flush(); S.asGuest = t.dataset.as === "guest"; S.tab = t.dataset.to || (S.asGuest ? "casa" : "panel"); S.room = null; closeSheet(); return render() }
   if (t.dataset.tab) { await flush(); const k = t.dataset.tab, m = mode(); if (m === "guest" && !TABS.guest.some(x => x[0] === k)) return; if (m === "couple" && !TABS.couple.some(x => x[0] === k) && !SUB.includes(k)) { S.asGuest = true } S.tab = k; S.room = null; closeSheet(); return render() }
   if (t.id === "peek") return peek();
