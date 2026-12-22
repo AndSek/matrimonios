@@ -1,5 +1,3 @@
-@font-face{font-family:"Imperial parte";src:url(partes/imperial.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Doulaise parte";src:url(partes/doulaise.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Inglesa parte";src:url(partes/inglesa.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Garamond parte";src:url(partes/garamond.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Cormorant parte";src:url(partes/cormorant.woff2) format("woff2");font-weight:500;font-display:swap}
@@ -69,7 +67,7 @@ h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
   opacity:0;transform:translateX(-8px);pointer-events:none;transition:opacity .25s var(--ease),transform .25s var(--ease)}
 .back.on{opacity:1;transform:none;pointer-events:auto}
 .back:active{transform:scale(.97)}
-.caru{position:relative;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px calc(50% + 20px - min(150px,39vw)) 34px;margin:0 -20px;scrollbar-width:none;cursor:grab;-webkit-overflow-scrolling:touch}
+.caru{position:relative;display:flex;align-items:center;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px calc(50% + 20px - min(150px,39vw)) 34px;margin:0 -20px;scrollbar-width:none;cursor:grab;-webkit-overflow-scrolling:touch}
 .caru::-webkit-scrollbar{display:none}
 .caru.drag{scroll-snap-type:none;cursor:grabbing}
 .inv{--w:min(300px,78vw);--tinta:#1f1d1b;flex:0 0 var(--w);width:var(--w);aspect-ratio:5/7;container-type:inline-size;border-radius:2px;scroll-snap-align:center;position:relative;overflow:hidden;display:block;padding:0;text-align:center;
@@ -109,19 +107,42 @@ h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .inv.in4 .nm span{display:block}
 .inv.in4 .nm small{font:400 .8em/1 Inglesa parte,cursive;text-transform:none;letter-spacing:0;margin:.08em 0 .14em}
 .inv .pa{font-size:1.08em}
-.inv.in5,.inv.in6,.inv.in7{background:none;box-shadow:none;filter:drop-shadow(0 1px 1px rgba(60,40,10,.28)) drop-shadow(0 10px 16px rgba(60,40,10,.2));background-size:100% 100%;overflow:visible;border-radius:0}
-.inv.in5 .pt,.inv.in6 .pt,.inv.in7 .pt{font-family:Inglesa parte,cursive;font-size:calc(4.6cqw*var(--z,1));line-height:1.18;inset:10cqw 10.5cqw}
-.inv.in5{--tinta:#46301a;background-image:url(partes/papel-antiguo.webp)}
-.inv.in5 .mo{font:400 2.6em/1 Imperial parte,cursive;opacity:.8}
-.inv.in5 .nm{font:400 3em/.95 Imperial parte,cursive}
-.inv.in6{--tinta:#24211f;background-image:url(partes/papel-verjurado.webp)}
-.inv.in6 .nm{font:400 3.5em/.9 Doulaise parte,cursive}
-.inv.in7{--tinta:#2b2826;background-image:url(partes/papel-algodon.webp)}
-.inv.in7 .mo{flex:none;width:19cqw;height:19cqw;align-items:center;border-radius:50%;font-size:2em;color:#f8f5ee;text-shadow:-.6px -.6px .6px rgba(80,70,50,.55),.7px .7px .6px #fff;box-shadow:0 0 0 .5cqw #faf8f2,0 0 1px .6cqw rgba(80,70,50,.5),.3cqw .4cqw 2px .7cqw rgba(80,70,50,.16),inset .3cqw .4cqw 2px rgba(80,70,50,.26)}
-.inv.in7 .nm{font-size:2.35em;line-height:1}
-.inv.in5 .nm span,.inv.in6 .nm span,.inv.in7 .nm span{display:block}
-.inv.in5 .nm small,.inv.in6 .nm small,.inv.in7 .nm small{font:400 .5em/1 Inglesa parte,cursive;margin:.1em 0 .2em}
-.inv.in6 .nm small{position:relative;z-index:1;margin:.25em 0 .5em}
+.gran{border:0;margin:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#e4dfda;overflow:hidden}
+.gran .inv{position:absolute;left:50%;top:calc(50% - 32px);transform:translate(-50%,-50%);--w:min(100vw - 32px,(100dvh - 120px)*5/7,560px)}
+.gran.h .inv{--w:min(100vw - 32px,(100dvh - 120px)*10/7,900px)}
+.gran .btn{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:auto;padding:0 26px;background:#fff}
+@media (orientation:portrait) and (max-width:700px){.gran.h .inv{--w:min(100dvh - 116px,(100vw - 24px)*10/7);transform:translate(-50%,-50%) rotate(90deg)}}
+.gnota{text-align:center;font-size:13px}
+/* partes horizontales, como los que se imprimen en Chile */
+.inv.in5,.inv.in6,.inv.in7,.inv.in8{--w:min(440px,86vw);aspect-ratio:10/7;background-size:100% 100%}
+.inv.in5 .pt,.inv.in6 .pt,.inv.in7 .pt{font-family:Inglesa parte,cursive;font-size:calc(3.5cqw*var(--z,1));line-height:1.2;gap:calc(.9cqw*var(--z,1))}
+.inv.in5{--tinta:#1c1b1a;background-image:url(partes/papel-hilado.webp)}
+.inv.in5 .pt{inset:5cqw 7cqw;font-size:calc(3.25cqw*var(--z,1))}
+.inv.in5 .tx{max-width:76%}
+.inv.in5 .tx:nth-child(2){max-width:none}
+.inv.in5 .pi{font-size:.86em}
+.inv.in5 .ra{flex:none;width:13cqw;height:4.6cqw}
+.inv.in5 .nm{font-size:1.35em}
+.inv .ln{width:72%;min-height:1.35em;border-bottom:.22cqw dotted currentColor;font-size:1.25em;line-height:1.25;white-space:nowrap}
+.inv.in6{--tinta:#211f1c;background-image:url(partes/papel-verjurado.webp)}
+.inv.in6 .pt{inset:9cqw 12cqw 6cqw;font-size:calc(4.3cqw*var(--z,1));line-height:1.3}
+.inv.in6 .bl{text-align:justify;text-indent:2.2em}
+.inv.in6 .bl em{font-style:normal;font-size:1.22em;line-height:1}
+.inv.in6 .lf{align-self:flex-end}
+.inv.in6 .pi{font-size:.78em}
+.inv.in7{--tinta:#1d2f5c;background-image:url(partes/papel-texturado.webp)}
+.inv.in7 .pt{inset:7.5cqw 8.5cqw 6.5cqw}
+.inv.in7::before{content:"";position:absolute;inset:3.4cqw;border-radius:1px;box-shadow:0 0 0 .35cqw #fdfdfb,0 0 1px .42cqw rgba(0,0,0,.3),.2cqw .3cqw 2px .5cqw rgba(0,0,0,.08),inset .2cqw .3cqw 2px rgba(0,0,0,.16),inset -1px -1px 0 #fff}
+.inv.in7 .nm{font-size:1.9em;line-height:1.05}
+.inv.in8{--tinta:#262524;background-image:url(partes/papel-hilado.webp)}
+.inv.in8 .pt{inset:5.5cqw 6.5cqw;font-size:calc(2.45cqw*var(--z,1));line-height:1.35;gap:calc(1.2cqw*var(--z,1))}
+.inv.in8 .nm{font:500 2.1em/1.12 Cormorant parte,Garamond,serif;letter-spacing:.12em;text-transform:uppercase}
+.inv.in8 .nm span{display:block}
+.inv.in8 .nm small{font:400 .62em/1 Inglesa parte,cursive;text-transform:none;letter-spacing:0;margin:.1em 0}
+.inv .fe{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:3cqw;width:62%;text-transform:uppercase;letter-spacing:.12em}
+.inv .fe small{grid-column:1/-1;font-size:1em}
+.inv .fe span{border:solid;border-width:1px 0;padding:.35em 0}
+.inv .fe b{font:500 3.3em/1 Cormorant parte,Garamond,serif;letter-spacing:.02em}
 .inv .md{position:absolute;inset:0;display:flex;flex-direction:column;padding:9.3cqw;text-align:left;font-size:calc(5.5cqw*var(--z,1));line-height:1.45}
 .inv .md .nm{font-family:var(--serif);font-size:2.92em;line-height:1.02;letter-spacing:-.02em}
 .inv .md .nm em{font-style:italic}
