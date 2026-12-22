@@ -622,10 +622,12 @@ function invSheet(g) {
   ajustaPartes()
 }
 const invForm = () => ({ id: S.edit.id, nombre: $("#ename").value.trim(), grupo: $("#egrp").value, respuesta: $("#eres").value, mas_uno: $("#emas").checked, invitado_a: $("#ea").value });
-/* el WhatsApp que acompaña la invitación: cercano, y a quien va a la fiesta le dice la hora de la fiesta */
+/* el WhatsApp que acompaña la invitación: formal, o más suelto si el diseño es moderno. A quien va a la fiesta le dice la hora de la fiesta */
 function mensajeInv(g, link) {
   const dos = conPareja(g), fi = esFiesta(g), hs = W.horario || [], h = (hs.find(x => x[0] && (fi ? FIESTA : CEREMONIA).test(x[1])) || [""])[0];
-  return `${g.nombre}: queremos ${dos ? "invitarlos" : "invitarte"} a ${fi ? "la fiesta de " : ""}nuestro matrimonio, el ${fdate()}${h ? ` a las ${h}` : ""}. Nos haría muy felices que nos ${dos ? "acompañen" : "acompañes"}.\n\nAcá está ${dos ? "su" : "tu"} invitación: ${link}\n\nUn abrazo,\n${W.a} ${yo(W.b)} ${W.b}`
+  const firma = `${W.a} ${yo(W.b)} ${W.b}`, cuando = `el ${fdate()}${h ? ` a las ${h}` : ""}`;
+  if (desDe(W).c === "moderna") return `Hola, ${g.nombre}. ¡Nos casamos! ${fi ? `La fiesta es ${cuando}` : `Es ${cuando}`} y queremos que ${dos ? "estén" : "estés"} ahí.\n\nAcá está ${dos ? "su" : "tu"} invitación: ${link}\n\n${firma}`;
+  return `${g.nombre}: queremos ${dos ? "invitarlos" : "invitarte"} a ${fi ? "la fiesta de " : ""}nuestro matrimonio, ${cuando}. Nos haría muy felices que nos ${dos ? "acompañen" : "acompañes"}.\n\nAcá está ${dos ? "su" : "tu"} invitación: ${link}\n\nUn abrazo,\n${firma}`
 }
 const pintaInv = () => { if ($("#epre")) { const f = invForm(); $("#epre").innerHTML = invHTML(dis(W), W, { ...f, nombre: f.nombre || S.edit.nombre }); ajustaPartes() } };
 /* antes de mandar se guarda lo que se ve, para que el link diga lo mismo que la invitación */
