@@ -57,7 +57,7 @@ const LOCAL = (() => {
       d.m[slug] = { slug, clave, ejemplo: true, a: "Cata", b: "Nico", fecha: f, diseno: "in1", color: "olivo", letra: "clasica", lugar: "Lugar de ejemplo", direccion: "Dirección de ejemplo 123, Santiago", dress: "Formal", nota: "La ceremonia es al aire libre.",
         horario: [["17:00", "Ceremonia"], ["18:30", "Cóctel"], ["20:30", "Comida"], ["23:00", "Fiesta"]],
         historia: { caps: [{ t: "Cómo nos conocimos", x: "Acá va el texto que escriben los novios: cómo se conocieron, en sus palabras." }, { t: "El primer viaje", x: "Acá va el segundo capítulo. Se abre cuando el invitado responde la pregunta." }, { t: "Un mensaje para ti", x: "Acá va el agradecimiento que los novios dejan para quienes regalan." }], trivia: { q: "¿Dónde fue la primera cita?", ops: ["En un asado", "En la playa", "En un matrimonio"], ok: 2 } },
-        parte: { na: "Catalina", nb: "Nicolás", pa1: "Andrés Rojas Fuentes", pa2: "Carmen Soto Vidal", pb1: "Pedro Silva Lagos", pb2: "Elena Bravo Ríos", tipo: "Religiosa", rec: "", recdir: "", rsvp: "", pie: "Santiago, " + new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(new Date()) },
+        parte: { na: "Catalina", nb: "Nicolás", aa: "Rojas Soto", ab: "Silva Bravo", pa1: "Andrés Rojas Fuentes", pa2: "Carmen Soto Vidal", pb1: "Pedro Silva Lagos", pb2: "Elena Bravo Ríos", tipo: "Religiosa", rec: "", recdir: "", rsvp: "", pie: "Santiago, " + new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(new Date()) },
         mostrar_nombres: true, mensaje_gracias: "", sillas: 8, guia: {}, modo_prueba: true, regalos: R, aportes: A, invitados: I, canciones: C };
       wr(d); return { slug, clave };
     },
