@@ -140,3 +140,5 @@ body[data-modo=guest] #nav button[aria-pressed=true]{color:var(--cof);text-decor
 .hero{min-width:0}
 body[data-modo=guest] .gift.dib{background:color-mix(in srgb,var(--cof) 13%,var(--cov))}
 .rsvp.dos{grid-template-columns:1fr 1fr}
+.sched{align-items:stretch}
+.sched>*{display:flex;align-items:center}
