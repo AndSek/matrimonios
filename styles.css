@@ -108,12 +108,12 @@ h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .inv.in4 .nm small{font:400 .8em/1 Inglesa parte,cursive;text-transform:none;letter-spacing:0;margin:.08em 0 .14em}
 .inv .pa{font-size:1.08em}
 /* dos tarjetas: la de la ceremonia y una chica con la recepción o la fiesta */
-.inv.in9{--w:min(360px,82vw);--tinta:#45494c;aspect-ratio:100/128;background:none;box-shadow:none;overflow:visible;container-type:normal}
+.inv.in9{--w:min(360px,82vw);--tinta:#2a2624;aspect-ratio:100/128;background:none;box-shadow:none;overflow:visible;container-type:normal}
 .inv .c1,.inv .c2{display:block;position:relative;container-type:inline-size;border-radius:2px;background:#fdfdfb url(partes/papel-texturado.webp) 0 0/100% 100%;box-shadow:0 1px 2px rgba(0,0,0,.18),0 10px 24px rgba(0,0,0,.13)}
 .inv .c1{aspect-ratio:10/7}
 .inv .c2{width:62%;aspect-ratio:12/10;margin:6.3% auto 0}
-.inv .c1::before,.inv .c2::before{content:"";position:absolute;inset:5.6cqw;border:.42cqw solid #35664c}
-.inv .c2::before{border-width:.68cqw}
+.inv .c1::before,.inv .c2::before{content:"";position:absolute;inset:4.6cqw;border:1px solid #7a2e3a;outline:1px solid rgba(122,46,58,.45);outline-offset:.8cqw}
+.inv .c2::before{inset:6cqw;outline-offset:1.3cqw}
 .inv.in9 .pt{font-family:Inglesa parte,cursive;font-size:calc(3.25cqw*var(--z,1));line-height:1.26;gap:calc(1.2cqw*var(--z,1));inset:10cqw 10cqw 8cqw}
 .inv.in9 .c2 .pt{font-size:calc(5cqw*var(--z,1));inset:12cqw 9cqw;justify-content:space-evenly}
 .inv.in9 .pp>span{text-align:center}
