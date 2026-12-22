@@ -7,8 +7,9 @@
 [data-color=olivo]{--cov:#2f3f2c;--cof:#f4f0e3;--coa:#ecd37c;--cot:#22301f;--pri:#2f3f2c;--tinte:#f1f3ed}
 [data-color=burdeos]{--cov:#5c1526;--cof:#fbe3dd;--coa:#f6b9ae;--cot:#451019;--pri:#5c1526;--tinte:#faf0f0}
 [data-color=cielo]{--cov:#b9d5ea;--cof:#12294a;--coa:#12294a;--cot:#fff;--pri:#12294a;--tinte:#eef5fb}
-/* La silueta de la casa, para recortarla del fondo. Si cambian casa/casa.webp y casa/completa.webp (la misma, amoblada), se cambia acá (o "none" si ya viene recortada). */
-:root{--silueta:polygon(50.1% 4.5%,97.5% 39.85%,96.7% 57.4%,50.8% 93.9%,29.1% 76.4%,3.3% 56.4%,2.3% 39.3%)}
+/* La silueta de cada vista, para recortarla del fondo. Si cambian las imágenes de casa/, se cambian acá. casa/completa.webp usa la del piso 1. */
+:root{--silueta:polygon(50.08% 4.86%,97.29% 40.11%,97.21% 57.26%,50.24% 94.98%,2.87% 56.7%,2.71% 40.27%)}
+.stage:is([data-vista=piso2],[data-vista=patio]){--silueta:polygon(49.92% 4.86%,97.05% 40.75%,96.97% 56.86%,50% 95.06%,3.11% 57.26%,2.95% 40.59%)}
 [data-letra=clasica]{--fl:"Young Serif",Georgia,serif;--fw:400;--fs:normal;--ft:-.03em}
 [data-letra=fina]{--fl:"Bodoni Moda",Didot,Georgia,serif;--fw:500;--fs:italic;--ft:-.03em}
 [data-letra=moderna]{--fl:"Bricolage Grotesque",var(--sans);--fw:800;--fs:normal;--ft:-.05em}
