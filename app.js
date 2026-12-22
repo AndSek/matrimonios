@@ -390,7 +390,7 @@ function render() {
   tema(); $("#view").innerHTML = `<div class="view">${VIEWS[S.tab]()}</div>`; scrollTo(0, 0); after()
 }
 function keep() { const y = scrollY; tema(); if (stageEl.parentNode) stageEl.remove(); $("#view").innerHTML = `<div class="view" style="animation:none">${VIEWS[S.tab]()}</div>`; after(); scrollTo(0, y) }
-function after() { ajustar(); if (S.tab === "casa") mountStage(); if (S.tab === "panel") countUp($("#tot"), 0, total(), 1000); bars(); if (S.tab === "invita") mountCarousel(); else ajustaPartes() }
+function after() { ajustar(); if (S.tab === "casa") mountStage(); if (S.tab === "panel") countUp($("#tot"), 0, total(), 1000); bars(); if (S.tab === "invita") mountCarousel(); else ajustaPartes(); pintaClima() }
 function overviewHTML() {
   if (!G.length) return `<div class="empty"><p>La lista todavía no tiene regalos.</p><p class="muted">${clave() ? "Agrégalos desde Mi lista, en la vista de novios." : "Vuelve cuando los novios la tengan lista."}</p></div>`;
   const d = G.filter(isDone).length, v = byId("viaje"), rooms = Object.keys(ROOMS), otros = G.filter(g => !ROOMS[g.room]);
@@ -410,6 +410,16 @@ const diaHTML = w => `<div class="kv"><span class="muted">Fecha</span><b>${cap(f
   ${w.parte && (w.parte.rec || w.parte.recdir) ? `<div class="kv"><span class="muted">${esFiesta(YO()) ? "Fiesta" : "Recepción"}</span><b>${esc(w.parte.rec || w.parte.recdir)}</b>${w.parte.rec && w.parte.recdir ? `<span class="muted">${esc(w.parte.recdir)}</span>` : ""}</div>` : ""}
   ${w.dress || w.nota ? `<div class="kv"><span class="muted">Dress code</span><b>${esc(w.dress) || "Sin indicación"}</b>${w.nota ? `<span class="muted">${esc(w.nota)}</span>` : ""}</div>` : ""}`;
 const schedHTML = () => { const l = horasDe(W, YO()); return l.length ? `<div><h3>Horario</h3><div class="sched">${l.map(([h, t]) => `<b>${esc(h)}</b><span>${esc(t)}</span>`).join("")}</div></div>` : "" };
+/* el clima llega después de dibujar la página; si no hay dato, no aparece */
+function climaHTML(c) {
+  const de10 = Math.round(c.lluvia * 10), hs = c.tipo === "normal" ? [] : horasDe(W, YO()).filter(([h, t]) => /^(0[6-9]|1\d|2[0-3]):/.test(h) && (CEREMONIA.test(t) || FIESTA.test(t)) && c.horas[+h.slice(0, 2)] != null);
+  return `<h3>El clima</h3><p class="grados num">${c.max}°<span>${c.min}° de mínima</span></p>
+  ${c.tipo === "normal" ? `<p>Es lo normal para esa fecha en ${esc(c.lugar)}. ${c.lluvia < .02 ? "Casi nunca llueve." : de10 < 1 ? "Rara vez llueve." : `Llueve ${de10} de cada 10 días.`}</p><p class="muted">Promedio de los últimos ${c.años} años. Dos semanas antes aparece acá el pronóstico.` : `<p>${c.cielo} en ${esc(c.lugar)}${c.lluvia == null ? "" : c.lluvia < 5 ? ", sin lluvia a la vista" : `, con ${c.lluvia}% de probabilidad de lluvia`}.${hs.length ? ` ${hs.map(([h, t], i) => `${i ? "a" : "A"} las ${esc(h)} (${esc(t.toLowerCase())}), ${Math.round(c.horas[+h.slice(0, 2)])}°`).join("; ")}.` : ""}</p><p class="muted">Pronóstico de hoy. Se afina a medida que se acerca el día.`} Datos de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>`
+}
+async function pintaClima() {
+  if (!$("#clima") || !W) return; const k = W.direccion + W.fecha, c = await CLIMA(W.direccion, W.fecha), el = $("#clima"); if (!el || !W || k !== W.direccion + W.fecha) return;
+  el.hidden = !c; el.innerHTML = c ? climaHTML(c) : ""
+}
 const DRESS = ["Formal", "Elegante sport", "Cóctel", "Libre"];
 const pin = (k, l, ph, max = 80, aria = "") => `<label class="f">${l}<input type="text" data-p="${k}" value="${esc(W.parte[k])}" placeholder="${ph}" maxlength="${max}" autocomplete="off"${aria ? ` aria-label="${aria}"` : ""}></label>`;
 const pintaPartes = () => { $$("#caru .inv").forEach((el, i) => el.innerHTML = invHTML(LD()[i].k)); ajustaPartes() };
@@ -430,6 +440,7 @@ const VIEWS = {
       ${W.dress || W.nota ? `<span>${[W.dress && `Dress code: ${esc(W.dress.toLowerCase())}.`, esc(W.nota)].filter(Boolean).join(" ")}</span>` : ""}</div></section>
   <div class="col">${asistencia(ese)}
   ${schedHTML()}
+  <div id="clima" hidden></div>
   <div class="pair">${sitio || dir ? `<button type="button" class="btn sec" id="mapa">Cómo llegar</button>` : ""}<button type="button" class="btn sec" id="calen">Al calendario</button></div>
   ${W.diseno ? `<div><button type="button" class="inv ${dis(W)} solo" data-gran aria-label="Ver la invitación en grande">${invHTML(dis(W), W, ese)}</button><p class="muted gnota">Toca la invitación para verla en grande.</p></div>` : ""}</div></div>` },
   estilo() {
@@ -448,6 +459,7 @@ const VIEWS = {
   <div class="stack"><h3>Horario</h3>${W.horario.map(([h, t], i) => `<div class="hr three"><input type="time" data-sh="${i}" value="${esc(h)}" aria-label="Hora"><input type="text" data-st="${i}" value="${esc(t)}" placeholder="Qué pasa a esa hora" aria-label="Qué pasa a esa hora" maxlength="60"><button type="button" class="xr" data-delh="${i}" aria-label="Quitar esta hora">×</button></div>`).join("")}
     <button type="button" class="btn sec" id="addh">Agregar una hora</button></div>
   <div class="stack">${between("<h3>Así lo ven</h3>", `<span class="muted">Se actualiza mientras escribes</span>`)}<div class="kvs box" id="prev">${diaHTML(W)}</div>
+    <div id="clima" hidden></div>
     <button type="button" class="btn pri" data-as="guest" data-to="dia">Verlo como invitado</button></div></div>` },
   casa() { return `<div class="casa"><div class="hero">${nombres(W, 104)}<p class="cuando"><span>${fdate().replace(/^\S+ /, "")}</span><span class="num">${faltan()}</span></p></div><div class="stageslot" id="stageSlot"></div><div class="under" id="under">${overviewHTML()}</div></div>` },
   lista() {
@@ -780,7 +792,7 @@ function amtSync() { const g = byId(S.gift), p = $("#pre"), r = $("#amtr"), v = 
 document.addEventListener("input", e => {
   const el = e.target, d = el.dataset;
   if (el.id === "amtr") { S.amount = +el.value; $$("[data-amt]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.amt === S.amount)); $("#topay").disabled = false; return amtSync() }
-  if (d.w) { if ((d.w === "a" || d.w === "b" || d.w === "fecha") && !el.value.trim()) return; saveSoon({ [d.w]: el.value }); const p = $("#prev"); if (p) p.innerHTML = diaHTML(W); return }
+  if (d.w) { if ((d.w === "a" || d.w === "b" || d.w === "fecha") && !el.value.trim()) return; saveSoon({ [d.w]: el.value }); const p = $("#prev"); if (p) p.innerHTML = diaHTML(W); clearTimeout(pintaClima.t); if (d.w === "fecha" || d.w === "direccion") pintaClima.t = setTimeout(pintaClima, 1200); return }
   if (d.p) { W.parte[d.p] = el.value; saveSoon({ parte: W.parte }); return pintaPartes() }
   if (d.sh) { W.horario[+d.sh][0] = el.value; return saveSoon({ horario: W.horario }) }
   if (d.st) { W.horario[+d.st][1] = el.value; return saveSoon({ horario: W.horario }) }

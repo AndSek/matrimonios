@@ -154,3 +154,8 @@ body[data-modo=guest] .gift.dib{background:color-mix(in srgb,var(--cof) 13%,var(
 .kpis.tres{grid-template-columns:repeat(3,1fr)}
 .pide+.pide{border-top:1px solid var(--line);padding-top:16px}
 .pide .pair{margin-top:12px}
+/* el clima del día */
+.grados{font:var(--fs) var(--fw) 46px/1.1 var(--fl);color:var(--pri);margin:6px 0 4px;display:flex;align-items:baseline;gap:12px}
+.grados span{font:400 15px/1.3 var(--sans);color:var(--ink2)}
+#clima a{text-decoration:underline;color:inherit}
+#clima .muted{margin-top:4px}
