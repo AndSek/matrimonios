@@ -38,7 +38,7 @@ const mode = () => !S.slug ? "home" : clave() && !S.asGuest ? "couple" : "guest"
 const pct = g => Math.min(1, g.got / g.price), byId = id => G.find(g => g.id === id || g.key === id), isDone = g => pct(g) >= 1, hid = g => g.key || g.id;
 const roomName = g => g.key === "viaje" ? "Fondo entre varios" : ROOMS[g.room] ? ROOMS[g.room].name : "Otros regalos";
 const total = () => G.reduce((a, g) => a + g.got, 0);
-const days = (w = W) => Math.max(0, Math.ceil((Date.parse(w.fecha + "T12:00:00Z") - Date.now()) / 864e5));
+const days = (w = W) => { const h = new Date(); return Math.max(0, Math.round((Date.parse(w.fecha + "T00:00:00Z") - Date.UTC(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5)) };
 const fdate = (w = W, y = true) => new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long", ...(y ? { year: "numeric" } : {}), timeZone: "UTC" }).format(new Date(w.fecha + "T12:00:00Z")).replace(",", "");
 const cap = t => t[0].toUpperCase() + t.slice(1), dnum = (w = W) => w.fecha.split("-").reverse().map((x, i) => i === 2 ? x.slice(2) : x);
 const faltan = (w = W) => { const n = days(w); return n === 0 ? "Es hoy o ya fue" : n === 1 ? "Falta 1 día" : `Faltan ${n} días` };
@@ -64,6 +64,16 @@ const CHECK = '<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true
 const GO = '<svg class="go" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const foto = (g, ancha) => `background-image:url(regalos/${g.key}${ancha ? "-ancha" : ""}.webp)`;
 const thumb = g => g.at ? `<span class="th" style="${foto(g)}"></span>` : `<span class="th">${svg(ICON[g.key] ? g.key : "caja")}</span>`;
+
+/* ---------- color y letra de cada matrimonio: los valores están en tema.css ---------- */
+const COLORES = [["olivo", "Olivo"], ["burdeos", "Burdeos"], ["cielo", "Cielo"]];
+const LETRAS = [["clasica", "Clásica"], ["fina", "Fina"], ["moderna", "Moderna"]];
+const deLista = (L, k) => (L.find(x => x[0] === k) || L[0])[0];
+function tema() { const d = document.body.dataset; d.color = deLista(COLORES, W && W.color); d.letra = deLista(LETRAS, W && W.letra); d.tab = S.tab; d.modo = mode() }
+/* Los nombres llenan el ancho: se busca el tamaño más grande que cabe. Un nombre muy largo se parte en dos líneas. */
+function ajustar() { $$(".ajusta").forEach(el => { const max = +el.dataset.max, w = el.clientWidth; el.classList.remove("parte"); el.style.fontSize = max + "px"; const real = Math.max(...[...el.children].map(c => c.firstChild.getBoundingClientRect().width)); const f = Math.min(max, Math.floor(max * w / real * .985)); el.classList.toggle("parte", f < 44); el.style.fontSize = Math.max(44, f) + "px" }) }
+const nombres = (w, max) => `<h1 class="nombres ajusta" data-max="${max}"><span><span>${esc(w.a)}</span></span> <span><span>&amp; ${esc(w.b)}</span></span></h1>`;
+if (document.fonts) document.fonts.addEventListener("loadingdone", () => ajustar());
 
 /* ---------- datos ---------- */
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 3400) }
@@ -93,7 +103,7 @@ function mark(t) { S.saved = t; const el = $("#saved"); if (el) el.textContent =
 
 /* ---------- la casa: dos vistas (foto con zonas que toman color, o 3D) ---------- */
 const stageEl = document.createElement("div"); stageEl.className = "stage"; stageEl.id = "stage";
-stageEl.innerHTML = `<div class="world" id="world"><canvas id="cv" role="img" aria-label="La casa de los novios vista desde arriba"></canvas><canvas id="cvr" aria-hidden="true"></canvas><div class="pins" id="pins"></div></div>
+stageEl.innerHTML = `<div class="world" id="world"><div class="silueta"><canvas id="cv" role="img" aria-label="La casa de los novios vista desde arriba"></canvas><canvas id="cvr" aria-hidden="true"></canvas></div><div class="pins" id="pins"></div></div>
   <canvas id="caja" aria-hidden="true"></canvas>
   <div class="gl" id="gl"></div>
   <div class="p2"><div><h3>Segundo piso</h3><p class="muted" style="margin-top:6px">En la vista Foto falta la imagen de este piso. Míralo en 3D.</p><button type="button" class="btn pri" data-view="3d" style="margin-top:14px">Ver en 3D</button></div></div>
@@ -238,7 +248,11 @@ function setFloor(n) { dropFin(); S.floor = n; S.room = null; verPieza(null); if
 
 /* ---------- piezas comunes ---------- */
 const priceLine = g => isDone(g) ? `<span class="state">${CHECK}Listo</span>` : g.multi ? `<span class="muted num">${clp(g.got)} de ${clp(g.price)}</span>` : `<span class="muted num">${clp(g.price)}</span>`;
-function giftCard(g) { return `<button type="button" class="gift" data-gift="${g.id}">${thumb(g)}<span class="in"><b>${esc(g.name)}</b>${priceLine(g)}${g.multi && !isDone(g) ? `<span class="bar" style="margin-top:4px"><i style="width:${pct(g) * 100}%"></i></span>` : ""}</span></button>` }
+const deQuien = g => !g.who.length ? "" : "Regalo de " + (g.who.length < 3 ? g.who.map(esc).join(" y ") : `${esc(g.who[0])} y ${g.who.length - 1} más`);
+function giftCard(g) {
+  const d = isDone(g), linea = d ? deQuien(g) || "Ya está regalado" : g.multi ? `${clp(g.got)} de ${clp(g.price)}` : clp(g.price);
+  return `<button type="button" class="gift ${g.at ? "" : "dib"} ${d ? "fin" : ""}" data-gift="${g.id}"${g.at ? ` style="${foto(g, 1)}"` : ""}>${g.at ? "" : svg(ICON[g.key] ? g.key : "caja")}<span class="in"><b>${esc(g.name)}</b><span class="num">${d ? CHECK : ""}${linea}</span>${g.multi && !d ? `<span class="bar"><i style="width:${pct(g) * 100}%"></i></span>` : ""}</span></button>`
+}
 function giftRow(g) { return `<button type="button" class="row" data-gift="${g.id}">${thumb(g)}<span class="grow"><b>${esc(g.name)}</b>${priceLine(g)}${g.multi && !isDone(g) ? `<span class="bar"><i style="width:${pct(g) * 100}%"></i></span>` : ""}</span>${GO}</button>` }
 function countUp(el, from, to, ms = 800) { if (!el) return; if (reduce) { el.textContent = clp(to); return } const t0 = performance.now(); (function tk(t) { let k = Math.max(0, Math.min(1, (t - t0) / ms)); k = 1 - Math.pow(1 - k, 4); el.textContent = clp(from + (to - from) * k); if (k < 1) requestAnimationFrame(tk) })(t0) }
 const aviso = () => `<p class="notice">Cada regalo es un aporte en plata de libre disposición para los novios. No es la compra ni el despacho del producto de la imagen.</p>`;
@@ -310,8 +324,8 @@ const TODO = () => [
 ].map(([t, s, go, d, k]) => ({ t, s, go, d, k }));
 
 /* ---------- vistas ---------- */
-const TABS = { home: [], guest: [["casa", "La casa", "home"], ["lista", "Regalos", "list"], ["dia", "El día", "cal"], ["historia", "Su historia", "book"], ["musica", "Canciones", "nota"]], couple: [["panel", "Resumen", "chart"], ["milista", "Mi lista", "list"], ["datos", "El día", "cal"], ["invitados", "Invitados", "gente"], ["mas", "Más", "mas"]] };
-const SUB = ["invita", "mesas", "musica", "historiaEd", "guia", "cuenta"];
+const TABS = { home: [], guest: [["casa", "Casa", "home"], ["lista", "Regalos", "list"], ["dia", "El día", "cal"], ["historia", "Historia", "book"], ["musica", "Música", "nota"]], couple: [["panel", "Resumen", "chart"], ["milista", "Mi lista", "list"], ["datos", "El día", "cal"], ["invitados", "Invitados", "gente"], ["mas", "Más", "mas"]] };
+const SUB = ["invita", "mesas", "musica", "historiaEd", "guia", "cuenta", "estilo"];
 function thumbSeg() { const b = $("#modes button[aria-pressed=true]"), t = $("#modes .thumb"); if (b) { t.style.width = b.offsetWidth + "px"; t.style.transform = `translateX(${b.offsetLeft}px)` } }
 function render() {
   const m = mode(), local = W && W.ejemplo ? "Lista de ejemplo: todo es inventado" : API.remoto ? "" : "Mockup: lo que hagas se guarda solo en este navegador";
@@ -319,17 +333,17 @@ function render() {
   $("#gohome").innerHTML = m === "home" ? `<b>Listas de novios</b>${local || "Nombre provisorio"}` : `<b>${BACK}Mis matrimonios</b>${local || esc(W.a + " y " + W.b)}`;
   const nav = $("#nav"), cur = m === "couple" && SUB.includes(S.tab) ? "mas" : S.tab; nav.innerHTML = TABS[m].map(([k, l, i]) => `<button type="button" data-tab="${k}" aria-pressed="${cur === k}">${svg(i)}${l}</button>`).join(""); nav.style.display = TABS[m].length ? "flex" : "none";
   if (stageEl.parentNode) stageEl.remove();
-  $("#view").innerHTML = `<div class="view">${VIEWS[S.tab]()}</div>`; scrollTo(0, 0); after()
+  tema(); $("#view").innerHTML = `<div class="view">${VIEWS[S.tab]()}</div>`; scrollTo(0, 0); after()
 }
-function keep() { const y = scrollY; if (stageEl.parentNode) stageEl.remove(); $("#view").innerHTML = `<div class="view" style="animation:none">${VIEWS[S.tab]()}</div>`; after(); scrollTo(0, y) }
-function after() { if (S.tab === "casa") mountStage(); if (S.tab === "panel") countUp($("#tot"), 0, total(), 1000); bars(); if (S.tab === "invita") mountCarousel() }
+function keep() { const y = scrollY; tema(); if (stageEl.parentNode) stageEl.remove(); $("#view").innerHTML = `<div class="view" style="animation:none">${VIEWS[S.tab]()}</div>`; after(); scrollTo(0, y) }
+function after() { ajustar(); if (S.tab === "casa") mountStage(); if (S.tab === "panel") countUp($("#tot"), 0, total(), 1000); bars(); if (S.tab === "invita") mountCarousel() }
 function overviewHTML() {
   if (!G.length) return `<div class="empty"><p>La lista todavía no tiene regalos.</p><p class="muted">${clave() ? "Agrégalos desde Mi lista, en la vista de novios." : "Vuelve cuando los novios la tengan lista."}</p></div>`;
   const d = G.filter(isDone).length, v = byId("viaje"), rooms = Object.keys(ROOMS).filter(k => ROOMS[k].f === S.floor), otros = G.filter(g => !ROOMS[g.room]);
-  return `<div class="prog"><div class="top"><b>${d} de ${G.length} regalos listos</b><span class="muted">La casa toma color con cada regalo</span></div><span class="bar"><i data-w="${d / G.length * 100}%" style="width:0"></i></span></div>
+  return `<button type="button" class="btn pri" data-tab="lista">Elegir un regalo</button>
+  <div class="prog"><div class="top"><b>${d} de ${G.length} regalos listos</b><span class="muted">La casa toma color con cada regalo</span></div><span class="bar"><i data-w="${d / G.length * 100}%" style="width:0"></i></span></div>
   <div class="rows">${rooms.map(k => { const [a, n] = roomCount(k); return `<button type="button" class="row" data-room="${k}" style="min-height:52px"><span class="grow"><b>${ROOMS[k].name}</b></span><span class="muted num">${n ? `${a} de ${n}` : "Sin regalos"}</span>${GO}</button>` }).join("")}
-  ${v ? giftRow(v) : ""}${otros.map(giftRow).join("")}</div>
-  <button type="button" class="btn pri" data-tab="lista">Ver todos los regalos</button>`
+  ${v ? giftRow(v) : ""}${otros.map(giftRow).join("")}</div>`
 }
 function roomHTML(k) { const l = G.filter(g => g.room === k).sort((a, b) => a.price - b.price); return `<div><h2>${ROOMS[k].name}</h2><p class="muted" style="margin-top:4px">${l.length ? "Toca un regalo en la casa o elige acá." : "Los novios no pidieron nada para esta pieza."}</p></div><div class="rows">${l.map(giftRow).join("")}</div>${l.length ? aviso() : ""}` }
 const BANDS = { all: ["Todos", () => true], b1: ["Hasta $100.000", g => g.price <= 100000], b2: ["$100.000 a $500.000", g => g.price > 100000 && g.price <= 500000], b3: ["Más de $500.000", g => g.price > 500000] };
@@ -345,22 +359,33 @@ const DRESS = ["Formal", "Elegante sport", "Cóctel", "Libre"];
 const VIEWS = {
   home() {
     const all = Object.entries(MIS).filter(([, w]) => w.a && w.fecha), mine = all.filter(([, w]) => w.clave), inv = all.filter(([, w]) => !w.clave).sort((a, b) => a[1].fecha < b[1].fecha ? -1 : 1);
-    return `<div class="col"><div><h2>Tus matrimonios</h2><p class="muted" style="margin-top:4px">${all.length ? "El tuyo y los que abriste en este navegador." : "Arma tu lista de novios o abre una invitación con su link."}</p></div>
+    return `${all.length ? "" : `<section class="franja entrada"><h1>Una casa que se llena con cada regalo</h1><img src="casa/casa.webp" alt="Casa amoblada vista desde arriba" class="casita"></section>`}<div class="col">${all.length ? `<div><h2>Tus matrimonios</h2><p class="muted" style="margin-top:4px">El tuyo y los que abriste en este navegador.</p></div>` : ""}
   ${mine.length ? `<div class="stack"><h3>Tu matrimonio</h3>${mine.map(([s, w]) => wcard(s, w)).join("")}</div>` : ""}
   ${inv.length ? `<div class="stack">${between("<h3>Te invitaron</h3>", `<span class="muted num">${inv.length} ${inv.length === 1 ? "matrimonio" : "matrimonios"}</span>`)}${inv.map(([s, w]) => wcard(s, w)).join("")}</div>` : ""}
   <div class="stack">${API.remoto ? "" : `<button type="button" class="btn ${all.length ? "sec" : "pri"}" id="ejemplo">Ver una lista de ejemplo</button>`}<button type="button" class="btn ${mine.length || !API.remoto ? "sec" : "pri"}" id="crear">Crear mi lista de novios</button>
     <div class="addsong"><label class="f">¿Te mandaron una invitación?<input type="text" id="pegar" placeholder="Pega acá el link" autocomplete="off"></label><button type="button" class="btn sec" id="abrir">Abrir</button></div></div>
   <p class="notice">${API.remoto ? "" : "Esto es un mockup para mostrar la idea. Lo que hagas queda solo en este navegador: no lo ve nadie más y los links no se abren en otro teléfono. "}Los pagos todavía no están activos: las listas funcionan en modo de prueba y no se mueve plata.</p></div>` },
   dia() {
-    const me = MIS[S.slug].inv || {}, r = me.respuesta || "";
-    return `<div class="col">${W.diseno ? `<div class="inv ${W.diseno} solo" aria-hidden="true">${invHTML(W.diseno)}</div>` : ""}${head("El día", `${esc(W.a)} y ${esc(W.b)} se casan el ${fdate()}.`)}
-  <div class="stack"><div><h3>Tu confirmación</h3><p class="muted" style="margin-top:4px">${RSL[r]}.</p></div>
-    <label class="f">Tu nombre<input type="text" id="rname" value="${esc(me.nombre || S.name)}" placeholder="Cómo te conocen los novios" autocomplete="name"></label>
-    <div class="rsvp">${[["si", "Voy"], ["quizas", "Tal vez"], ["no", "No puedo"]].map(([k, l]) => `<button type="button" data-wrsvp="${k}" aria-pressed="${r === k}">${l}</button>`).join("")}</div>
-    ${r === "si" ? `<div class="plus"><span class="grow"><b>¿Vas con alguien?</b><span class="muted">Los novios ven cuántos son.</span></span><div class="step"><button type="button" data-plus="-1" aria-label="Uno menos" ${me.acompanantes ? "" : "disabled"}>−</button><b class="num">${me.acompanantes || 0}</b><button type="button" data-plus="1" aria-label="Uno más" ${(me.acompanantes || 0) < 5 ? "" : "disabled"}>+</button></div></div>` : ""}</div>
-  <div class="kvs">${diaHTML(W)}</div>
+    const me = MIS[S.slug].inv || {}, ese = D.yo || null, r = ese ? ese.respuesta || "" : me.respuesta || "", con = ese ? ese.acompanantes > 0 : false;
+    /* solo o con su pareja: "Vamos los dos" sale únicamente si los novios lo invitaron con pareja */
+    const ops = ese && ese.mas_uno ? [["si", 1, "Vamos los dos"], ["si", 0, "Voy yo"], ["quizas", 0, "Tal vez"], ["no", 0, "No puedo"]] : [["si", 0, "Voy"], ["quizas", 0, "Tal vez"], ["no", 0, "No puedo"]];
+    const [sem, num, , mes, , an] = fdate().split(" ");
+    return `<div class="dia"><section class="franja"><h1 class="fecha"><span class="sem">${cap(sem)}</span> <span class="n">${num}</span> <span class="mes">de ${mes}, ${an}</span></h1>
+    <div class="donde"><b>${esc(W.lugar) || "Lugar por confirmar"}</b>${W.direccion ? `<span>${esc(W.direccion)}</span>` : ""}
+      ${W.dress || W.nota ? `<span>${[W.dress && `Dress code: ${esc(W.dress.toLowerCase())}.`, esc(W.nota)].filter(Boolean).join(" ")}</span>` : ""}</div></section>
+  <div class="col"><div class="stack"><div><h3>${ese ? `${esc(ese.nombre)}, ${ese.mas_uno ? "¿vienen?" : "¿vienes?"}` : "¿Vas?"}</h3>
+      ${ese ? `<p style="margin-top:4px">${ese.invitado_a === "fiesta" ? "Tu invitación es a la fiesta" : "Tu invitación es a la ceremonia, la comida y la fiesta"}${ese.mas_uno ? ", con tu pareja" : ""}.</p>` : ""}<p class="muted" style="margin-top:4px">${con && r === "si" ? "Confirmaste que van los dos" : RSL[r]}.</p></div>
+    ${ese ? "" : `<label class="f">Tu nombre<input type="text" id="rname" value="${esc(me.nombre || S.name)}" placeholder="Cómo te conocen los novios" autocomplete="name"></label>`}
+    <div class="rsvp ${ops.length > 3 ? "dos" : ""}">${ops.map(([k, ac, l], i) => `<button type="button" data-wrsvp="${k}" data-ac="${ac}" ${!r && !i ? `class="pri"` : ""} aria-pressed="${r === k && (k !== "si" || con === !!ac)}">${l}</button>`).join("")}</div></div>
+  ${schedHTML()}
   <div class="pair">${W.direccion ? `<button type="button" class="btn sec" id="mapa">Cómo llegar</button>` : ""}<button type="button" class="btn sec" id="calen">Al calendario</button></div>
-  ${schedHTML()}</div>` },
+  ${W.diseno ? `<div class="inv ${W.diseno} solo" aria-hidden="true">${invHTML(W.diseno)}</div>` : ""}</div></div>` },
+  estilo() {
+    return `<div class="col">${head("Color y letra", `Cambian toda la página que ven tus invitados. <span id="saved">${S.saved || "Cada cambio se guarda solo."}</span>`, 1)}
+  <div class="muestra">${nombres(W, 84)}<p class="cuando"><span>${fdate().replace(/^\S+ /, "")}</span></p><img src="casa/casa.webp" alt="" class="casita"></div>
+  <div class="stack"><h3>Color</h3><div class="colores">${COLORES.map(([k, n]) => `<button type="button" data-estilo="color" data-v="${k}" data-color="${k}" aria-pressed="${document.body.dataset.color === k}"><i></i>${n}</button>`).join("")}</div></div>
+  <div class="stack"><h3>Letra</h3><div class="letras">${LETRAS.map(([k, n]) => `<button type="button" data-estilo="letra" data-v="${k}" data-letra="${k}" aria-pressed="${document.body.dataset.letra === k}"><span>${esc(W.a[0])}&amp;${esc(W.b[0])}</span>${n}</button>`).join("")}</div></div>
+  <button type="button" class="btn pri" data-as="guest" data-to="casa">Verla como invitado</button></div>` },
   datos() {
     return `<div class="col">${head("El día", `Lo que ven tus invitados. <span id="saved">${S.saved || "Cada cambio se guarda solo."}</span>`)}
   <div class="stack"><div class="pair"><label class="f">Nombre<input type="text" data-w="a" value="${esc(W.a)}" maxlength="40"></label><label class="f">Nombre<input type="text" data-w="b" value="${esc(W.b)}" maxlength="40"></label></div>
@@ -372,19 +397,19 @@ const VIEWS = {
     <button type="button" class="btn sec" id="addh">Agregar una hora</button></div>
   <div class="stack">${between("<h3>Así lo ven</h3>", `<span class="muted">Se actualiza mientras escribes</span>`)}<div class="kvs box" id="prev">${diaHTML(W)}</div>
     <button type="button" class="btn pri" data-as="guest" data-to="dia">Verlo como invitado</button></div></div>` },
-  casa() { return `<div class="casa"><div class="hero"><h1>${esc(W.a)} <em>&amp;</em> ${esc(W.b)}</h1><p>Se casan el ${fdate()}. ${faltan()}.</p></div><div class="stageslot" id="stageSlot"></div><div class="under" id="under">${overviewHTML()}</div></div>` },
+  casa() { return `<div class="casa"><div class="hero">${nombres(W, 104)}<p class="cuando"><span>${fdate().replace(/^\S+ /, "")}</span><span class="num">${faltan()}</span></p></div><div class="stageslot" id="stageSlot"></div><div class="under" id="under">${overviewHTML()}</div></div>` },
   lista() {
-    const list = G.filter(BANDS[S.filter][1]).sort((a, b) => a.price - b.price);
-    return `<div class="col wide">${head("Regalos", G.length ? "Ordenados de menor a mayor precio." : "")}
+    const list = G.filter(BANDS[S.filter][1]).sort((a, b) => isDone(a) - isDone(b) || pct(b) - pct(a) || a.price - b.price); /* primero los que están por completarse; al final los ya regalados */
+    return `<div class="col wide">${head("Regalos", (n => !G.length ? "" : n === 0 ? "Ya están todos regalados." : n === 1 ? "Queda 1 por regalar." : `Quedan ${n} por regalar.`)(G.filter(g => !isDone(g)).length))}
   ${G.length ? `<div class="chips">${Object.keys(BANDS).map(k => `<button type="button" class="chip" data-filter="${k}" aria-pressed="${S.filter === k}">${BANDS[k][0]}</button>`).join("")}</div>
-  ${list.length ? `<div class="grid wide">${list.map(giftCard).join("")}</div>` : `<p class="muted">No hay regalos en ese rango.</p>`}${aviso()}` : `<div class="empty"><p>La lista todavía no tiene regalos.</p></div>`}</div>` },
+  ${list.length ? `<div class="vitrina">${list.map(giftCard).join("")}</div>` : `<p class="muted">No hay regalos en ese rango.</p>`}${aviso()}` : `<div class="empty"><p>La lista todavía no tiene regalos.</p></div>`}</div>` },
   historia() {
     const H = W.historia, c = H.caps || [], t = H.trivia || {}, has = i => c[i] && (c[i].x || "").trim(), cap_ = (i, n, body) => `<div class="chap"><p class="when">Capítulo ${n}</p>${c[i].t ? `<h3>${esc(c[i].t)}</h3>` : ""}${body}</div>`;
     const txt = i => `<p class="story">${esc(c[i].x)}</p>`, trivOn = t.q && (t.ops || []).filter(Boolean).length >= 2, open2 = !trivOn || S.trivia === 1 || MIS[S.slug].trivia, regale = MIS[S.slug].regale;
     if (![0, 1, 2].some(has)) return `<div class="col">${head("Su historia")}<div class="empty"><p>${esc(W.a)} y ${esc(W.b)} todavía no escriben su historia.</p>${clave() ? `<p class="muted">Se escribe desde Más, en la vista de novios.</p>` : ""}</div></div>`;
     let n = 0; return `<div class="col">${head("Su historia", "Los capítulos se abren a medida que avanzas.")}<div class="tl">
   ${has(0) ? cap_(0, ++n, txt(0)) : ""}
-  ${has(1) ? cap_(1, ++n, open2 ? txt(1) : `<div class="lockbox"><p><b>Responde para abrirlo.</b> ${esc(t.q)}</p><div class="chips">${t.ops.map((o, i) => o ? `<button type="button" class="chip" style="background:#fff" data-triv="${i}">${esc(o)}</button>` : "").join("")}</div>${S.trivia === 0 ? `<p class="muted">Casi. Prueba otra.</p>` : ""}</div>`) : ""}
+  ${has(1) ? cap_(1, ++n, open2 ? txt(1) : `<div class="lockbox"><p><b>Responde para abrirlo.</b> ${esc(t.q)}</p><div class="chips">${t.ops.map((o, i) => o ? `<button type="button" class="chip" data-triv="${i}">${esc(o)}</button>` : "").join("")}</div>${S.trivia === 0 ? `<p class="muted">Casi. Prueba otra.</p>` : ""}</div>`) : ""}
   ${has(2) ? cap_(2, ++n, regale ? txt(2) : `<div class="lockbox"><p class="muted">Se abre cuando haces tu regalo.</p><button type="button" class="btn pri" data-tab="casa">Ir a la casa</button></div>`) : ""}
   <button type="button" class="btn sec" data-tab="dia">Ver el horario y el lugar</button></div></div>` },
   historiaEd() {
@@ -419,7 +444,7 @@ const VIEWS = {
   <div class="rows" id="glist">${guestRows()}</div></div>` },
   mas() {
     const r = (k, t, s) => `<button type="button" class="row" data-tab="${k}" style="min-height:56px"><span class="grow"><b>${t}</b><span class="muted">${s}</span></span>${GO}</button>`;
-    return `<div class="col">${head("Más")}<div class="rows">${r("invita", "Invitación", W.diseno ? `Elegida: ${DES.find(d => d.k === W.diseno).name}` : "Elige un diseño y mándala por WhatsApp")}${r("mesas", "Mesas", `${INV().filter(g => g.mesa).length} de ${seatable().length} personas con mesa`)}${r("musica", "Canciones", `${D.canciones.length} propuestas`)}${r("historiaEd", "Su historia", caps().length ? `${caps().length} de 3 capítulos escritos` : "Todavía sin escribir")}${r("guia", "Guía paso a paso", (x => `${x.filter(y => y.d).length} de ${x.length} pasos listos`)(TODO()))}${r("cuenta", "Pagos, tarifa y tu link", "Qué está activo y qué falta")}</div></div>` },
+    return `<div class="col">${head("Más")}<div class="rows">${r("estilo", "Color y letra", `${COLORES.find(c => c[0] === document.body.dataset.color)[1]}, letra ${LETRAS.find(c => c[0] === document.body.dataset.letra)[1].toLowerCase()}`)}${r("invita", "Invitación", W.diseno ? `Elegida: ${DES.find(d => d.k === W.diseno).name}` : "Elige un diseño y mándala por WhatsApp")}${r("mesas", "Mesas", `${INV().filter(g => g.mesa).length} de ${seatable().length} personas con mesa`)}${r("musica", "Canciones", `${D.canciones.length} propuestas`)}${r("historiaEd", "Su historia", caps().length ? `${caps().length} de 3 capítulos escritos` : "Todavía sin escribir")}${r("guia", "Guía paso a paso", (x => `${x.filter(y => y.d).length} de ${x.length} pasos listos`)(TODO()))}${r("cuenta", "Pagos, tarifa y tu link", "Qué está activo y qué falta")}</div></div>` },
   cuenta() {
     const o = (t, d, s) => `<div class="row" style="align-items:flex-start"><span class="grow"><b>${t}</b><span class="muted">${d}</span></span>${s ? `<span class="state later">${s}</span>` : ""}</div>`;
     return `<div class="col">${head("Pagos, tarifa y tu link", "", 1)}
@@ -534,10 +559,10 @@ function ics() {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([L.join("\r\n")], { type: "text/calendar" })); a.download = "matrimonio.ics"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
 async function rsvp(r, ac) {
-  const me = MIS[S.slug].inv || {}, nombre = $("#rname").value.trim(); if (!nombre) { $("#rname").focus(); return toast("Escribe tu nombre para responder.") }
+  const me = MIS[S.slug].inv || {}, nombre = D.yo ? D.yo.nombre : $("#rname").value.trim(); if (!nombre) { $("#rname").focus(); return toast("Escribe tu nombre para responder.") }
   const res = await call("mat_responder", { p_slug: S.slug, p_datos: { id: me.id, clave: me.clave, nombre, respuesta: r, acompanantes: r === "si" ? ac : 0 } });
-  MIS[S.slug].inv = { ...res, nombre, respuesta: r, acompanantes: r === "si" ? ac : 0 }; saveMis(); S.name = nombre; store("mat_nombre", nombre); keep();
-  if (ac === (me.acompanantes || 0) || r !== "si") toast(r === "si" ? `Listo. ${W.a} y ${W.b} ya saben que vas.` : "Respuesta guardada. Puedes cambiarla después.")
+  MIS[S.slug].inv = { ...res, nombre, respuesta: r, acompanantes: r === "si" ? ac : 0 }; saveMis(); S.name = nombre; store("mat_nombre", nombre); if (D.yo) Object.assign(D.yo, { respuesta: r, acompanantes: r === "si" ? ac : 0 }); keep();
+  toast(r === "si" ? `Listo. ${W.a} y ${W.b} ya saben que ${ac ? "van" : "vas"}.` : "Respuesta guardada. Puedes cambiarla después.")
 }
 const histPatch = () => saveSoon({ historia: W.historia });
 
@@ -574,10 +599,10 @@ document.addEventListener("click", async e => {
   if (t.id === "crearok") { t.disabled = true; try { const r = await call("mat_crear", { p_datos: { a: $("#ca").value, b: $("#cb").value, fecha: $("#cf").value } }); MIS[r.slug] = { clave: r.clave }; saveMis(); closeSheet(); S.tab = "guia"; location.hash = "#/m/" + r.slug } catch (e) { t.disabled = false } return }
   if (t.id === "ejemplo") { t.disabled = true; try { const r = await call("mat_ejemplo", {}); MIS[r.slug] = { clave: r.clave }; saveMis(); location.hash = "#/m/" + r.slug } catch (e) { t.disabled = false } return }
   if (t.id === "abrir") { const m = $("#pegar").value.match(/#\/[mn]\/[a-z0-9-]+(\/[a-f0-9]+)?/); if (!m) return toast("Ese link no es de una lista. Cópialo completo desde la invitación."); location.hash = m[0]; return }
-  if (t.dataset.wrsvp) return rsvp(t.dataset.wrsvp, (MIS[S.slug].inv || {}).acompanantes || 0).catch(() => { });
-  if (t.dataset.plus) return rsvp("si", Math.max(0, Math.min(5, ((MIS[S.slug].inv || {}).acompanantes || 0) + +t.dataset.plus))).catch(() => { });
+  if (t.dataset.wrsvp) return rsvp(t.dataset.wrsvp, +t.dataset.ac).catch(() => { });
   if (t.id === "mapa") return window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([W.lugar, W.direccion].filter(Boolean).join(", ")), "_blank", "noopener");
   if (t.id === "calen") return ics();
+  if (t.dataset.estilo) { saveSoon({ [t.dataset.estilo]: t.dataset.v }); return keep() }
   if (t.dataset.dress) { saveSoon({ dress: W.dress === t.dataset.dress ? "" : t.dataset.dress }); $$("[data-dress]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dress === W.dress)); $("#prev").innerHTML = diaHTML(W); return }
   if (t.id === "addh") { W.horario.push(["", ""]); saveSoon({ horario: W.horario }); return keep() }
   if (t.dataset.delh) { W.horario.splice(+t.dataset.delh, 1); saveSoon({ horario: W.horario }); return keep() }
@@ -635,7 +660,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.id === "pegar") $("#abrir").click();
   if (e.key === "Escape") { if ($("#sheet").classList.contains("on")) closeSheet(); else if (S.room) leave() }
 });
-$("#scrim").addEventListener("click", closeSheet); addEventListener("resize", thumbSeg);
+$("#scrim").addEventListener("click", closeSheet); addEventListener("resize", () => { thumbSeg(); ajustar() });
 
 /* ---------- rutas: #/ (inicio), #/m/slug (invitado o novios), #/n/slug/clave (link de novios) ---------- */
 async function route() {
