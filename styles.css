@@ -544,3 +544,35 @@ span.tick[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#
 .mover{background:var(--tinte);font-weight:600}
 .nov .seat.pop{animation:popin .32s var(--ease)}
 .plus>.grow{flex:1;min-width:0}
+
+/* lista pegada, preguntas, costo y hoja para la banquetera (gestion.js) */
+.aviso{font-size:14px;color:var(--warn);background:var(--warn-soft);border-radius:10px;padding:10px 12px}
+.f textarea.alta{min-height:200px}
+.row.check{min-height:52px;cursor:pointer}
+.row.check input{flex:none}
+.pie{position:sticky;bottom:calc(-1*max(22px,env(safe-area-inset-bottom)));background:#fff;padding:12px 0;border-top:1px solid var(--line)}
+.preg{gap:10px}
+.preg .chip{min-height:44px}
+.solo{background:rgba(22,21,20,.06);border:0;border-radius:10px;padding:13px 14px;font-size:16px;color:var(--ink);width:100%}
+.solo:focus{outline:2px solid var(--ink)}
+.sw .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sw b{font-weight:600;font-size:16px}
+.subf{padding:0 0 14px}
+.cta{display:flex;align-items:center;gap:12px;min-height:56px;padding:9px 0;border-top:1px solid var(--line)}
+.cta:first-child{border-top:0}
+.cta .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cta b{font-weight:600;font-size:16px}
+.hr.fijo{grid-template-columns:1fr 118px 44px}
+.row.baja{min-height:48px;padding:8px 0}
+.hmesas{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+@media print{
+  .proto,#nav,#toast,#sheet,#scrim,.noimp,.hoja .bk,.hoja>div:first-child{display:none!important}
+  body{background:#fff}
+  .hoja{max-width:none;padding:0;gap:16px}
+  .hoja h3{font-size:18px}
+  .hmesas{display:block;columns:2;column-gap:28px}
+  .hmesas>div{break-inside:avoid;margin-bottom:10px}
+  .hoja .rows{display:block;columns:2;column-gap:28px}
+  .hoja .row.baja{break-inside:avoid;min-height:0;padding:5px 0;border-top:0}
+  .hoja .sched>*{padding-top:4px;padding-bottom:4px}
+}
