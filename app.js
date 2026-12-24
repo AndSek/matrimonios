@@ -1,37 +1,38 @@
 /* App matrimonios, primera etapa. Sale de la maqueta aprobada: mismas pantallas, ahora con datos reales.
-   Sin pagos: los aportes quedan registrados como prueba. Las imágenes de la casa las hizo Andro con IA.
-   casa/ trae los dos pisos y el patio vacíos y cada pieza en grande; casa/puestos/ y casa/sombras/, cada regalo recortado y su sombra,
-   que se ponen encima cuando se completa. regalos/ trae la foto de cada regalo para la lista. */
-const VISTAS = { piso1: { name: "Piso 1", src: "casa/casa.webp" }, piso2: { name: "Piso 2", src: "casa/piso2.webp" }, patio: { name: "Patio", src: "casa/vista-patio.webp" } };
+   Sin pagos: los aportes quedan registrados como prueba. La casa está hecha en Blender y siempre se ve en foto.
+   casa/<vista>/ trae la casa vacía y las capas de cada regalo; casa/capas.js dice dónde va cada una. regalos/ trae la foto de cada regalo para la lista. */
+const VISTAS = { piso1: { name: "Piso 1", src: "casa/piso1/vacio.webp" }, piso2: { name: "Piso 2", src: "casa/piso2/vacio.webp" }, patio: { name: "Patio", src: "casa/patio/vacio.webp" } };
+/* c: centro de la pieza, s: lado del cuadro que se muestra al abrirla, e: dónde va su letrero si no es el centro. La casa mide 1024 por lado. */
 const ROOMS = {
-  living: { name: "Living", v: "piso1", c: [225, 494], s: 520 },
-  cocina: { name: "Cocina y comedor", v: "piso1", c: [513, 318], s: 460 },
-  dorm: { name: "Dormitorio", v: "piso1", c: [794, 516], s: 420 },
-  pieza: { name: "Pieza de invitados", v: "piso1", c: [508, 784], s: 430 },
-  bano: { name: "Baño", v: "piso2", c: [608, 219], s: 350 },
-  estar: { name: "Sala de estar", v: "piso2", c: [261, 496], s: 440 },
-  logia: { name: "Logia", v: "piso2", c: [841, 476], s: 340 },
-  terraza: { name: "Terraza", v: "piso2", c: [506, 750], s: 450 },
-  patio: { name: "Comedor del patio", v: "patio", c: [549, 260], s: 400 },
-  jardin: { name: "Jardín", v: "patio", c: [506, 574], s: 820 }
+  living: { name: "Living", v: "piso1", c: [288, 430], s: 476 },
+  cocina: { name: "Cocina y comedor", v: "piso1", c: [655, 545], s: 500, e: [585, 590] },
+  entrada: { name: "Entrada", v: "piso1", c: [475, 262], s: 340 },
+  logia: { name: "Logia", v: "piso1", c: [868, 540], s: 330, e: [865, 500] },
+  dorm: { name: "Dormitorio", v: "piso2", c: [262, 430], s: 440 },
+  bano: { name: "Baño", v: "piso2", c: [655, 385], s: 290 },
+  pieza: { name: "Pieza de invitados", v: "piso2", c: [835, 545], s: 380 },
+  estar: { name: "Sala de estar", v: "piso2", c: [545, 660], s: 450 },
+  patio: { name: "Terraza", v: "patio", c: [640, 380], s: 540 },
+  jardin: { name: "Jardín", v: "patio", c: [440, 590], s: 600 }
 };
 const vistaDe = k => ROOMS[k] ? ROOMS[k].v : null, enVista = g => !!g.at && vistaDe(g.room) === S.vista;
+/* Dónde está el objeto de cada regalo: [x, y, ancho, alto], y su punto: [x, y, medio ancho, medio alto] */
+const TIPO = { s: "-sombra", a: "-apoyo", r: "", f: "-frente" }, OBJ = {}, PARTES = {};
+for (const v in CAPAS) CAPAS[v].forEach(l => { l.src = `casa/${v}/${l.k}${TIPO[l.t]}.webp`; (PARTES[l.k] = PARTES[l.k] || []).push(l.src); if (l.t === "r") OBJ[l.k] = l.c });
+const PUNTO = { planta: [141, 408], veladores: [262, 322] };
+const puntoDe = k => { const o = OBJ[k], p = PUNTO[k]; return o ? [p ? p[0] : o[0] + o[2] / 2, p ? p[1] : o[1] + o[3] / 2, Math.max(15, o[2] / 2), Math.max(15, o[3] / 2)] : null };
 /* Lo que existe dibujado en la casa. Los novios eligen cuáles van en su lista y les ponen precio. */
 const CAT = [
-  ["sofa", "living", "Sofá", 1, [277, 548, 88, 78]], ["tele", "living", "Televisor", 1, [157, 624, 63, 68]], ["centro", "living", "Mesa de centro", 0, [222, 583, 40, 43]],
-  ["librero", "living", "Librero", 0, [309, 331, 44, 90]], ["planta", "living", "Plantas", 0, [90, 490, 44, 73]],
-  ["comedor", "cocina", "Mesa y sillas de comedor", 1, [390, 467, 67, 64]], ["florero", "cocina", "Florero", 0, [389, 412, 31, 31]], ["horno", "cocina", "Horno y encimera", 1, [624, 304, 28, 35]],
-  ["campana", "cocina", "Campana", 0, [639, 212, 33, 44]], ["vajilla", "cocina", "Vajilla y copas", 0, [572, 176, 49, 37]], ["pisos", "cocina", "Pisos de la isla", 0, [476, 397, 37, 44]], ["tetera", "cocina", "Tetera", 0, [639, 275, 16, 16]],
-  ["cama", "dorm", "Cama", 1, [801, 535, 115, 108]], ["comoda", "dorm", "Cómoda", 0, [699, 432, 39, 66]], ["veladores", "dorm", "Lámparas de velador", 0, [779, 437, 23, 28]],
-  ["alfombra", "dorm", "Alfombra", 0, [694, 563, 38, 33]], ["cuadro", "dorm", "Cuadro", 0, [877, 390, 44, 59]],
-  ["escritorio", "pieza", "Escritorio", 0, [372, 727, 59, 62]], ["cama2", "pieza", "Cama de invitados", 1, [572, 796, 90, 70]], ["librero2", "pieza", "Librero bajo", 0, [645, 714, 54, 68]],
-  ["toallas", "bano", "Juego de toallas", 0, [674, 263, 23, 31]], ["espejo", "bano", "Espejo", 0, [614, 194, 27, 33]],
-  ["sofacama", "estar", "Sofá cama", 1, [242, 505, 106, 90]], ["parlante", "estar", "Parlante", 0, [329, 384, 16, 41]], ["lampara", "estar", "Lámpara de pie", 0, [104, 519, 26, 70]],
-  ["lavadora", "logia", "Lavadora", 1, [748, 423, 38, 57]], ["aspiradora", "logia", "Aspiradora", 0, [849, 459, 18, 62]], ["plancha", "logia", "Plancha", 0, [921, 518, 48, 67]],
-  ["parrilla", "terraza", "Parrilla", 1, [367, 741, 48, 50]], ["viaje", "terraza", "Luna de miel", 1, [640, 727, 41, 56]],
-  ["mesapatio", "patio", "Comedor de exterior", 1, [492, 294, 82, 76]], ["quitasol", "patio", "Quitasol", 0, [613, 234, 72, 86]],
-  ["reposeras", "jardin", "Reposeras", 1, [262, 459, 115, 88]], ["fogon", "jardin", "Fogón", 0, [508, 566, 62, 49]], ["hamaca", "jardin", "Hamaca", 0, [789, 491, 119, 101]], ["cortadora", "jardin", "Cortadora de pasto", 0, [381, 709, 78, 82]]
-].map(([key, room, name, multi, at]) => ({ key, room, name, multi: !!multi, at: at || null }));
+  ["sofa", "living", "Sofá", 1], ["sillon", "living", "Sillón", 1], ["tele", "living", "Televisor", 1], ["centro", "living", "Mesa de centro", 0], ["librero", "living", "Librero", 0], ["planta", "living", "Plantas", 0],
+  ["comedor", "cocina", "Mesa y sillas de comedor", 1], ["florero", "cocina", "Florero", 0], ["refrigerador", "cocina", "Refrigerador", 1], ["horno", "cocina", "Cocina y horno", 1], ["campana", "cocina", "Campana", 0], ["vajilla", "cocina", "Vajilla y copas", 0],
+  ["pisos", "cocina", "Pisos de la isla", 0], ["tetera", "cocina", "Tetera", 0], ["batidora", "cocina", "Batidora", 0], ["viaje", "entrada", "Luna de miel", 1],
+  ["lavadora", "logia", "Lavadora", 1], ["aspiradora", "logia", "Aspiradora", 0], ["plancha", "logia", "Plancha", 0],
+  ["cama", "dorm", "Cama", 1], ["comoda", "dorm", "Cómoda", 0], ["veladores", "dorm", "Lámparas de velador", 0], ["alfombra", "dorm", "Alfombra", 0], ["cuadro", "dorm", "Cuadro", 0],
+  ["escritorio", "pieza", "Escritorio", 0], ["cama2", "pieza", "Cama de invitados", 1], ["librero2", "pieza", "Librero bajo", 0], ["toallas", "bano", "Juego de toallas", 0], ["espejo", "bano", "Espejo", 0],
+  ["sofacama", "estar", "Sofá cama", 1], ["divan", "estar", "Diván", 1], ["tocadiscos", "estar", "Tocadiscos", 0], ["parlante", "estar", "Parlante", 0], ["lampara", "estar", "Lámpara de pie", 0],
+  ["mesapatio", "patio", "Comedor de exterior", 1], ["quitasol", "patio", "Quitasol", 0], ["parrilla", "patio", "Parrilla", 1],
+  ["reposeras", "jardin", "Reposeras", 1], ["fogon", "jardin", "Fogón", 0], ["hamaca", "jardin", "Hamaca", 0], ["cortadora", "jardin", "Cortadora de pasto", 0]
+].map(([key, room, name, multi]) => ({ key, room, name, multi: !!multi, at: puntoDe(key) }));
 const CATK = Object.fromEntries(CAT.map(c => [c.key, c]));
 
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s), clp = n => "$" + Math.round(n).toLocaleString("es-CL");
@@ -59,6 +60,8 @@ const linkNov = () => location.origin + location.pathname + "#/n/" + S.slug + "/
 
 const ICON = {
   caja: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18V6H3zM12 6v14M12 6c-1-3-5-3-4 0M12 6c1-3 5-3 4 0"/>',
+  sillon: '<path d="M7 11V8a3 3 0 013-3h4a3 3 0 013 3v3"/><path d="M4 12a2 2 0 014 0v3h8v-3a2 2 0 014 0v6H4z"/><path d="M7 18v2M17 18v2"/>', refrigerador: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 10h12M9 6v2M9 13v3"/>',
+  batidora: '<path d="M6 5h11a2.5 2.5 0 010 5H9V5"/><path d="M7 10v7H5v3h14v-3H9"/><path d="M12 13h6a3 3 0 01-6 0z"/>', tocadiscos: '<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="10" cy="12.5" r="4"/><path d="M18 9v5l-2 2"/>', divan: '<path d="M4 9v9M4 13h13a3 3 0 013 3v2M4 16h16M6 13V9h4v4"/>',
   viaje: '<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V4h6v3M9 11v5M15 11v5"/>',
   toallas: '<path d="M8 9H4V6a2 2 0 014 0v12h10V6a2 2 0 00-2-2H6"/><path d="M8 15h10"/>', espejo: '<circle cx="12" cy="10" r="6"/><path d="M12 16v4M8 20h8"/>',
   sofacama: '<path d="M5 11V8a2 2 0 012-2h10a2 2 0 012 2v3"/><path d="M3 12a2 2 0 014 0v3h10v-3a2 2 0 014 0v5H3z"/><path d="M6 17v2M18 17v2"/>', parlante: '<rect x="7" y="3" width="10" height="18" rx="2"/><circle cx="12" cy="14" r="3"/><circle cx="12" cy="7.5" r="1"/>',
@@ -95,7 +98,7 @@ const own = extra => ({ p_slug: S.slug, p_clave: clave(), ...extra });
 const lvl = {}; const target = g => isDone(g) ? 1 : 0;
 function ingest(d) {
   D = d; W = d.m;
-  G = d.regalos.map(r => { const c = CATK[r.clave]; return { id: r.id, key: r.clave, room: r.pieza, name: r.nombre, price: r.precio, got: r.recibido, multi: r.entre_varios, who: r.quienes || [], at: c ? c.at : null } });
+  G = d.regalos.map(r => { const c = CATK[r.clave]; return { id: r.id, key: r.clave, room: c ? c.room : r.pieza === "terraza" ? "patio" : r.pieza, name: r.nombre, price: r.precio, got: r.recibido, multi: r.entre_varios, who: r.quienes || [], at: c ? c.at : null } });
   const keep_ = S.pending ? S.pending.hid : drop.key; Object.keys(lvl).forEach(k => { if (!G.some(g => g.key === k)) delete lvl[k] });
   G.forEach(g => { if (!g.at) return; if (!lvl[g.key]) lvl[g.key] = { a: target(g), k: 1 }; else if (g.key !== keep_) { lvl[g.key].a = target(g); lvl[g.key].k = 1 } });
   const me = MIS[S.slug] || (MIS[S.slug] = {}); Object.assign(me, { a: W.a, b: W.b, fecha: W.fecha, diseno: W.diseno, parte: W.parte }); if (d.yo_regale) me.regale = true; if (me.inv) { if (d.yo) Object.assign(me.inv, d.yo); else delete me.inv } saveMis();
@@ -123,83 +126,100 @@ stageEl.innerHTML = `<div class="world" id="world"><div class="silueta"><canvas 
 const vistasEl = document.createElement("div"); vistasEl.className = "vistas"; vistasEl.setAttribute("role", "group"); vistasEl.setAttribute("aria-label", "Parte de la casa");
 vistasEl.innerHTML = Object.entries(VISTAS).map(([k, v]) => `<button type="button" data-vista="${k}">${v.name}</button>`).join("");
 const world = stageEl.querySelector("#world");
-/* La casa se dibuja en dos capas: la casa entera y, encima, la pieza abierta con cuatro veces más detalle.
-   Las coordenadas son siempre las de la casa (1024 por lado); cada capa usa los pixeles que traiga su imagen. */
+/* La casa se dibuja en dos lienzos: la casa entera y, encima, la pieza abierta con todo el detalle de la imagen.
+   Las coordenadas son siempre las de la casa (1024 por lado). Las capas de cada regalo van en cuatro partes: sombra suave, apoyo
+   (el contacto oscuro, que aparece recién al tocar el piso), el objeto y el frente (lo que de la casa queda delante de él). */
+const lienzo = n => { const c = document.createElement("canvas"); c.width = c.height = n; return c.getContext("2d") };
 const capa = id => { const c = stageEl.querySelector(id); return { c, ctx: c.getContext("2d"), img: null, x: 0, y: 0, w: 1024 } };
-const casaL = capa("#cv"), piezaL = capa("#cvr"), fotos = {};
-const cargar = src => fotos[src] || (fotos[src] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete fotos[src]; no(new Error("no cargó " + src)) }; i.src = src }));
-function ponerImg(L, img, x, y, w) { L.img = img; L.x = x; L.y = y; L.w = w; L.c.width = L.c.height = img.naturalWidth; L.c.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${w}px`; pintarCapa(L) }
+const casaL = capa("#cv"), piezaL = capa("#cvr"), fotos = {}, lista = {};
+const cargar = src => fotos[src] || (fotos[src] = new Promise((ok, no) => { const i = new Image(); i.onload = () => { lista[src] = i; ok(i) }; i.onerror = () => { delete fotos[src]; no(new Error("no cargó " + src)) }; i.src = src }));
+const traerPuesto = k => Promise.all((PARTES[k] || []).map(src => cargar(src).catch(() => { })));
 const cuadroPieza = k => { const { c, s } = ROOMS[k], m = v => Math.max(0, Math.min(1024 - s, v - s / 2)); return [m(c[0]), m(c[1]), s] };
+function ponerImg(L, img, x, y, w, n) { L.img = img; L.x = x; L.y = y; L.w = w; L.c.width = L.c.height = Math.min(n, Math.round(w * img.naturalWidth / 1024)); L.c.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${w}px`; pintarCapa(L) }
 async function verPieza(k) {
   piezaL.c.classList.remove("on"); if (!k || !ROOMS[k].c) return;
-  try { const img = await cargar(`casa/${k}.webp`); if (S.room !== k) return; ponerImg(piezaL, img, ...cuadroPieza(k)); piezaL.c.classList.add("on") } catch (e) { /* sin la pieza en grande se sigue viendo la casa entera */ }
+  try { const img = await cargar(VISTAS[vistaDe(k)].src); if (S.room !== k) return; ponerImg(piezaL, img, ...cuadroPieza(k), 1536); piezaL.c.classList.add("on") } catch (e) { /* sin la pieza en grande se sigue viendo la casa entera */ }
 }
 /* cambia entre los pisos y el patio; devuelve cuando la imagen ya está puesta */
 async function verVista(v) {
   S.vista = v; stageEl.dataset.vista = v; vistasEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.vista === v));
-  try { const img = await cargar(VISTAS[v].src); if (S.vista !== v) return; ponerImg(casaL, img, 0, 0, 1024) } catch (e) { toast("No se pudo cargar la imagen de la casa. Recarga la página.") }
+  try { const img = await cargar(VISTAS[v].src); if (S.vista !== v) return; ponerImg(casaL, img, 0, 0, 1024, 2048) } catch (e) { toast("No se pudo cargar la imagen de la casa. Recarga la página.") }
 }
 function cambiarVista(v) {
   if (v === S.vista && !S.room) return; const otra = v !== S.vista; leave(); if (!otra) return;
   dropFin(); casaL.img = null; casaL.ctx.setTransform(1, 0, 0, 1, 0, 0); casaL.ctx.clearRect(0, 0, casaL.c.width, casaL.c.height); verVista(v); pins(); if (!reduce) world.querySelector(".silueta").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" })
 }
-/* Dónde va cada regalo recortado: [x, y, ancho, alto] en coordenadas de la casa. El orden es de atrás hacia adelante. */
-const PUESTOS = { alfombra: [585, 462, 357, 244], cuadro: [826, 323, 108, 137], comoda: [635, 356, 129, 155], veladores: [740, 369, 246, 242], cama: [674, 399, 266, 260], librero: [217, 187, 143, 250], planta: [36, 393, 515, 373], sofa: [145, 427, 250, 225], centro: [176, 533, 98, 115], tele: [84, 537, 153, 181], pisos: [428, 325, 95, 127], comedor: [313, 384, 178, 170], florero: [356, 226, 193, 233], campana: [601, 161, 85, 115], vajilla: [462, 82, 255, 259], horno: [591, 262, 75, 84], tetera: [627, 258, 29, 35], librero2: [559, 637, 168, 163], escritorio: [303, 631, 143, 189], cama2: [361, 656, 356, 286], espejo: [581, 151, 75, 110], toallas: [627, 220, 84, 86], parlante: [298, 329, 57, 104], sofacama: [112, 314, 343, 363], lampara: [57, 439, 79, 159], lavadora: [689, 354, 166, 181], aspiradora: [823, 388, 64, 153], plancha: [860, 418, 124, 177], viaje: [583, 663, 143, 173], parrilla: [294, 681, 134, 135], mesapatio: [399, 208, 211, 188], quitasol: [531, 138, 183, 226], reposeras: [44, 360, 376, 206], fogon: [422, 490, 198, 205], hamaca: [657, 307, 316, 304], cortadora: [293, 616, 194, 237] };
-const puesto = {}, traerPuesto = k => Promise.all([srcPuesto(k), srcSombra(k)].map(src => cargar(src).then(i => { puesto[src] = i }).catch(() => { }))), traer = src => { if (puesto[src] === undefined) { puesto[src] = null; cargar(src).then(i => { puesto[src] = i; paint() }).catch(() => { delete puesto[src] }) } return puesto[src] };
-const srcPuesto = k => `casa/puestos/${k}.webp`, srcSombra = k => `casa/sombras/${k}.webp`;
-let peekK = 0;
-function pintarCapa(L) {
-  if (!L.img) return; const c = L.ctx, n = L.c.width, e = n / L.w; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.imageSmoothingQuality = "high"; c.drawImage(L.img, 0, 0, n, n); c.setTransform(e, 0, 0, e, -L.x * e, -L.y * e);
-  const toca = (x, y, w, h) => x < L.x + L.w && y < L.y + L.w && x + w > L.x && y + h > L.y;
-  for (const key in PUESTOS) { const g = byId(key), v = lvl[key]; if (!g || !v || !enVista(g)) continue; const a = Math.max(v.a, peekK), [x, y, w, h] = PUESTOS[key]; if (a <= 0 || !toca(x, y - (v.y || 0), w, h + (v.y || 0))) continue; const img = traer(srcPuesto(key)), som = traer(srcSombra(key));
-    if (som) { c.globalAlpha = Math.min(1, v.s === undefined ? a : Math.max(v.s, peekK)); c.drawImage(som, x, y, w, h) }
-    if (!img) continue; const k = v.k || 1, kx = k * (2 - (v.p || 1)), ky = k * (v.p || 1); c.globalAlpha = Math.min(1, a); c.drawImage(img, x + w * (1 - kx) / 2, y - (v.y || 0) + h * (1 - ky) * (v.p ? 1 : .5), w * kx, h * ky) }
-  c.globalAlpha = 1
+const puestos = todos => new Set(G.filter(g => enVista(g) && OBJ[g.key] && (todos || lvl[g.key] && lvl[g.key].a > 0)).map(g => g.key));
+const encuadra = (c, L) => { const e = L.c.width / L.w; c.setTransform(e, 0, 0, e, -L.x * e, -L.y * e); c.imageSmoothingQuality = "high" };
+/* pone en c, de atrás hacia adelante, las capas que cumplan */
+function ponCapas(c, L, si) {
+  CAPAS[S.vista].forEach((l, n) => { if (!si(l, n)) return; const [x, y, w, h] = l.c, i = lista[l.src]; if (i && x < L.x + L.w && y < L.y + L.w && x + w > L.x && y + h > L.y) c.drawImage(i, x, y, w, h) })
 }
-/* mientras algo se anima dentro de una pieza se pinta solo esa capa; la casa entera se pone al día al final */
-function paint(animando) { const p = piezaL.c.classList.contains("on"); if (p) pintarCapa(piezaL); if (!p || !animando) pintarCapa(casaL) }
+function ponFondo(c, L) { const e = L.img.naturalWidth / 1024; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.imageSmoothingQuality = "high"; c.clearRect(0, 0, L.c.width, L.c.width); c.drawImage(L.img, L.x * e, L.y * e, L.w * e, L.w * e, 0, 0, L.c.width, L.c.width); encuadra(c, L) }
+let buscando = false;
+function pintarCapa(L, c = L.ctx, todos) {
+  if (!L.img) return; const van = puestos(todos); ponFondo(c, L); ponCapas(c, L, l => van.has(l.k));
+  const faltan = [...van].filter(k => PARTES[k].some(src => !lista[src])); if (faltan.length && !buscando) { buscando = true; Promise.all(faltan.map(traerPuesto)).then(() => { buscando = false; if (faltan.every(k => PARTES[k].every(src => lista[src]))) paint() }) }
+}
+function paint() { if (cae) return; pintarCapa(casaL); if (piezaL.c.classList.contains("on")) pintarCapa(piezaL) }
+/* Mientras un regalo baja, lo demás no cambia: lo que va entre sus capas queda pintado una vez y en cada cuadro se dibuja solo lo que se mueve. */
+let cae = null;
+function preparaCaida(key) {
+  const L = piezaL.c.classList.contains("on") ? piezaL : casaL, van = puestos(); van.delete(key); const mias = CAPAS[S.vista].map((l, n) => l.k === key ? n : -1).filter(n => n >= 0);
+  const tramos = [-1, ...mias].map((desde, i) => { const c = lienzo(L.c.width), hasta = i < mias.length ? mias[i] : 1e9; if (i) encuadra(c, L); else ponFondo(c, L); let algo = !i; ponCapas(c, L, (l, n) => { const va = n > desde && n < hasta && van.has(l.k); algo = algo || va; return va }); return algo ? c.canvas : null });
+  cae = { L, key, tramos, mias: mias.map(n => CAPAS[S.vista][n]) }
+}
+function pintaCaida() {
+  const { L, key, tramos, mias } = cae, c = L.ctx, v = lvl[key], n = L.c.width, k = v.k || 1, kx = k * (2 - (v.p || 1)), ky = k * (v.p || 1); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n);
+  tramos.forEach((t, j) => {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; if (t) c.drawImage(t, 0, 0); const l = mias[j], i = l && lista[l.src]; if (!i) return; const [x, y, w, h] = l.c; encuadra(c, L);
+    c.globalAlpha = Math.max(0, Math.min(1, l.t === "s" ? v.s : l.t === "a" ? (v.s - .85) / .15 : v.a));
+    if (l.t === "r") c.drawImage(i, x + w * (1 - kx) / 2, y - (v.y || 0) + h * (1 - ky) * (v.p ? 1 : .5), w * kx, h * ky); else c.drawImage(i, x, y, w, h)
+  })
+}
 let peeking = false;
 async function peek() {
-  if (peeking) return; peeking = true; $("#peek").textContent = "Así queda con todo";
-  await Promise.all(G.filter(enVista).map(g => traerPuesto(g.key)));
-  const t0 = performance.now(), Dd = reduce ? 1500 : 3600; (function f(t) { const k = Math.max(0, (t - t0) / Dd); peekK = reduce ? (k < 1 ? 1 : 0) : k < .2 ? k / .2 : k > .8 ? Math.max(0, 1 - (k - .8) / .2) : 1; paint(k < 1);
-    if (k < 1) requestAnimationFrame(f); else { peekK = 0; paint(); peeking = false; $("#peek").textContent = "Verla completa" } })(t0)
+  if (peeking) return; peeking = true; $("#peek").textContent = "Así queda con todo"; const v = S.vista, fin = () => { peeking = false; $("#peek").textContent = "Verla completa"; paint() };
+  await Promise.all(G.filter(enVista).map(g => traerPuesto(g.key))); if (S.vista !== v || S.room || !casaL.img) return fin();
+  const n = casaL.c.width, hoy = lienzo(n), toda = lienzo(n); pintarCapa(casaL, hoy); pintarCapa(casaL, toda, true);
+  const t0 = performance.now(), Dd = reduce ? 1500 : 3600; (function f(t) { const k = Math.max(0, (t - t0) / Dd); if (k >= 1 || S.vista !== v || S.room || cae) return fin();
+    const c = casaL.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, n, n); c.drawImage(hoy.canvas, 0, 0); c.globalAlpha = reduce ? 1 : k < .2 ? k / .2 : k > .8 ? 1 - (k - .8) / .2 : 1; c.drawImage(toda.canvas, 0, 0); requestAnimationFrame(f) })(t0)
 }
 let vista = { k: 1, x: 0, y: 0 };
 function setView() {
-  const Ww = stageEl.clientWidth, H = stageEl.clientHeight; if (!Ww) return; const r = S.room && ROOMS[S.room].c ? ROOMS[S.room] : { c: [512, 512], s: 1024 }, k = Math.min(Ww, H) / r.s;
+  const Ww = stageEl.clientWidth, H = stageEl.clientHeight; if (!Ww) return; const q = S.room && cuadroPieza(S.room), r = q ? { c: [q[0] + q[2] / 2, q[1] + q[2] / 2], s: q[2] } : { c: [512, 512], s: 1000 }, k = Math.min(Ww, H) / r.s;
   vista = { k, x: Ww / 2 - r.c[0] * k, y: H / 2 - r.c[1] * k };
   world.style.transform = `translate(${vista.x.toFixed(1)}px,${vista.y.toFixed(1)}px) scale(${k.toFixed(4)})`; world.style.setProperty("--k", (1 / k).toFixed(4))
 }
 /* ---------- el regalo que llega ----------
    Cuando se completa, el objeto mismo baja hasta su lugar, con su sombra, y se asienta. Lo que va en el muro o tendido en el piso
    no cae: se posa. Si todavía falta plata no se pone nada en la casa; solo avanza el anillo de su punto. */
-const drop = { n: 0, key: null }, POSA = ["cuadro", "espejo", "toallas", "campana", "alfombra", "horno"];
+const drop = { n: 0, key: null }, POSA = ["cuadro", "espejo", "campana", "alfombra", "vajilla"];
 const quieto = L => { delete L.y; delete L.s; delete L.p; L.k = 1 };
 function dropFin(ok) {
-  if (!drop.key) return; const g = byId(drop.key), L = lvl[drop.key], fin = drop.fin; drop.n++; drop.key = drop.fin = null; stageEl.classList.remove("llega");
+  if (!drop.key) return; const g = byId(drop.key), L = lvl[drop.key], fin = drop.fin; drop.n++; cae = null; drop.key = drop.fin = null; stageEl.classList.remove("llega");
   if (g && L) { quieto(L); L.a = target(g); paint() } if (fin) fin(ok)
 }
 async function llegaRegalo(g, from, to, fin) {
   dropFin(); drop.key = g.key; drop.fin = fin; const turno = ++drop.n, L = lvl[g.key], sigue = () => turno === drop.n, listo = to >= 1; L.a = 0; quieto(L);
   const espera = ms => new Promise(ok => setTimeout(ok, ms)), entra = S.room !== g.room; paint(); if (entra) enter(g.room); else alInicio();
-  await Promise.all([espera(entra ? 1050 : 380), listo && traerPuesto(g.key)]); if (!sigue()) return;
+  await Promise.all([espera(entra ? 1050 : 380), cargar(VISTAS[vistaDe(g.room)].src).catch(() => { }), listo && Promise.all([g.key, ...puestos()].map(traerPuesto))]); if (!sigue()) return;
   const pin = stageEl.querySelector(`.pin[data-gift="${g.id}"]`); if (pin) { pin.classList.add("sube"); setTimeout(() => pin.classList.remove("sube"), 700) }
   if (!listo) { await espera(500); if (sigue()) dropFin(true); return }
-  stageEl.classList.add("llega"); const posa = POSA.includes(g.key), alto = Math.max(70, Math.min(190, PUESTOS[g.key][3] * 1.15)), CAE = posa ? 620 : 420 + alto * 1.1, FIN = CAE + (posa ? 0 : 420), t0 = performance.now();
+  stageEl.classList.add("llega"); const posa = POSA.includes(g.key), alto = Math.max(70, Math.min(190, OBJ[g.key][3] * 1.15)), CAE = posa ? 620 : 420 + alto * 1.1, FIN = CAE + (posa ? 0 : 420); preparaCaida(g.key); const t0 = performance.now();
   (function f(ahora) {
     if (!sigue()) return; const t = Math.max(0, ahora - t0);
     if (posa) { const k = Math.min(1, t / CAE), u = 1 - Math.pow(1 - k, 3); L.a = Math.min(1, k * 2.2); L.k = 1.14 - .14 * u; L.y = 10 * (1 - u); L.s = u * u }
     else if (t < CAE) { const k = t / CAE; L.a = Math.min(1, k * 4); L.y = alto * (1 - k * k); L.s = k * k * k; L.p = 1 }
     else { const k = Math.min(1, (t - CAE) / 420), b = Math.max(0, Math.sin(Math.min(1, k / .62) * Math.PI)); L.a = 1; L.y = b * alto * .035; L.s = 1 - b * .12; L.p = 1 - Math.sin(Math.min(1, k * 3.2) * Math.PI) * .035 }
-    if (t < FIN) { paint(true); requestAnimationFrame(f) } else dropFin(true)
+    if (t < FIN) { pintaCaida(); requestAnimationFrame(f) } else dropFin(true)
   })(t0)
 }
 function roomCount(k) { const n = G.filter(g => g.room === k); return [n.filter(isDone).length, n.length] }
 const cnt_ = ([d, n]) => n ? `${d}/${n}` : "";
 function pins() {
   const P = stageEl.querySelector("#pins"); P.innerHTML = Object.keys(ROOMS).filter(k => vistaDe(k) === S.vista).map(k => { const r = ROOMS[k];
-    return `<button type="button" class="rl ${S.room ? "" : "on"}" data-room="${k}" style="left:${r.c[0]}px;top:${r.c[1] - 30}px"><span>${r.name}<i>${cnt_(roomCount(k))}</i></span></button>` }).join("") +
+    return `<button type="button" class="rl ${S.room ? "" : "on"}" data-room="${k}" style="left:${(r.e || r.c)[0]}px;top:${(r.e || r.c)[1] - 30}px"><span>${r.name}<i>${cnt_(roomCount(k))}</i></span></button>` }).join("") +
     G.filter(enVista).map(g => { const p = pct(g), d = p >= 1; return `<button type="button" class="pin ${d ? "done" : p > 0 ? "part" : ""} ${S.room === g.room ? "on" : ""}" data-gift="${g.id}" data-pinroom="${g.room}" style="left:${g.at[0]}px;top:${g.at[1]}px;--p:${p * 100}%" aria-label="${esc(g.name)}"><span>${d ? CHECK : ""}</span><b>${esc(g.name)}</b></button>` }).join("");
 }
 function stageState() { $("#back").classList.toggle("on", !!S.room); $("#peek").style.display = S.room ? "none" : "" }
@@ -618,7 +638,7 @@ function playPending() {
   const p = S.pending; if (!p) return; S.pending = null; const g = byId(p.id); if (!g) return; const inCasa = mode() === "guest" && S.tab === "casa";
   if (lvl[g.key] && !inCasa) { lvl[g.key].a = target(g); lvl[g.key].k = 1; paint() }
   if (!inCasa) return; refreshUnder();
-  const enCasa = g.at && PUESTOS[g.key], aviso_ = () => toast(p.to >= 1 ? enCasa ? `${g.name}: ya está en la casa.` : `${g.name}: listo.` : enCasa ? "Tu aporte ya se sumó. Llega a la casa cuando se complete." : "Tu aporte quedó anotado.");
+  const enCasa = g.at && OBJ[g.key], aviso_ = () => toast(p.to >= 1 ? enCasa ? `${g.name}: ya está en la casa.` : `${g.name}: listo.` : enCasa ? "Tu aporte ya se sumó. Llega a la casa cuando se complete." : "Tu aporte quedó anotado.");
   if (!enCasa || reduce) { if (lvl[g.key]) { lvl[g.key].a = target(g); lvl[g.key].k = 1; paint() } return aviso_() }
   llegaRegalo(g, p.from, p.to, ok => ok && aviso_())
 }
