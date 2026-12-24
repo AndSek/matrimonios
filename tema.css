@@ -177,3 +177,6 @@ body[data-modo=guest] .gift.dib{background:color-mix(in srgb,var(--cof) 13%,var(
 @media (min-width:980px){.mira .sheet{max-height:92vh}}
 body[data-modo=couple] #view .box .btn.sec,#sheet .box .btn.sec{background:#fff}
 p>.lnk,.aviso .lnk{padding:0 4px;min-height:0}
+.gfila{gap:8px;padding:6px 0}
+.row.gfila>.grow{padding:0;flex-direction:row;align-items:center;gap:12px;min-height:52px;text-align:left}
+.gfila .xr{flex:none;background:none}
