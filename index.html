@@ -7,6 +7,7 @@
 <title>Lista de novios</title>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="pc.css">
 </head>
 <body>
 <header class="proto">
@@ -14,6 +15,10 @@
   <div class="seg" id="modes" role="group" aria-label="Cómo lo ves"><span class="thumb"></span>
     <button type="button" data-as="couple">Novios</button><button type="button" data-as="guest">Invitado</button></div>
 </header>
+<aside id="lado" aria-label="Menú">
+  <div class="stack busca"><input type="search" class="solo" id="lbusca" placeholder="Buscar" aria-label="Buscar una función o un invitado" autocomplete="off"><div id="lres"></div></div>
+  <nav id="ladonav" aria-label="Todas las secciones"></nav>
+</aside>
 <main id="view"></main>
 <nav id="nav" aria-label="Secciones"></nav>
 <div class="scrim" id="scrim"></div>
@@ -28,6 +33,7 @@
 <script src="gestion.js"></script>
 <script src="organiza.js"></script>
 <script src="dia.js"></script>
+<script src="pc.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
