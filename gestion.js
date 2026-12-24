@@ -1,5 +1,5 @@
 /* Lo que ordena la lista de invitados: pegarla completa, hasta cuándo confirman y qué se les pregunta, cuánto cuesta y la hoja para la banquetera.
-   W.limite: fecha tope para confirmar. W.preguntas: { dieta, bus, busn, aloja, alojan }. W.costos (solo novios): { comida, fiesta, mesa, minimo, fijos: [[nombre, monto]] }.
+   W.limite: fecha tope para confirmar. W.preguntas: { dieta, bus, busn, aloja, alojan, off: lo apagado, ver usar.js }. W.costos (solo novios): { comida, fiesta, mesa, minimo, fijos: [[nombre, monto]] }.
    En cada invitado, extra: { d, dt, p, pt, bus, aloja }: d y p son las dietas de él y de su pareja, dt y pt sus alergias. */
 const DIETA = { vegetariana: "Vegetariana", vegana: "Vegana", gluten: "Sin gluten", lactosa: "Sin lactosa" };
 const PR = () => W.preguntas || (W.preguntas = { dieta: true });
@@ -140,7 +140,7 @@ const quienL = k => k === "vans" ? VANS().map(v => [v.nombre, `Desde ${v.desde}$
 function quienSheet(k) { const l = quienL(k), n = k === "vans" ? 0 : k === "dieta" ? l.length : nP(vanSi().filter(g => (g.extra || {})[k] === "si")); S.quien = k; openSheet(`<div class="stack"><div><h2>${QUIEN[k]}</h2>${n ? `<p class="muted">${pers(n)}</p>` : ""}</div>${l.length ? `<div class="rows">${l.map(([n, s]) => `<div class="row" style="min-height:48px"><span class="grow"><b>${esc(n)}</b>${s ? `<span class="muted">${esc(s)}</span>` : ""}</span></div>`).join("")}</div><button type="button" class="btn pri" id="copiaquien">Copiar la lista</button>` : `<p class="muted">Todavía nadie.</p>`}</div>`) }
 const confirmarTxt = (f = sinConfirmar().length) => limiteOk() ? `Hasta el ${largo(W.limite)}. ${!INV().length ? plazo() : f ? `${f === 1 ? "Falta 1" : `Faltan ${f}`} por confirmar` : "Ya confirmaron todos"}` : "Pon la fecha tope y elige qué preguntar";
 function mensajeRec(g, link) {
-  const dos = conPareja(g), quien = `${g.nombre}${dos && g.pareja ? ` ${yo(g.pareja)} ${g.pareja}` : ""}`, tope = limiteOk() && quedan() >= 0 ? ` Necesitamos saberlo hasta el ${largo(W.limite)}, para la comida y las mesas.` : " Lo necesitamos para la comida y las mesas.";
+  const dos = conPareja(g), quien = `${g.nombre}${dos && g.pareja ? ` ${yo(g.pareja)} ${g.pareja}` : ""}`, tope = limiteOk() && quedan() >= 0 ? ` Necesitamos saberlo hasta el ${largo(W.limite)}, para la comida${usa("mesas") ? " y las mesas" : ""}.` : ` Lo necesitamos para la comida${usa("mesas") ? " y las mesas" : ""}.`;
   return `Hola, ${punto(quien)} Nos falta ${dos ? "su" : "tu"} confirmación para nuestro matrimonio, el ${fdate()}.${tope}\n\n${dos ? "Pueden" : "Puedes"} confirmar acá: ${link}\n\nUn abrazo,\n${W.a} ${yo(W.b)} ${W.b}`
 }
 
@@ -154,7 +154,7 @@ function cuentas() {
   return { c, f, m, qc, qf, m2, hoy: costo(c, f, m), todos: costo(c + qc, f + qf, m2), mesa: costo(c + W.sillas, f, m + 1) - costo(c, f, m) }
 }
 const nQ = l => l.reduce((s, g) => s + 1 + +conPareja(g), 0);
-const hayCosto = () => { const k = KO(); return !!(k.comida || k.fiesta || k.mesa || k.fijos.some(x => x[1])) };
+const hayCosto = () => { const k = KO(); return usa("costo") && !!(k.comida || k.fiesta || k.mesa || k.fijos.some(x => x[1])) };
 const costoTxt = () => hayCosto() ? `${clp(cuentas().hoy)} con los que ya confirmaron` : "Pon los precios y se calcula solo";
 /* corto: el total y qué pasa si cambia la cantidad, para Plata. Completo: además, de dónde sale */
 function costoRes(corto) {
@@ -178,7 +178,7 @@ function costoHTML() {
 
 /* ---------- hoja para la banquetera ---------- */
 function hoja() {
-  const n = cnt(), ms = (W.mesas && W.mesas.lista ? MS().lista : []).filter(m => m.nov || enMesa(m.id).length), hay = INV().some(g => g.mesa), sin = seatable().filter(g => !ms.some(m => m.id === g.mesa)), D_ = conDieta(), tot = {};
+  const n = cnt(), ms = (W.mesas && W.mesas.lista ? MS().lista : []).filter(m => m.nov || enMesa(m.id).length), hay = usa("mesas") && INV().some(g => g.mesa), sin = seatable().filter(g => !ms.some(m => m.id === g.mesa)), D_ = conDieta(), tot = {};
   D_.forEach(x => { x.k.forEach(k => tot[DIETA[k]] = (tot[DIETA[k]] || 0) + 1); if (x.t) tot["Con alergias u otra indicación"] = (tot["Con alergias u otra indicación"] || 0) + 1 });
   const nm = g => { const m = ms.find(x => x.id === g.mesa); return m && hay ? nombreMesa(m) : "" };
   return { n, c: n.comida + 2, sin, hay, tot: Object.entries(tot), dietas: D_.map(x => ({ n: x.n, que: x.que, de: x.de, m: nm(x.g) })), mesas: hay ? ms.map(m => ({ n: m.n && !m.nov ? `${mesaNum(m)}, ${m.n}` : nombreMesa(m), p: ocupa(m), q: [...(m.nov ? [`${W.a} ${yo(W.b)} ${W.b}`] : []), ...enMesa(m.id).map(g => g.nombre + (seats(g) > 1 ? ` ${yo(g.pareja || "")} ${g.pareja || "su pareja"}` : "") + (g.respuesta === "quizas" ? " (tal vez)" : ""))] })) : [] }
@@ -192,7 +192,7 @@ function banqueteraHTML() {
   <div><h3>Matrimonio de ${novios()}</h3><p class="muted">${cap(fdate())}. ${W.lugar ? `${esc(W.lugar)}. ` : ""}Al ${hoyL()}.</p></div>
   <div class="kpis tres">${t(h.c, "A la comida, con los novios")}${t(h.n.fiesta, "Solo a la fiesta")}${t(h.n.faltan, "Por confirmar")}</div>
   ${lados(`${hs.length ? `<div><h3>Horario</h3><div class="sched">${hs.map(([a, b]) => `<b>${esc(a)}</b><span>${esc(b)}</span>`).join("")}</div></div>` : ""}
-  <div><h3>Dietas y alergias</h3>${h.dietas.length ? `<p class="muted" style="margin-top:4px">${h.tot.map(([k, v]) => `${esc(k)}: ${v}`).join(". ")}.</p><div class="rows" style="margin-top:6px">${h.dietas.map(x => `<div class="row baja"><span class="grow"><b>${esc(x.n)}</b><span class="muted">${esc([x.que, x.de].filter(Boolean).join(". "))}</span></span><span class="muted">${esc(x.m) || (h.hay ? "Sin mesa" : "")}</span></div>`).join("")}</div>` : `<p class="muted" style="margin-top:4px">Nadie ha avisado de alguna.</p>`}</div>`, `<div><h3>Mesas</h3>${h.hay ? `<div class="hmesas">${h.mesas.map(m => `<div><p><b>${esc(m.n)}</b> <span class="muted num">${pers(m.p)}</span></p><p class="muted">${m.q.map(esc).join(", ")}</p></div>`).join("")}${sinM ? `<div><p><b>Sin mesa</b> <span class="muted num">${pers(sinM)}</span></p><p class="muted">${h.sin.map(g => conQuien(g)).join(", ")}</p></div>` : ""}</div><button type="button" class="btn sec noimp" data-tab="mesas" style="margin-top:14px">Ver las mesas y el plano</button>` : `<p class="muted" style="margin:4px 0 12px">Todavía no reparten a los invitados.</p><button type="button" class="btn sec noimp" data-tab="mesas">Armar las mesas</button>`}</div>`)}</div>`
+  <div><h3>Dietas y alergias</h3>${h.dietas.length ? `<p class="muted" style="margin-top:4px">${h.tot.map(([k, v]) => `${esc(k)}: ${v}`).join(". ")}.</p><div class="rows" style="margin-top:6px">${h.dietas.map(x => `<div class="row baja"><span class="grow"><b>${esc(x.n)}</b><span class="muted">${esc([x.que, x.de].filter(Boolean).join(". "))}</span></span><span class="muted">${esc(x.m) || (h.hay ? "Sin mesa" : "")}</span></div>`).join("")}</div>` : `<p class="muted" style="margin-top:4px">Nadie ha avisado de alguna.</p>`}</div>`, !usa("mesas") ? "" : `<div><h3>Mesas</h3>${h.hay ? `<div class="hmesas">${h.mesas.map(m => `<div><p><b>${esc(m.n)}</b> <span class="muted num">${pers(m.p)}</span></p><p class="muted">${m.q.map(esc).join(", ")}</p></div>`).join("")}${sinM ? `<div><p><b>Sin mesa</b> <span class="muted num">${pers(sinM)}</span></p><p class="muted">${h.sin.map(g => conQuien(g)).join(", ")}</p></div>` : ""}</div><button type="button" class="btn sec noimp" data-tab="mesas" style="margin-top:14px">Ver las mesas y el plano</button>` : `<p class="muted" style="margin:4px 0 12px">Todavía no reparten a los invitados.</p><button type="button" class="btn sec noimp" data-tab="mesas">Armar las mesas</button>`}</div>`)}</div>`
 }
 function hojaTexto() {
   const h = hoja(), sinM = personas(h.sin), hs = (W.horario || []).filter(x => x[0] || x[1]);

@@ -139,6 +139,7 @@ const LOCAL = (() => {
     mat_aportar({ p_slug, p_disp, p_datos }) {
       const d = rd(), w = get(d, p_slug), g = w.regalos.find(x => x.id === p_datos.regalo_id) || err("Ese regalo ya no está en la lista.");
       if (!w.modo_prueba) err("Los pagos todavía no están activos.");
+      if (((w.preguntas || {}).off || {}).milista) err("Los novios ya no usan la lista de regalos.");
       const col = p_datos.colecta_id ? (w.colectas || []).find(c => c.id === p_datos.colecta_id && c.regalo_id === g.id) || err("Ese grupo ya no existe.") : null;
       const monto = Math.round(+p_datos.monto), falta = g.precio - recibido(w, g.id);
       if (!(monto >= 1000)) err("El monto mínimo es $1.000.");
@@ -160,8 +161,8 @@ const LOCAL = (() => {
     mat_colecta_ver({ p_slug, p_id }) { const w = get(rd(), p_slug); return colecta(w, (w.colectas || []).find(c => c.id === p_id) || err("No encontramos ese regalo grupal.")) },
     /* lo que ve el encargado del día con su link: programa y contactos, sin plata ni invitados */
     mat_encargado({ p_slug, p_llave }) {
-      const w = get(rd(), p_slug), p = w.plan || {}, e = p.enc || {}; if (!p_llave || e.k !== p_llave) err("Este link ya no sirve. Pídeles uno nuevo a los novios.");
-      return { m: Object.fromEntries(["slug", "a", "b", "fecha", "color", "letra", "lugar", "direccion", "ejemplo"].map(k => [k, w[k]])), nombre: e.n || "", minuto: p.minuto || [], contactos: (p.prov || []).filter(x => x.f).map(x => ({ n: x.n, c: x.c, f: x.f })) };
+      const w = get(rd(), p_slug), p = w.plan || {}, e = p.enc || {}, off = (w.preguntas || {}).off || {}; if (!p_llave || e.k !== p_llave || off.encargado) err("Este link ya no sirve. Pídeles uno nuevo a los novios.");
+      return { m: Object.fromEntries(["slug", "a", "b", "fecha", "color", "letra", "lugar", "direccion", "ejemplo"].map(k => [k, w[k]])), nombre: e.n || "", minuto: off.minuto ? null : p.minuto || [], contactos: (off.proveedores ? [] : p.prov || []).filter(x => x.f).map(x => ({ n: x.n, c: x.c, f: x.f })) };
     },
     /* un viaje por invitado. Sin "desde", lo quita */
     mat_van_guardar({ p_slug, p_datos }) {
