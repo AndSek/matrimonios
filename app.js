@@ -762,7 +762,7 @@ function responde(r, ac) {
   const y = D.yo, nombre = y ? y.nombre : $("#rname").value.trim(); if (!nombre) { $("#rname").focus(); return toast("Escribe tu nombre para responder.") }
   S.conf = { nombre, respuesta: r, acompanantes: ac, pareja: "" }; conExtra(y); if (r === "quizas") return confirma();
   openSheet(`<div class="stack"><h2>${r === "no" ? "¿Confirmas que no puedes ir?" : ac ? "¿Confirmas que van los dos?" : y && y.mas_uno ? "¿Confirmas que vas sin pareja?" : "¿Confirmas que vas?"}</h2>
-    ${!ac ? "" : y.pareja ? `<p>Vas con ${esc(y.pareja)}.</p>` : parejaCampo("")}
+    ${!ac ? "" : y.pareja ? `<p>Vas con ${punto(esc(y.pareja))}</p>` : parejaCampo("")}
     ${r === "si" ? preguntasHTML(y, ac, y && y.pareja) : ""}
     <p class="muted">Al confirmar, tu respuesta queda cerrada: con ella ${novios()} arman las mesas y la comida. Si después algo cambia, les puedes pedir el cambio desde acá.</p>
     <button type="button" class="btn pri" id="confirmo">Confirmo</button><button type="button" class="btn txt" id="noaun">Todavía no</button></div>`)

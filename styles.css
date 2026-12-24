@@ -574,5 +574,5 @@ span.tick[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#
   .hmesas>div{break-inside:avoid;margin-bottom:10px}
   .hoja .rows{display:block;columns:2;column-gap:28px}
   .hoja .row.baja{break-inside:avoid;min-height:0;padding:5px 0;border-top:0}
-  .hoja .sched>*{padding:4px 0}
+  .hoja .sched>*{padding-top:4px;padding-bottom:4px}
 }
