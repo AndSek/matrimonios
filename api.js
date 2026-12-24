@@ -42,10 +42,10 @@ const LOCAL = (() => {
     mat_ejemplo() {
       const d = rd(), slug = "ejemplo-" + uid().slice(0, 4), clave = uid().replace(/-/g, ""), t = n => new Date(Date.now() - n * 864e5).toISOString();
       const f = new Date(Date.now() + (83 + (13 - new Date(Date.now() + 83 * 864e5).getUTCDay()) % 7) * 864e5).toISOString().slice(0, 10);
-      const R = [["sofa", "living", "Sofá", 1200000, 1], ["tele", "living", "Televisor", 650000, 1], ["centro", "living", "Mesa de centro", 120000, 0], ["planta", "living", "Plantas", 35000, 0],
-        ["comedor", "cocina", "Mesa y sillas de comedor", 900000, 1], ["vajilla", "cocina", "Vajilla y copas", 160000, 0], ["horno", "cocina", "Horno y encimera", 700000, 1], ["tetera", "cocina", "Tetera", 30000, 0],
+      const R = [["sofa", "living", "Sofá", 1200000, 1], ["tele", "living", "Televisor", 650000, 1], ["centro", "living", "Mesa de centro", 120000, 0], ["planta", "living", "Plantas", 35000, 0], ["sillon", "living", "Sillón", 280000, 1],
+        ["comedor", "cocina", "Mesa y sillas de comedor", 900000, 1], ["vajilla", "cocina", "Vajilla y copas", 160000, 0], ["horno", "cocina", "Cocina y horno", 700000, 1], ["tetera", "cocina", "Tetera", 30000, 0], ["refrigerador", "cocina", "Refrigerador", 750000, 1], ["batidora", "cocina", "Batidora", 160000, 0], ["tocadiscos", "estar", "Tocadiscos", 140000, 0],
         ["cama", "dorm", "Cama", 900000, 1], ["veladores", "dorm", "Lámparas de velador", 70000, 0], ["alfombra", "dorm", "Alfombra", 250000, 0], ["escritorio", "pieza", "Escritorio", 300000, 0],
-        ["toallas", "bano", "Juego de toallas", 60000, 0], ["sofacama", "estar", "Sofá cama", 600000, 1], ["lavadora", "logia", "Lavadora", 550000, 1], ["parrilla", "terraza", "Parrilla", 350000, 1], ["viaje", "terraza", "Luna de miel", 2500000, 1],
+        ["toallas", "bano", "Juego de toallas", 60000, 0], ["sofacama", "estar", "Sofá cama", 600000, 1], ["lavadora", "logia", "Lavadora", 550000, 1], ["parrilla", "patio", "Parrilla", 350000, 1], ["viaje", "entrada", "Luna de miel", 2500000, 1],
         ["mesapatio", "patio", "Comedor de exterior", 450000, 1], ["quitasol", "patio", "Quitasol", 90000, 0], ["reposeras", "jardin", "Reposeras", 220000, 1], ["fogon", "jardin", "Fogón", 130000, 0], ["hamaca", "jardin", "Hamaca", 110000, 0], ["cortadora", "jardin", "Cortadora de pasto", 180000, 0]
       ].map(([clave, pieza, nombre, precio, ev]) => ({ id: uid(), clave, pieza, nombre, precio, entre_varios: !!ev }));
       const rid = k => R.find(r => r.clave === k).id;
