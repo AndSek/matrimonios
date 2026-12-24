@@ -151,7 +151,7 @@
   body[data-modo=guest] #nav button{min-width:0;flex:none;padding:0 16px;height:44px;justify-content:center;font-size:15px}
   body[data-modo=guest] #nav button:hover{color:var(--cof)}
   body[data-modo=guest] .col.wide{max-width:1184px;padding-top:40px}
-  body[data-modo=guest] #view .box>.btn.sec{width:auto;align-self:flex-start;padding:0 24px;background:rgba(255,255,255,.14)}
+  body[data-modo=guest] #view .box>.btn.sec{width:auto;align-self:flex-start;padding:0 24px}
   body[data-modo=guest] .sheet .shot{aspect-ratio:auto;height:min(26vh,230px)}
   .stage{max-width:calc(100vh - 200px)!important}
   body[data-modo=guest] #view .vitrina .gift{transition:transform .2s var(--ease),filter .2s}

@@ -43,6 +43,9 @@ body[data-modo=guest] .proto .thumb{background:var(--cof)}
 body[data-modo=guest] .proto .seg button[aria-pressed=true]{color:var(--cov)}
 body[data-modo=guest] #view :is(.btn.pri,.chip[aria-pressed=true],.rsvp button[aria-pressed=true],.rsvp .pri,.vote[aria-pressed=true]){background:var(--coa);color:var(--cot);border-color:transparent}
 body[data-modo=guest] #view .btn{border-radius:27px;min-height:54px}
+body[data-modo=guest] #view .box .btn.sec{background:rgba(255,255,255,.14)}
+body[data-modo=guest] #view .box .f input{background:rgba(255,255,255,.12)}
+body[data-modo=guest] #view .box .lnk{padding-left:0}
 body[data-modo=guest] #view .chip{border-radius:20px}
 body[data-modo=guest] #view .rsvp button{border-radius:26px;min-height:52px;background:none;border:1.5px solid var(--line)}
 body[data-modo=guest] #view .bar{background:var(--line)}
