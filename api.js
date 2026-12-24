@@ -11,7 +11,7 @@ const LOCAL = (() => {
   const get = (d, slug) => d.m[slug] || err("No encontramos ese matrimonio.");
   const own = (d, slug, clave) => { const w = get(d, slug); if (w.clave !== clave) err("Este link no permite editar."); return w };
   const slugify = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "novios";
-  const CAMPOS = ["a", "b", "fecha", "diseno", "color", "letra", "lugar", "direccion", "dress", "nota", "horario", "historia", "parte", "mensaje_gracias", "sillas", "guia", "limite", "preguntas", "faq", "mesas", "costos", "plan"];
+  const CAMPOS = ["a", "b", "fecha", "diseno", "color", "letra", "lugar", "direccion", "dress", "nota", "horario", "historia", "parte", "mensaje_gracias", "sillas", "guia", "limite", "preguntas", "faq", "avisos", "album", "mesas", "costos", "plan"];
   const SOLO_NOVIOS = ["mesas", "costos", "plan"];
   const recibido = (w, id) => w.aportes.filter(x => x.regalo_id === id).reduce((s, x) => s + x.monto, 0);
   /* "si" y "no" cierran la respuesta del invitado; "quizas" sigue abierta */
@@ -21,6 +21,11 @@ const LOCAL = (() => {
   const limpia = (x, dos) => { x = x && typeof x === "object" ? x : {}; const l = v => DIETAS.filter(k => Array.isArray(v) && v.includes(k)), sn = v => v === "si" || v === "no" ? v : ""; return { d: l(x.d), dt: txt(x.dt, 120), p: dos ? l(x.p) : [], pt: dos ? txt(x.pt, 120) : "", bus: sn(x.bus), aloja: sn(x.aloja) } };
   /* cada grupo junta su regalo con su propio link: qué regalan, cuánto llevan y entre cuántos, sin nombres */
   const colecta = (w, c) => { const l = w.aportes.filter(x => x.colecta_id === c.id); return { id: c.id, nombre: c.nombre, regalo_id: c.regalo_id, quien: c.quien, total: l.reduce((s, x) => s + x.monto, 0), n: l.length } };
+  /* los viajes que ofrecen los invitados: los ven los novios y quien entró con su link y confirmó */
+  const vans = (w, yo) => (w.vans || []).map(v => ({ v, i: w.invitados.find(x => x.id === v.inv) })).filter(x => x.i && x.i.respuesta === "si").map(({ v, i }) => ({ id: v.id, nombre: i.nombre, desde: v.desde, hora: v.hora, puestos: v.puestos, fono: v.fono, mio: v.inv === yo }));
+  const hoyCl = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date());
+  const mesaDe = (w, id) => { const l = w.mesas && w.mesas.lista || [], m = l.find(x => x.id === id); return m ? m.n || (m.nov ? "Mesa de los novios" : `Mesa ${l.filter(x => !x.nov).indexOf(m) + 1}`) : `Mesa ${id}` };
+  const conEl = (w, i, id) => [...(id === 200 ? [`${w.a} y ${w.b}`] : []), ...w.invitados.filter(x => x.mesa === id && x.id !== i.id && x.respuesta === "si").map(x => x.nombre + (x.acompanantes && x.pareja ? " y " + x.pareja : ""))];
   const fono = v => txt(v, 40).replace(/\D/g, "").slice(0, 15);
   function vista(w, disp, priv) {
     const m = {}; ["slug", ...CAMPOS, "modo_prueba", "ejemplo"].forEach(k => { if (!SOLO_NOVIOS.includes(k) || priv) m[k] = w[k] });
@@ -33,6 +38,7 @@ const LOCAL = (() => {
     if (priv) {
       o.aportes = w.aportes.map(x => ({ id: x.id, regalo_id: x.regalo_id, regalo: (w.regalos.find(g => g.id === x.regalo_id) || {}).nombre || "", nombre: x.nombre, monto: x.monto, saludo: x.saludo, agradecido: x.agradecido, estado: x.estado, creado: x.creado, colecta_id: x.colecta_id || null }));
       o.invitados = w.invitados.map(i => ({ mas_uno: false, invitado_a: "comida", pareja: "", cambio: null, fono: "", extra: {}, espera: 0, por: "", capitan: null, en: false, ...i }));
+      o.vans = vans(w, "");
       o.colectas = (w.colectas || []).map(c => ({ id: c.id, nombre: c.nombre, regalo_id: c.regalo_id, quien: c.quien }));
     }
     return o;
@@ -43,7 +49,7 @@ const LOCAL = (() => {
       if (!a || !b) err("Faltan los nombres de los novios.");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p_datos.fecha || "")) err("Falta la fecha del matrimonio.");
       const d = rd(), slug = slugify(a + " y " + b) + "-" + uid().slice(0, 4), clave = uid().replace(/-/g, "") + uid().replace(/-/g, "");
-      d.m[slug] = { slug, clave, a, b, fecha: p_datos.fecha, diseno: null, color: null, letra: null, lugar: "", direccion: "", dress: "", nota: "", horario: [], historia: {}, parte: {}, mensaje_gracias: "", sillas: 8, mesas: null, guia: {}, limite: "", preguntas: { dieta: true }, faq: [], costos: {}, plan: {}, colectas: [], modo_prueba: true, regalos: [], aportes: [], invitados: [], canciones: [] };
+      d.m[slug] = { slug, clave, a, b, fecha: p_datos.fecha, diseno: null, color: null, letra: null, lugar: "", direccion: "", dress: "", nota: "", horario: [], historia: {}, parte: {}, mensaje_gracias: "", sillas: 8, mesas: null, guia: {}, limite: "", preguntas: { dieta: true }, faq: [], avisos: [], album: "", costos: {}, plan: {}, colectas: [], vans: [], modo_prueba: true, regalos: [], aportes: [], invitados: [], canciones: [] };
       wr(d); return { slug, clave };
     },
     /* Solo modo local: arma una lista de ejemplo para mostrar la app. Todo es inventado y la app lo dice. */
@@ -54,7 +60,7 @@ const LOCAL = (() => {
         ["comedor", "cocina", "Mesa y sillas de comedor", 900000, 1], ["vajilla", "cocina", "Vajilla y copas", 160000, 0], ["horno", "cocina", "Cocina y horno", 700000, 1], ["tetera", "cocina", "Tetera", 30000, 0], ["refrigerador", "cocina", "Refrigerador", 750000, 1], ["batidora", "cocina", "Batidora", 160000, 0], ["tocadiscos", "estar", "Tocadiscos", 140000, 0],
         ["cama", "dorm", "Cama", 900000, 1], ["veladores", "dorm", "Lámparas de velador", 70000, 0], ["alfombra", "dorm", "Alfombra", 250000, 0], ["escritorio", "pieza", "Escritorio", 300000, 0],
         ["toallas", "bano", "Juego de toallas", 60000, 0], ["sofacama", "estar", "Sofá cama", 600000, 1], ["lavadora", "logia", "Lavadora", 550000, 1], ["parrilla", "patio", "Parrilla", 350000, 1], ["viaje", "entrada", "Luna de miel", 2500000, 1],
-        ["mesapatio", "patio", "Comedor de exterior", 450000, 1], ["quitasol", "patio", "Quitasol", 90000, 0], ["reposeras", "jardin", "Reposeras", 220000, 1], ["fogon", "jardin", "Fogón", 130000, 0], ["hamaca", "jardin", "Hamaca", 110000, 0], ["cortadora", "jardin", "Cortadora de pasto", 180000, 0]
+        ["mesapatio", "patio", "Comedor de exterior", 450000, 1], ["quitasol", "patio", "Quitasol", 90000, 0], ["reposeras", "jardin", "Reposeras", 220000, 1], ["fogon", "jardin", "Fogón", 130000, 0], ["hamaca", "jardin", "Hamaca", 110000, 0], ["cortadora", "jardin", "Cortadora de pasto", 180000, 0], [null, "viaje", "Una noche de hotel", 120000, 1], [null, "viaje", "Una cena para dos", 60000, 0], [null, "gusto", "Clases de cocina", 90000, 1]
       ].map(([clave, pieza, nombre, precio, ev]) => ({ id: uid(), clave, pieza, nombre, precio, entre_varios: !!ev }));
       const COL = uid(), rid = k => R.find(r => r.clave === k).id;
       const A = [["sofa", "Papás de la novia", 500000, "Con todo el cariño."], ["sofa", "Los del trabajo", 400000, ""], ["centro", "Tía Paula", 120000, "Para los cafés de domingo."], ["planta", "Primo chico", 35000, ""], ["comedor", "Primos", 250000, ""],
@@ -83,6 +89,7 @@ const LOCAL = (() => {
         historia: { caps: [{ t: "Cómo nos conocimos", x: "Acá va el texto que escriben los novios: cómo se conocieron, en sus palabras." }, { t: "El primer viaje", x: "Acá va el segundo capítulo. Se abre cuando el invitado responde la pregunta." }, { t: "Un mensaje para ti", x: "Acá va el agradecimiento que los novios dejan para cada invitado." }], trivia: { q: "¿Dónde fue la primera cita?", ops: ["En un asado", "En la playa", "En un matrimonio"], ok: 2 } },
         parte: { na: "Catalina", nb: "Nicolás", aa: "Rojas Soto", ab: "Silva Bravo", pa1: "Andrés Rojas Fuentes", pa2: "Carmen Soto Vidal", pb1: "Pedro Silva Lagos", pb2: "Elena Bravo Ríos", tipo: "Religiosa", rec: "", recdir: "", rsvp: "", pie: "Santiago, " + new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(new Date()) },
         mensaje_gracias: "", sillas: 8, mesas: { grupos: GR }, guia: { mandada: true, reserva: true, ropa: true, horac: true }, colectas: [{ id: COL, nombre: "Compañeros de la oficina", regalo_id: rid("refrigerador"), quien: "Andrea", disp: "ejemplo" }], plan: PLAN,
+        avisos: [{ id: "aviso1", t: "Cambió la entrada al estacionamiento: ahora es por la calle de atrás.", f: t(2).slice(0, 10) }], album: "", vans: [["Viña del Mar", "15:00", 3], ["Plaza de Ñuñoa", "16:10", 2]].map(([desde, hora, puestos], k) => ({ id: uid(), inv: I.filter(i => i.respuesta === "si")[12 + k * 9].id, desde, hora, puestos, fono: "56900000000" })),
         faq: [["¿Hay estacionamiento?", "Sí, dentro del lugar y sin costo."], ["¿Hasta qué hora es la fiesta?", "Hasta las 3:00."]], limite: new Date(Date.parse(f) - 25 * 864e5).toISOString().slice(0, 10), preguntas: { dieta: true, bus: true, busn: "Sale a las 16:00 desde el metro y vuelve a las 3:00.", aloja: true, alojan: "Hay cabañas al lado del lugar." },
         costos: { comida: 60000, fiesta: 18000, mesa: 25000, minimo: 0, fijos: [["Arriendo del lugar", 2500000], ["Música", 900000], ["Fotos", 800000]] }, modo_prueba: true, regalos: R, aportes: A, invitados: I, canciones: C };
       wr(d); return { slug, clave };
@@ -93,7 +100,10 @@ const LOCAL = (() => {
       if (i) {
         /* por quiénes confirma además de sí mismo, y su mesa si lo eligieron capitán */
         o.yo.cargo = w.invitados.filter(x => x.por === i.id && !x.espera).map(x => ({ id: x.id, clave: x.clave, nombre: x.nombre, mas_uno: !!x.mas_uno, invitado_a: x.invitado_a || "comida", respuesta: x.respuesta, acompanantes: x.acompanantes, pareja: x.pareja || "", extra: x.extra || {}, cambio: x.cambio || null }));
-        const c = i.capitan; o.yo.capitan = c && i.respuesta === "si" && i.mesa === c.m ? { e: c.e, n: c.n, con: w.invitados.filter(x => x.mesa === c.m && x.id !== i.id && x.respuesta === "si").map(x => x.nombre + (x.acompanantes && x.pareja ? " y " + x.pareja : "")) } : null;
+        const c = i.capitan; o.yo.capitan = c && i.respuesta === "si" && i.mesa === c.m ? { e: c.e, n: c.n, con: conEl(w, i, c.m) } : null;
+        /* su mesa se muestra recién el día del matrimonio, por si antes la cambian */
+        o.yo.mesa = i.respuesta === "si" && i.mesa && hoyCl() >= w.fecha && (w.preguntas || {}).mesa !== false ? { n: mesaDe(w, i.mesa), con: conEl(w, i, i.mesa) } : null;
+        if (i.respuesta === "si" && (w.preguntas || {}).vans !== false) o.vans = vans(w, i.id);
       }
       return o;
     },
@@ -148,6 +158,16 @@ const LOCAL = (() => {
     mat_encargado({ p_slug, p_llave }) {
       const w = get(rd(), p_slug), p = w.plan || {}, e = p.enc || {}; if (!p_llave || e.k !== p_llave) err("Este link ya no sirve. Pídeles uno nuevo a los novios.");
       return { m: Object.fromEntries(["slug", "a", "b", "fecha", "color", "letra", "lugar", "direccion", "ejemplo"].map(k => [k, w[k]])), nombre: e.n || "", minuto: p.minuto || [], contactos: (p.prov || []).filter(x => x.f).map(x => ({ n: x.n, c: x.c, f: x.f })) };
+    },
+    /* un viaje por invitado. Sin "desde", lo quita */
+    mat_van_guardar({ p_slug, p_datos }) {
+      const d = rd(), w = get(d, p_slug), i = w.invitados.find(x => x.id === p_datos.id && x.clave === p_datos.clave), desde = txt(p_datos.desde, 60), f = fono(p_datos.fono); if (!i) err("No encontramos tu invitación."); w.vans = w.vans || [];
+      if (!desde) { w.vans = w.vans.filter(v => v.inv !== i.id); wr(d); return true }
+      if ((w.preguntas || {}).vans === false) err("Los novios apagaron los viajes compartidos.");
+      if (i.respuesta !== "si") err("Primero confirma que vas.");
+      if (f.length < 10) err("Falta tu teléfono.");
+      let v = w.vans.find(x => x.inv === i.id); if (!v) w.vans.push(v = { id: uid(), inv: i.id });
+      Object.assign(v, { desde, hora: /^\d\d:\d\d$/.test(p_datos.hora || "") ? p_datos.hora : "", puestos: Math.max(0, Math.min(20, Math.round(+p_datos.puestos || 0))), fono: f }); wr(d); return true;
     },
     mat_capitan({ p_slug, p_datos }) {
       const d = rd(), w = get(d, p_slug), i = w.invitados.find(x => x.id === p_datos.id && x.clave === p_datos.clave); if (!i || !i.capitan) err("No encontramos tu invitación.");
