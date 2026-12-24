@@ -89,7 +89,7 @@ const linea = (t, s, p) => `<div class="plus"><span class="grow"><b>${t}</b>${s 
 const conQuien = g => esc(g.nombre) + (seats(g) > 1 ? yPareja(g) : "");
 /* los puestos de una mesa: quién va en cada uno */
 const puestosDe = m => { const l = enMesa(m.id).flatMap(g => Array.from({ length: seats(g) }, (_, i) => ({ g, t: i ? g.pareja ? ini(g.pareja) : "+" : ini(g.nombre) }))); return [...l, ...Array(Math.max(0, cupo(m) - l.length - (m.nov ? 2 : 0))).fill(null)] };
-const silla = (s, css = "") => s ? `<i class="seat on ${S.recien && S.recien.has(s.g.id) ? "pop" : ""}" style="${css}--c:${grp(s.g)[1]}">${s.t}</i>` : `<i class="seat" style="${css}"></i>`;
+const silla = (s, css = "") => s ? `<i data-g="${s.g.id}" title="${conQuien(s.g)}" class="seat on ${S.recien && S.recien.has(s.g.id) ? "pop" : ""}" style="${css}--c:${grp(s.g)[1]}">${s.t}</i>` : `<i class="seat" style="${css}"></i>`;
 function mesaCard(m) {
   const u = ocupa(m), n = cupo(m), pick = S.elegidos.size, cabe = pick && libres(m) > 0, ss = puestosDe(m), q = `${u} de ${n}`, cl = `${cabe ? "can" : ""} ${u > n ? "pasada" : ""}`;
   const aria = `aria-label="${esc(nombreMesa(m))}, ${q}. ${cabe ? "Sentar acá" : "Abrir"}"`;
@@ -115,18 +115,17 @@ function mesasHTML() {
 function genteHTML() {
   const f = sinMesa(), nf = personas(f), tot = personas(seatable()) + 2, l = otras(), cab = MS().lista.reduce((s, m) => s + cupo(m), 0), hay = l.some(m => enMesa(m.id).length);
   const huecos = l.reduce((s, m) => s + Math.max(0, libres(m)), 0), falta = nf - huecos, mas = Math.ceil(falta / W.sillas), pasadas = MS().lista.filter(m => libres(m) < 0).length, ne = personas(INV().filter(g => S.elegidos.has(g.id)));
-  return `<div class="box stack">${linea("Mesas", "Sin contar la de los novios", paso("n", l.length, 1, MAXM, "mesas"))}${linea("Personas por mesa", "Cada mesa se puede cambiar aparte", paso("sillas", W.sillas, 2, 20, "personas por mesa"))}
+  return `${lados(`<div class="box stack">${linea("Mesas", "Sin contar la de los novios", paso("n", l.length, 1, MAXM, "mesas"))}${linea("Personas por mesa", "Cada mesa se puede cambiar aparte", paso("sillas", W.sillas, 2, 20, "personas por mesa"))}
     <p class="num">${pers(tot)}, contándolos a ustedes, y ${cab} puestos.${falta > 0 ? ` <b class="rojo">Faltan ${falta} puestos.</b>` : ""}${pasadas ? ` <b class="rojo">${pasadas === 1 ? "Una mesa tiene" : `${pasadas} mesas tienen`} más gente que puestos.</b>` : ""}</p>
     ${falta > 0 && l.length + mas <= MAXM ? `<button type="button" class="btn sec" data-masmesas="${mas}">Agregar ${mas} ${mas === 1 ? "mesa" : "mesas"}</button>` : ""}
     ${!hay ? `<button type="button" class="btn pri" data-reparte="1">Repartir a todos</button>` : `${nf ? `<button type="button" class="btn pri" data-reparte="">Sentar ${nf === 1 ? "a la persona que falta" : `a las ${nf} que faltan`}</button>` : ""}<button type="button" class="btn sec" data-reparte="1">Repartir de nuevo</button>`}
     ${S.antes && S.antes.slug === S.slug ? `<button type="button" class="btn txt" id="deshacer">Deshacer ${S.antes.que}</button>` : ""}</div>
-  <div class="stack">${between("<h3>Sin mesa</h3>", `<span class="muted num">${nf ? pers(nf) : ""}</span>`)}
-    ${f.length ? `<p class="muted">También puedes elegir a mano: toca a una o más personas y después su mesa.</p><div>${libresHTML(f)}</div>` : `<p class="muted">Todos tienen mesa.</p>`}</div>
-  <div class="stack">${between("<h3>Las mesas</h3>", `<button type="button" class="lnk" id="grupos">Editar los grupos</button>`)}
+  <div class="stack" id="sinmesa">${between("<h3>Sin mesa</h3>", `<span class="muted num">${nf ? pers(nf) : ""}</span>`)}
+    ${f.length ? `<p class="muted">${enPC() ? "Arrastra a cada uno a su mesa, o elige a varios y toca la mesa." : "También puedes elegir a mano: toca a una o más personas y después su mesa."}</p><div>${libresHTML(f)}</div>` : `<p class="muted">Todos tienen mesa.${enPC() ? " Para cambiar a alguien, arrástralo a otra mesa." : ""}</p>`}</div>`, `<div class="stack">${between("<h3>Las mesas</h3>", `<button type="button" class="lnk" id="grupos">Editar los grupos</button>`)}
     <div class="legend">${porGrupo(seatable()).map(([k]) => `<span><i style="--c:${GRP()[k][1]}"></i>${esc(GRP()[k][0])}</span>`).join("")}</div>
     ${mesaCard(mesaId(NOV))}<div class="tables">${l.map(mesaCard).join("")}</div></div>
   <div class="pair"><button type="button" class="btn sec" data-masmesas="1">Agregar una mesa</button><button type="button" class="btn sec" id="vaciar" ${hay ? "" : "disabled"}>Vaciar las mesas</button></div>
-  <p class="notice">Se sientan los que van a la comida, con su pareja, y los que respondieron tal vez. La mesa de los novios la eligen ustedes: el reparto no la toca.</p>
+  <p class="notice">Se sientan los que van a la comida, con su pareja, y los que respondieron tal vez. La mesa de los novios la eligen ustedes: el reparto no la toca.</p>`, "mesero")}
   ${ne ? `<div class="elige"><span><b>${pers(ne)}</b> Toca la mesa donde van.</span><button type="button" id="suelta">Soltar</button></div>` : ""}`
 }
 /* pone en la mesa a los que quepan, en el orden en que vienen */
@@ -203,13 +202,13 @@ function salaSVG(vivo) { const { w, h } = MS().sala, col = colores(), mal = vivo
   return `<rect width="${w}" height="${h}" fill="#fbfaf7"/><path d="${r}" stroke="#ece9e1" stroke-width=".03"/>${piezas().map(([k, p]) => `<g ${vivo ? `class="pz ${S.pz === k ? "sel" : ""} ${mal.has(k) ? "mal" : ""}" data-pz="${k}" tabindex="0" role="button" aria-label="${esc(NOMBRE(p))}"` : ""} transform="translate(${p.x} ${p.y})">${vivo ? (c => c.r ? `<circle class="aro" r="${c.r}"/>` : `<rect class="aro" x="${-c.w / 2 - .1}" y="${-c.h / 2 - .1}" width="${c.w + .2}" height="${c.h + .2}" rx=".2"/>`)(cuerpo(p)) : ""}${dibujo(p, col)}</g>`).join("")}<rect width="${w}" height="${h}" fill="none" stroke="#8d887c" stroke-width=".12"/>` }
 function planoHTML() {
   const m = MS(); ordenar(m.lista.every(x => x.x == null)); const { w, h } = m.sala, mal = chocan().size;
-  return `<div class="plano" id="plano" style="--w:${w};--h:${h}"><svg viewBox="0 0 ${w} ${h}" text-anchor="middle" font-family="Inter,system-ui,sans-serif">${salaSVG(1)}</svg></div>
-  <div id="pzinfo">${pzInfo(mal)}</div>
+  return `${lados(`<div class="plano" id="plano" style="--w:${w};--h:${h}"><svg viewBox="0 0 ${w} ${h}" text-anchor="middle" font-family="Inter,system-ui,sans-serif">${salaSVG(1)}</svg></div>
+  <div id="pzinfo">${pzInfo(mal)}</div>`, `
   <div class="box stack">${linea("Ancho del lugar", "En metros", paso("w", w, 6, 60, "ancho"))}${linea("Largo del lugar", "En metros", paso("h", h, 6, 80, "largo"))}
     <div><p class="muted" style="margin-bottom:8px">Agregar al plano</p><div class="chips">${Object.entries(COSAS).filter(([k]) => k === "otro" || k === "barra" || !m.cosas.some(c => c.k === k)).map(([k, v]) => `<button type="button" class="chip" data-cosa="${k}">${v[0]}</button>`).join("")}</div></div>
     <button type="button" class="btn sec" id="ordena">Ordenar las mesas solas</button></div>
   <button type="button" class="btn pri" id="mandaplano">Mandar el plano a la banquetera</button>
-  <p class="notice">Es una propuesta con medidas de referencia. Pídanle al lugar o a la banquetera el tamaño real del salón y de sus mesas, y que ellos confirmen cómo quedan.</p>`
+  <p class="notice">Es una propuesta con medidas de referencia. Pídanle al lugar o a la banquetera el tamaño real del salón y de sus mesas, y que ellos confirmen cómo quedan.</p>`, "planito")}`
 }
 function pzInfo(mal = chocan().size) {
   const p = S.pz && pieza(S.pz), av = mal ? `<p class="rojo">${S.mal ? "No caben todas con este tamaño. Agranda el lugar o usa menos mesas." : "Lo marcado en rojo está muy junto. Sepáralo para que se pueda pasar."}</p>` : "";
