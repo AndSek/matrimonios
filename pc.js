@@ -10,8 +10,8 @@ const pendientes = { invitados: () => piden().length, plata: () => pagosL().filt
 function lado() {
   const el = $("#ladonav"); if (!W || mode() !== "couple") { el.innerHTML = ""; return }
   const tema_ = raiz(S.tab), aca = k => S.tab === k ? 'aria-current="page"' : "", hijo = (k, t, c) => `<button type="button" class="${c}" data-tab="${k}" ${aca(k)}>${t}</button>`;
-  el.innerHTML = TABS.couple.map(([k, t, i]) => { const n = pendientes[k] ? pendientes[k]() : 0, abre = tema_ === k, l = MENU.find(m => m[0] === k)[1];
-    return `<div class="tema ${abre ? "abre" : ""}"><button type="button" class="t1" data-tab="${k}" ${aca(k)}>${svg(i)}<span>${t}</span>${n ? `<i class="num" title="${n === 1 ? "1 pendiente" : `${n} pendientes`}">${n}</i>` : ""}</button>${abre && l.length ? `<div class="subs">${l.map(([g, x]) => `${g ? `<p>${g}</p>` : ""}${x.map(([q, z]) => hijo(q, z, "t2") + (HIJAS[q] && (S.tab === q || PADRE[S.tab] === q) ? HIJAS[q].map(([a, b]) => hijo(a, b, "t3")).join("") : "")).join("")}`).join("")}</div>` : ""}</div>` }).join("")
+  el.innerHTML = TABS.couple.map(([k, t, i]) => { const n = pendientes[k] ? pendientes[k]() : 0, abre = tema_ === k, l = menuDe(k);
+    return `<div class="tema ${abre ? "abre" : ""}"><button type="button" class="t1" data-tab="${k}" ${aca(k)}>${svg(i)}<span>${t}</span>${n ? `<i class="num" title="${n === 1 ? "1 pendiente" : `${n} pendientes`}">${n}</i>` : ""}</button>${abre && l.length ? `<div class="subs">${l.map(([g, x]) => `${g ? `<p>${g}</p>` : ""}${x.map(([q, z]) => hijo(q, z, "t2") + (HIJAS[q] && (S.tab === q || PADRE[S.tab] === q) ? hijasDe(q).map(([a, b]) => hijo(a, b, "t3")).join("") : "")).join("")}`).join("")}</div>` : ""}</div>` }).join("")
 }
 const cierraBusca = () => { $("#lbusca").value = ""; $("#lres").innerHTML = "" };
 document.addEventListener("click", e => { if (!e.target.closest("#lado .busca") || e.target.closest("#lres button")) cierraBusca() });
