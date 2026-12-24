@@ -163,6 +163,6 @@ body[data-modo=guest] .gift.dib{background:color-mix(in srgb,var(--cof) 13%,var(
 .mira .sheet{max-height:calc(100dvh - 300px);box-shadow:0 -8px 30px rgba(0,0,0,.25)}
 .mira .stage .back{opacity:0;pointer-events:none}
 .mira .stage .pin:not(.foco){opacity:0}
-.mini{display:flex;align-items:center;gap:14px;padding-right:40px}
-.mini .th{width:64px;height:64px;flex:none}
+.gmini{display:flex;align-items:center;gap:14px;padding-right:40px}
+.gmini .th{width:64px;height:64px;flex:none}
 @media (min-width:980px){.mira .sheet{max-height:92vh}}
