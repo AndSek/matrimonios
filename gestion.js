@@ -58,7 +58,7 @@ function leeLista(texto) {
     let partes = [t]; if (!RUT.test(t) && t.includes(",")) { partes = t.split(","); const u = partes[partes.length - 1]; if (!MASUNO.test(u) && !partes.slice(0, -1).some(x => JUNTOS.test(x))) partes.splice(-1, 1, ...u.split(/\s+(?:y|e)\s+/i)) /* en "Ana, Pedro y Juan" la última "y" solo cierra la lista */ }
     partes.forEach(p => { if (/^\W*(solo |sólo )?(a la )?fiesta\W*$/i.test(p)) { if (out.length) out[out.length - 1].invitado_a = "fiesta"; return } const g = leeNombre(p), a = out[out.length - 1]; if (!g.nombre) { if (g.fono && a && !a.fono) a.fono = g.fono; else if (g.mas_uno && a && partes.length > 1) a.mas_uno = true; return } if (!/\p{L}/u.test(g.nombre)) return; g.grupo = grupo; g.invitado_a = g.invitado_a || tipo; out.push(g) })
   });
-  const ya = new Map(); INV().forEach(i => { ya.set(norma(i.nombre), "Ya está en tu lista"); if (i.pareja) ya.set(norma(i.pareja), `Ya va como pareja de ${i.nombre}`) });
+  const ya = new Map(); TODOS().forEach(i => { ya.set(norma(i.nombre), "Ya está en tu lista"); if (i.pareja) ya.set(norma(i.pareja), `Ya va como pareja de ${i.nombre}`) });
   out.forEach(g => { const k = norma(g.nombre); g.nota = ya.get(k) || (g.ojo ? "Cada invitación es para una persona o una pareja. Sepáralos en líneas distintas" : ""); g.va = !g.nota; if (!ya.has(k)) ya.set(k, "Está repetido en lo que pegaste"); if (g.pareja && !ya.has(norma(g.pareja))) ya.set(norma(g.pareja), `Ya va como pareja de ${g.nombre}`) });
   return out
 }
@@ -77,6 +77,7 @@ function pegaSheet() {
     ${contactos() ? `<button type="button" class="btn sec" id="pcont">Elegir desde mis contactos</button>` : ""}
     <label class="f">Grupo, si la lista no lo dice<select id="pgrp">${Object.entries(GRP()).reverse().map(([k, v]) => `<option value="${k}" ${P.g === k ? "selected" : ""}>${esc(v[0])}</option>`).join("")}</select></label>
     <label class="f">Invitados a, si la lista no lo dice<select id="pa"><option value="comida">Ceremonia y comida</option><option value="fiesta" ${P.a === "fiesta" ? "selected" : ""}>Ceremonia y fiesta, sin comida</option></select></label>
+    <label class="check"><input type="checkbox" id="pesp" ${P.e ? "checked" : ""}>Van a la lista de espera</label>
     <button type="button" class="btn pri" id="previsa">Revisar la lista</button></div>`)
 }
 const pegaN = () => { const l = S.pega.l.filter(g => g.va); return [l.length, l.reduce((s, g) => s + 1 + +g.mas_uno, 0)] };
@@ -90,9 +91,9 @@ function revisaSheet() {
     <div class="pie"><button type="button" class="btn pri" id="pagrega"></button><button type="button" class="btn txt" id="pvolver">Cambiar lo que pegué</button></div></div>`); pegaBtn()
 }
 async function pegaAgrega() {
-  const P = S.pega, l = P.l.filter(g => g.va), antes_ = grupos().length; const p_lista = l.map(g => { const k = grupoClave(g.grupo); return { nombre: g.nombre, pareja: g.pareja, mas_uno: g.mas_uno, grupo: k == null ? P.g : k, invitado_a: g.invitado_a || P.a, fono: g.fono } });
+  const P = S.pega, l = P.l.filter(g => g.va), antes_ = grupos().length; const p_lista = l.map(g => { const k = grupoClave(g.grupo); return { nombre: g.nombre, pareja: g.pareja, mas_uno: g.mas_uno, grupo: k == null ? P.g : k, invitado_a: g.invitado_a || P.a, fono: g.fono, espera: !!P.e } });
   if (grupos().length > antes_) { saveSoon({ mesas: MS() }); await flush() }
-  await call("mat_invitados_agregar", own({ p_lista })); S.pega = null; S.gf = "all"; closeSheet(); await load(); keep(); toast(l.length === 1 ? "1 invitado agregado." : `${l.length} invitados agregados.`)
+  await call("mat_invitados_agregar", own({ p_lista })); S.pega = null; S.gf = "all"; closeSheet(); if (P.e) S.tab = "cupos"; await load(); keep(); toast(l.length === 1 ? "1 invitado agregado." : `${l.length} invitados agregados.`)
 }
 
 /* ---------- lo que se pregunta al confirmar ---------- */
@@ -137,15 +138,10 @@ function confirmarHTML() {
 const QUIEN = { dieta: "Dietas y alergias", bus: "Van en el bus", aloja: "Necesitan alojamiento" };
 const quienL = k => k === "dieta" ? conDieta().map(x => [x.n, x.que]) : vanSi().filter(g => (g.extra || {})[k] === "si").map(g => [g.nombre + (g.acompanantes ? ` ${yo(g.pareja || "")} ${g.pareja || "su pareja"}` : ""), g.acompanantes ? "2 personas" : ""]);
 function quienSheet(k) { const l = quienL(k), n = k === "dieta" ? l.length : nP(vanSi().filter(g => (g.extra || {})[k] === "si")); S.quien = k; openSheet(`<div class="stack"><div><h2>${QUIEN[k]}</h2>${n ? `<p class="muted">${pers(n)}</p>` : ""}</div>${l.length ? `<div class="rows">${l.map(([n, s]) => `<div class="row" style="min-height:48px"><span class="grow"><b>${esc(n)}</b>${s ? `<span class="muted">${esc(s)}</span>` : ""}</span></div>`).join("")}</div><button type="button" class="btn pri" id="copiaquien">Copiar la lista</button>` : `<p class="muted">Todavía nadie.</p>`}</div>`) }
-/* tres accesos debajo del conteo de Invitados */
-function accesosHTML() {
-  const f = sinConfirmar().length, r = (k, t, s) => `<button type="button" class="row" data-tab="${k}" style="min-height:56px"><span class="grow"><b>${t}</b><span class="muted">${s}</span></span>${GO}</button>`;
-  return `<div class="rows">${r("confirmar", "Confirmaciones", confirmarTxt(f))}${r("costo", "Costo", costoTxt())}${r("banquetera", "Hoja para la banquetera", "Cuántos van, dietas y mesas")}</div>`
-}
 const confirmarTxt = (f = sinConfirmar().length) => limiteOk() ? `Hasta el ${largo(W.limite)}. ${!INV().length ? plazo() : f ? `${f === 1 ? "Falta 1" : `Faltan ${f}`} por confirmar` : "Ya confirmaron todos"}` : "Pon la fecha tope y elige qué preguntar";
 function mensajeRec(g, link) {
   const dos = conPareja(g), quien = `${g.nombre}${dos && g.pareja ? ` ${yo(g.pareja)} ${g.pareja}` : ""}`, tope = limiteOk() && quedan() >= 0 ? ` Necesitamos saberlo hasta el ${largo(W.limite)}, para la comida y las mesas.` : " Lo necesitamos para la comida y las mesas.";
-  return `Hola, ${quien}. Nos falta ${dos ? "su" : "tu"} confirmación para nuestro matrimonio, el ${fdate()}.${tope}\n\n${dos ? "Pueden" : "Puedes"} confirmar acá: ${link}\n\nUn abrazo,\n${W.a} ${yo(W.b)} ${W.b}`
+  return `Hola, ${punto(quien)} Nos falta ${dos ? "su" : "tu"} confirmación para nuestro matrimonio, el ${fdate()}.${tope}\n\n${dos ? "Pueden" : "Puedes"} confirmar acá: ${link}\n\nUn abrazo,\n${W.a} ${yo(W.b)} ${W.b}`
 }
 
 /* ---------- costo en vivo ---------- */
@@ -160,21 +156,23 @@ function cuentas() {
 const nQ = l => l.reduce((s, g) => s + 1 + +conPareja(g), 0);
 const hayCosto = () => { const k = KO(); return !!(k.comida || k.fiesta || k.mesa || k.fijos.some(x => x[1])) };
 const costoTxt = () => hayCosto() ? `${clp(cuentas().hoy)} con los que ya confirmaron` : "Pon los precios y se calcula solo";
-function costoRes() {
-  if (!hayCosto()) return `<div class="empty"><p>Pon cuánto cobra la banquetera por persona.</p><p class="muted">Acá aparece el total, y cambia solo con cada confirmación.</p></div>`;
+/* corto: el total y qué pasa si cambia la cantidad, para Plata. Completo: además, de dónde sale */
+function costoRes(corto) {
+  if (!hayCosto()) return `<div class="empty"><p>Pongan cuánto cobra la banquetera por persona.</p><p class="muted">Acá aparece el total, y cambia solo con cada confirmación.</p>${corto ? `<button type="button" class="btn pri" data-tab="costo" style="margin-top:14px">Poner los precios</button>` : ""}</div>`;
   const x = cuentas(), k = KO(), l = (t, s, v) => `<div class="cta"><span class="grow"><b>${t}</b><span class="muted">${s}</span></span><b class="num">${v}</b></div>`, falta = (k.minimo || 0) - x.c, fj = k.fijos.reduce((s, y) => s + (y[1] || 0), 0);
   return `<div class="bal"><span class="lab">Con los que ya confirmaron</span><span class="big num">${clp(x.hoy)}</span><span class="sub">${pers(x.c)} a la comida, contándolos a ustedes${x.f ? `, y ${x.f} solo a la fiesta` : ""}.</span></div>
   ${falta > 0 ? `<p class="aviso">El lugar cobra al menos ${k.minimo} personas a la comida. Van ${x.c}, así que pagan ${falta} de más.</p>` : ""}
-  <div class="rows">${x.qc + x.qf ? l("Si van todos los que faltan", `${pers(x.qc + x.qf)} más`, clp(x.todos)) : ""}${l(`Otra mesa de ${W.sillas}`, "Lo que suma al total", "+" + clp(x.mesa))}${k.comida ? l("Una pareja más a la comida", "Sin sumar mesa", "+" + clp(costo(x.c + 2, x.f, x.m) - x.hoy)) : ""}</div>
-  <div><h3>De dónde sale</h3><div class="rows" style="margin-top:6px">${k.comida ? l("Comida", `${Math.max(x.c, k.minimo || 0)} personas a ${clp(k.comida)}`, clp(Math.max(x.c, k.minimo || 0) * k.comida)) : ""}${k.fiesta && x.f ? l("Solo fiesta", `${pers(x.f)} a ${clp(k.fiesta)}`, clp(x.f * k.fiesta)) : ""}${k.mesa ? l("Mesas", `${x.m} a ${clp(k.mesa)}`, clp(x.m * k.mesa)) : ""}${fj ? l("Gastos fijos", "No cambian con los invitados", clp(fj)) : ""}</div></div>`
+  ${presRes()}
+  ${corto ? `<div class="rows">${x.qc + x.qf ? l("Si van todos los que faltan", `${pers(x.qc + x.qf)} más`, clp(x.todos)) : ""}${l(`Otra mesa de ${W.sillas}`, "Lo que suma al total", "+" + clp(x.mesa))}${k.comida ? l("Una pareja más a la comida", "Sin sumar mesa", "+" + clp(costo(x.c + 2, x.f, x.m) - x.hoy)) : ""}</div>` : `<div><h3>De dónde sale</h3><div class="rows" style="margin-top:6px">${k.comida ? l("Comida", `${Math.max(x.c, k.minimo || 0)} personas a ${clp(k.comida)}`, clp(Math.max(x.c, k.minimo || 0) * k.comida)) : ""}${k.fiesta && x.f ? l("Solo fiesta", `${pers(x.f)} a ${clp(k.fiesta)}`, clp(x.f * k.fiesta)) : ""}${k.mesa ? l("Mesas", `${x.m} a ${clp(k.mesa)}`, clp(x.m * k.mesa)) : ""}${fj ? l("Gastos fijos", "No cambian con los invitados", clp(fj)) : ""}</div></div>`}`
 }
 const miles = n => n ? Math.round(n).toLocaleString("es-CL") : "", plata = v => Math.min(1e9, parseInt(String(v).replace(/\D/g, ""), 10) || 0);
 function costoHTML() {
   const k = KO(), c = (q, l, ph) => `<label class="f">${l}<input type="text" inputmode="numeric" data-c="${q}" value="${miles(k[q])}" placeholder="${ph}" autocomplete="off"></label>`;
-  return `<div class="col">${head("Costo", `Cambia con cada confirmación. Lo ven solo ustedes. <span id="saved">${S.saved}</span>`, 1)}
+  return `<div class="col">${head("Precios y gastos", `Cambia con cada confirmación. Lo ven solo ustedes. <span id="saved">${S.saved}</span>`, 1)}
   <div class="stack ancho" id="costores">${costoRes()}</div>
   <div class="stack"><h3>Precios, en pesos</h3><div class="pair">${c("comida", "Por persona a la comida", "0")}${c("fiesta", "Por persona solo fiesta", "0")}</div><div class="pair">${c("mesa", "Por mesa, como flores", "0")}${c("minimo", "Mínimo que cobra el lugar", "Personas")}</div></div>
   <div class="stack"><div><h3>Gastos fijos</h3><p class="muted">Los que no dependen de cuántos van: el lugar, la música, las fotos.</p></div>${k.fijos.map((x, i) => `<div class="hr fijo"><input type="text" data-cn="${i}" value="${esc(x[0])}" placeholder="Qué es" aria-label="Qué es" maxlength="60"><input type="text" inputmode="numeric" data-cm="${i}" value="${miles(x[1])}" placeholder="Monto" aria-label="Monto"><button type="button" class="xr" data-delc="${i}" aria-label="Quitar ${esc(x[0]) || "este gasto"}">×</button></div>`).join("")}<button type="button" class="btn sec" id="addc" ${k.fijos.length < 60 ? "" : "disabled"}>Agregar un gasto</button></div>
+  <label class="f">Presupuesto total<input type="text" inputmode="numeric" class="plata" id="cpres" value="${miles(PL().pres)}" placeholder="Si ya lo tienen" autocomplete="off"></label>
   <p class="notice">Es una estimación con los precios que pusieron. El valor final lo da cada proveedor.</p></div>`
 }
 
@@ -210,7 +208,7 @@ const guardaCostos = () => { saveSoon({ costos: KO() }); $("#costores").innerHTM
 function gestionClic(t) {
   const d = t.dataset;
   if (t.id === "pegalista") { S.pega = null; pegaSheet(); return true }
-  if (t.id === "previsa") { const P = S.pega; Object.assign(P, { t: $("#plista").value, g: $("#pgrp").value, a: $("#pa").value }); P.l = leeLista(P.t); if (!P.l.length) { toast(P.t.trim() ? "No encontramos nombres en lo que pegaste." : "Pega tu lista primero."); return true } if (P.l.length > 1000) { toast("Pega hasta 1.000 invitaciones."); return true } revisaSheet(); return true }
+  if (t.id === "previsa") { const P = S.pega; Object.assign(P, { t: $("#plista").value, g: $("#pgrp").value, a: $("#pa").value, e: $("#pesp").checked }); P.l = leeLista(P.t); if (!P.l.length) { toast(P.t.trim() ? "No encontramos nombres en lo que pegaste." : "Pega tu lista primero."); return true } if (P.l.length > 1000) { toast("Pega hasta 1.000 invitaciones."); return true } revisaSheet(); return true }
   if (t.id === "pvolver") { pegaSheet(); return true }
   if (t.id === "pagrega") { t.disabled = true; pegaAgrega().catch(() => t.disabled = false); return true }
   if (t.id === "pcont") { navigator.contacts.select(["name", "tel"], { multiple: true }).then(l => { const x = $("#plista"); if (x && l.length) x.value = [x.value.trim(), ...l.map(c => [(c.name || [])[0], (c.tel || [])[0]].filter(Boolean).join(" "))].filter(Boolean).join("\n") }).catch(() => { }); return true }
@@ -231,6 +229,7 @@ document.addEventListener("input", e => {
   else if (d.w === "limite" && $("#limnota")) $("#limnota").innerHTML = limiteNota();
   else if (d.pregn) { PR()[d.pregn] = el.value; saveSoon({ preguntas: PR() }) }
   else if (d.c) { KO()[d.c] = plata(el.value); guardaCostos() }
+  else if (el.id === "cpres") { PL().pres = plata(el.value); guardaPlan(); $("#costores").innerHTML = costoRes() }
   else if (d.cn) { KO().fijos[+d.cn][0] = el.value; saveSoon({ costos: KO() }) }
   else if (d.cm) { KO().fijos[+d.cm][1] = plata(el.value); guardaCostos() }
 });
