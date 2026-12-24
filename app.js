@@ -622,7 +622,19 @@ const VIEWS = {
     <p class="muted">En un parte se asume que la tenida es formal, así que no hace falta decirlo.</p></div>
     ${pin("rsvp", "Teléfono o correo para confirmar", "Opcional, también confirman en la app", 80)}${pin("pie", "Ciudad y fecha del parte", "Santiago, diciembre de 2026", 60)}
     <button type="button" class="btn sec" data-tab="datos">Cambiar la fecha, la hora o el lugar</button></div></div>` },
-  mesas() { return mesasHTML() }
+  mesas() { return mesasHTML() },
+  musica() {
+    const L = D.canciones.slice().sort((a, b) => b.votos - a.votos), max = Math.max(...L.map(x => x.votos), 1);
+    return `<div class="col">${head("Canciones", "Cada invitado propone y vota. Las más votadas suben.", 1)}
+  <div class="stack"><label class="f">Proponer una canción<input type="text" id="song" placeholder="Nombre de la canción" autocomplete="off" maxlength="80"></label><div class="addsong"><label class="f">Artista<input type="text" id="artist" placeholder="Quién la canta" autocomplete="off" maxlength="80"></label><button type="button" class="btn pri" id="addsong">Proponer</button></div></div>
+  ${L.length ? `<div class="songs" id="songs">${L.map((x, i) => `<div class="song" data-song="${x.id}"><span class="pos num">${i + 1}</span><span class="grow"><b>${esc(x.titulo)}</b><span class="muted">${esc(x.artista)}</span><span class="bar thin"><i style="width:${x.votos / max * 100}%"></i></span></span>
+    <button type="button" class="vote" data-vote="${x.id}" aria-pressed="${x.mio}" aria-label="Votar por ${esc(x.titulo)}"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5l4.5 5h-9z" fill="currentColor"/><path d="M7 7v4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="num">${x.votos}</span></button></div>`).join("")}</div>` : `<div class="empty"><p>Todavía no hay canciones.</p><p class="muted">Propón la primera.</p></div>`}
+  <p class="notice">Armar la lista en Spotify con las más votadas está pendiente.</p></div>` },
+  guia() {
+    const T = TODO(), d = T.filter(x => x.d).length, nx = T.find(x => !x.d);
+    return `<div class="col">${head("Guía para los novios", "El paso a paso para dejar todo listo. Se va marcando sola.", 1)}
+  <div class="prog"><div class="top"><b><span class="num">${d}</span> de ${T.length} pasos listos</b><span class="muted">${nx ? "Sigue: " + nx.t.toLowerCase() : "Todo listo"}</span></div><span class="bar"><i style="width:${d / T.length * 100}%"></i></span></div>
+  <div class="rows">${T.map(x => `<div class="row todo ${x.d ? "done" : ""}">${x.k ? `<button type="button" class="tick" data-todo="${x.k}" aria-pressed="${x.d}" aria-label="${esc(x.t)}">${CHECK}</button>` : `<span class="tick" aria-pressed="${x.d}">${CHECK}</span>`}<span class="grow"><b>${x.t}</b><span class="muted">${x.s}</span></span>${x.go ? `<button type="button" class="lnk" data-tab="${x.go}">Abrir</button>` : ""}</div>`).join("")}</div></div>` }
 };
 
 /* ---------- hojas ---------- */
