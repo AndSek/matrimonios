@@ -180,3 +180,10 @@ p>.lnk,.aviso .lnk{padding:0 4px;min-height:0}
 .gfila{gap:8px;padding:6px 0}
 .row.gfila>.grow{padding:0;flex-direction:row;align-items:center;gap:12px;min-height:52px;text-align:left}
 .gfila .xr{flex:none;background:none}
+/* ---------- casa y regalos en una sola página, y viajes entre invitados ---------- */
+#regalos{padding-top:30px;scroll-margin-top:56px}
+#viajes{scroll-margin-top:76px}
+.viajes h2+p{margin-top:8px}
+.dospasos{display:grid;gap:18px}
+.dospasos p{margin-top:4px}
+@media (min-width:980px){.dospasos{grid-template-columns:1fr 1fr;gap:28px}#regalos{padding-top:44px}}

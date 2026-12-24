@@ -243,7 +243,7 @@ function pins() {
     return `<button type="button" class="rl ${S.room ? "" : "on"}" data-room="${k}" style="left:${(r.e || r.c)[0]}px;top:${(r.e || r.c)[1] - 30}px"><span>${r.name}<i>${cnt_(roomCount(k))}</i></span></button>` }).join("") +
     G.filter(enVista).map(g => { const p = pct(g), d = p >= 1; return `<button type="button" class="pin ${d ? "done" : p > 0 ? "part" : ""} ${S.room === g.room ? "on" : ""} ${foco && foco.id === g.id ? "foco" : ""}" data-gift="${g.id}" data-pinroom="${g.room}" style="left:${g.at[0]}px;top:${g.at[1]}px;--p:${p * 100}%" aria-label="${esc(g.name)}"><span>${d ? CHECK : ""}</span><b>${esc(g.name)}</b></button>` }).join("");
 }
-function stageState() { $("#back").classList.toggle("on", !!S.room); $("#peek").style.display = S.room ? "none" : "" }
+function stageState() { $("#back").classList.toggle("on", !!S.room); $("#peek").style.display = S.room ? "none" : ""; const l = $("#regalos"); if (l) l.style.display = S.room ? "none" : "" /* adentro de una pieza ya están los suyos */ }
 function mountStage() { const slot = $("#stageSlot"); if (!slot) return; dropFin(); foco = null; document.body.classList.remove("mira"); slot.append(vistasEl, stageEl); S.room = null; verPieza(null); verVista(S.vista); pins(); stageState(); setView(); paint() }
 new ResizeObserver(setView).observe(stageEl);
 world.addEventListener("click", e => {
@@ -259,7 +259,7 @@ world.addEventListener("pointermove", e => {
   stageEl.querySelectorAll(".pin").forEach(p => p.classList.toggle("hot", p.dataset.gift === hot))
 });
 function showPins() { stageEl.querySelectorAll(".rl").forEach(b => b.classList.toggle("on", !S.room || !ROOMS[S.room].c)); stageEl.querySelectorAll(".pin").forEach(b => b.classList.toggle("on", b.dataset.pinroom === S.room)) }
-function alInicio() { if (innerWidth < 980) { const b = stageEl.getBoundingClientRect(); if (b.top < 50 || b.top > innerHeight * .3) scrollTo({ top: scrollY + b.top - 58, behavior: reduce ? "auto" : "smooth" }) } }
+function alInicio() { const b = stageEl.getBoundingClientRect(); if (innerWidth < 980 || b.bottom < innerHeight * .5) { if (b.top < 50 || b.top > innerHeight * .3) scrollTo({ top: scrollY + b.top - 58, behavior: reduce ? "auto" : "smooth" }) } }
 async function enter(k) {
   if (S.tab !== "casa" || mode() !== "guest") return; const r = ROOMS[k]; if (drop.key && !(byId(drop.key) && byId(drop.key).room === k)) dropFin(); foco = null;
   if (vistaDe(k) !== S.vista) { S.room = null; verPieza(null); verVista(vistaDe(k)); pins() }
@@ -491,7 +491,7 @@ const caps = () => (W.historia.caps || []).filter(c => c && (c.x || "").trim());
 const muestraHTML = (c = "") => `<div class="muestra ${c}">${nombres(W, 84)}<p class="cuando"><span>${fdate().replace(/^\S+ /, "")}</span></p>${usa("milista") ? `<img src="casa/completa.webp" alt="" class="casita">` : ""}</div>`;
 /* ---------- vistas ---------- */
 const VISTA = { resv: "reserva", encv: "encargado" }; /* páginas con link propio, y a qué pantalla de los novios vuelven */
-const PEST = { home: [], guest: [["casa", "Casa", "home"], ["lista", "Regalos", "list"], ["dia", "El día", "cal"], ["historia", "Historia", "book"], ["musica", "Música", "nota"]], couple: [["panel", "Inicio", "home"], ["invitados", "Invitados", "gente"], ["fiesta", "El día", "cal"], ["plata", "Plata", "chart"], ["milista", "Regalos", "caja"]] };
+const PEST = { home: [], guest: [["casa", "Regalos", "caja"], ["dia", "El día", "cal"], ["historia", "Historia", "book"], ["musica", "Música", "nota"]], couple: [["panel", "Inicio", "home"], ["invitados", "Invitados", "gente"], ["fiesta", "El día", "cal"], ["plata", "Plata", "chart"], ["milista", "Regalos", "caja"]] };
 const TABS = { home: [], get guest() { return PEST.guest.filter(x => !DEINV[x[0]] || usa(DEINV[x[0]])) }, get couple() { return PEST.couple.filter(x => usa(x[0])) } }; /* sin lo que apagaron en usar.js */
 function thumbSeg() { const b = $("#modes button[aria-pressed=true]"), t = $("#modes .thumb"); if (b) { t.style.width = b.offsetWidth + "px"; t.style.transform = `translateX(${b.offsetLeft}px)` } }
 function render() {
@@ -499,22 +499,30 @@ function render() {
   const m = mode(), local = W && W.ejemplo ? "Lista de ejemplo: todo es inventado" : API.remoto ? "" : "Mockup: lo que hagas se guarda solo en este navegador";
   $("#modes").style.display = S.slug && clave() ? "" : "none"; $$("#modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.as === m)); thumbSeg();
   $("#gohome").innerHTML = VISTA[S.tab] && MIS[S.resSlug] && MIS[S.resSlug].clave ? `<b>${BACK}Volver a mi matrimonio</b>Así lo ve quien recibe el link` : m === "home" ? `<b>Listas de novios</b>${local || "Nombre provisorio"}` : `<b>${BACK}Mis matrimonios</b>${local || esc(W.a + " y " + W.b)}`;
-  const nav = $("#nav"), cur = m === "couple" ? raiz(S.tab) : S.tab === "grupo" ? "lista" : S.tab; nav.innerHTML = TABS[m].map(([k, l, i]) => `<button type="button" data-tab="${k}" aria-pressed="${cur === k}">${svg(i)}${l}</button>`).join(""); nav.style.display = TABS[m].length > 1 ? "" : "none"; 
+  const nav = $("#nav"), cur = m === "couple" ? raiz(S.tab) : S.tab === "grupo" ? "casa" : S.tab; nav.innerHTML = TABS[m].map(([k, l, i]) => `<button type="button" data-tab="${k}" aria-pressed="${cur === k}">${svg(i)}${l}</button>`).join(""); nav.style.display = TABS[m].length > 1 ? "" : "none"; 
   if (stageEl.parentNode) stageEl.remove();
-  tema(); $("#view").innerHTML = `<div class="view">${VIEWS[S.tab]()}</div>`; scrollTo(0, 0); after(); lado()
+  tema(); $("#view").innerHTML = `<div class="view">${VIEWS[S.tab]()}</div>`; scrollTo(0, 0); after(); lado(); if (S.baja) { S.baja = 0; const r = $("#regalos"); if (r) r.scrollIntoView({ block: "start" }) }
 }
 function keep() { const y = scrollY; acomoda(); tema(); if (stageEl.parentNode) stageEl.remove(); $("#view").innerHTML = `<div class="view" style="animation:none">${VIEWS[S.tab]()}</div>`; after(); lado(); scrollTo(0, y) }
 function after() { ajustar(); if (S.tab === "casa") mountStage(); if (S.tab === "dia") avLeido(); if (S.tab === "milista") countUp($("#tot"), 0, total(), 1000); bars(); if (S.tab === "invita") mountCarousel(); else ajustaPartes(); pintaClima() }
 function overviewHTML() {
   if (!G.length) return `<div class="empty"><p>La lista todavía no tiene regalos.</p><p class="muted">${clave() ? "Agrégalos desde Mi lista, en la vista de novios." : "Vuelve cuando los novios la tengan lista."}</p></div>`;
-  const d = G.filter(isDone).length, rooms = Object.keys(ROOMS), otros = G.filter(g => !ROOMS[g.room]);
-  return `${avCasa()}<button type="button" class="btn pri" data-tab="lista">Elegir un regalo</button>
+  const d = G.filter(isDone).length, rooms = Object.keys(ROOMS);
+  return `${avCasa()}${vansCasa()}
   <div class="prog"><div class="top"><b>${d} de ${G.length} regalos listos</b><span class="muted">La casa se arma con cada regalo</span></div><span class="bar"><i data-w="${d / G.length * 100}%" style="width:0"></i></span></div>
-  <div class="rows">${rooms.map(k => { const [a, n] = roomCount(k); return `<button type="button" class="row" data-room="${k}" style="min-height:52px"><span class="grow"><b>${ROOMS[k].name}</b></span><span class="muted num">${n ? `${a} de ${n}` : "Sin regalos"}</span>${GO}</button>` }).join("")}
-  ${otros.map(giftRow).join("")}</div>`
+  <div class="rows solopc">${rooms.map(k => { const [a, n] = roomCount(k); return `<button type="button" class="row" data-room="${k}" style="min-height:52px"><span class="grow"><b>${ROOMS[k].name}</b></span><span class="muted num">${n ? `${a} de ${n}` : "Sin regalos"}</span>${GO}</button>` }).join("")}</div>`
 }
 function roomHTML(k) { const l = G.filter(g => g.room === k).sort((a, b) => a.price - b.price); return `<div><h2>${ROOMS[k].name}</h2><p class="muted" style="margin-top:4px">${l.length ? "Toca un regalo en la casa o elige acá." : "Los novios no pidieron nada para esta pieza."}</p></div><div class="rows">${l.map(giftRow).join("")}</div>${l.length ? aviso() : ""}` }
 const BANDS = { all: ["Todos", () => true], b1: ["Hasta $100.000", g => g.price <= 100000], b2: ["$100.000 a $500.000", g => g.price > 100000 && g.price <= 500000], b3: ["Más de $500.000", g => g.price > 500000] };
+/* la lista completa, debajo de la casa */
+function regalosHTML() {
+  const list = G.filter(BANDS[S.filter][1]).sort((a, b) => isDone(a) - isDone(b) || pct(b) - pct(a) || a.price - b.price); /* primero los que están por completarse; al final los ya regalados */
+  return `${head("Regalos", (n => n === 0 ? "Ya están todos regalados." : n === 1 ? "Queda 1 por regalar." : `Quedan ${n} por regalar.`)(G.filter(g => !isDone(g)).length))}
+  ${colCaja()}
+  <div class="chips">${Object.keys(BANDS).map(k => `<button type="button" class="chip" data-filter="${k}" aria-pressed="${S.filter === k}">${BANDS[k][0]}</button>`).join("")}</div>
+  ${list.length ? `<div class="vitrina">${list.map(giftCard).join("")}</div>` : `<p class="muted">No hay regalos en ese rango.</p>`}${aviso()}`
+}
+function pintaRegalos() { const l = $("#regalos"); if (l) l.innerHTML = regalosHTML() }
 const RSL = { si: "Confirmaste que vas", quizas: "Respondiste tal vez", no: "Avisaste que no vas", "": "Falta que confirmes" };
 const wcard = (slug, w) => `<button type="button" class="wed" data-wed="${esc(slug)}">${w.sinParte ? `<span class="fmini" aria-hidden="true"><b class="num">${+w.fecha.slice(8)}</b>${new Date(w.fecha + "T12:00:00").toLocaleDateString("es-CL", { month: "long" })}</span>` : `<span class="${invCls(dis(w), w)} mini" aria-hidden="true">${invHTML(dis(w), w)}</span>`}
   <span class="grow"><b>${esc(w.a)} y ${esc(w.b)}</b><span class="muted">${cap(fdate(w))}</span><span class="muted num">${faltan(w)}</span>
@@ -555,11 +563,12 @@ const VIEWS = {
     <div class="donde"><b>${esc(sitio) || "Lugar por confirmar"}</b>${dir ? `<span>${esc(dir)}</span>` : ""}${vaCer(ese) && (P.rec || P.recdir) ? `<span>Recepción: ${esc([P.rec, P.recdir].filter(Boolean).join(", "))}</span>` : ""}
       ${W.dress || W.nota ? `<span>${[W.dress && `Dress code: ${esc(W.dress.toLowerCase())}.`, esc(W.nota)].filter(Boolean).join(" ")}</span>` : ""}</div></section>
   <div class="col">${esHoy() ? hoyGuest(ese) : yaFue() ? despuesGuest() : ""}${esHoy() || yaFue() ? "" : avGuest()}${esHoy() && ese && ese.respuesta === "si" ? `<details class="pliega"><summary><b>Tu confirmación</b></summary>${asistencia(ese)}</details>` : yaFue() ? "" : asistencia(ese)}${yaFue() ? "" : cargoHTML(ese)}
+  ${esHoy() || yaFue() ? "" : vansGuest(ese)}
   ${usa("capitanes") ? capGuest(ese) : ""}
   ${esHoy() || yaFue() ? "" : schedHTML()}
   <div id="clima" hidden></div>
   <div class="pair" ${yaFue() || esHoy() ? "hidden" : ""}>${sitio || dir ? `<button type="button" class="btn sec" id="mapa">Cómo llegar</button>` : ""}<button type="button" class="btn sec" id="calen">Al calendario</button></div>
-  ${yaFue() ? "" : vansGuest(ese)}
+  ${esHoy() ? vansGuest(ese) : ""}
   ${usa("faq") ? faqGuest() : ""}
   ${W.diseno && usa("invita") ? `<div><button type="button" class="${invCls(dis(W))} solo" data-gran aria-label="Ver la invitación en grande">${invHTML(dis(W), W, ese)}</button><p class="muted gnota">Toca la invitación para verla en grande.</p></div>` : ""}</div></div>` },
   estilo() {
@@ -579,13 +588,7 @@ const VIEWS = {
     <button type="button" class="btn sec" id="addh">Agregar una hora</button></div>`, `<div class="stack">${between("<h3>Así lo ven</h3>", `<span class="muted">Se actualiza mientras escribes</span>`)}<div class="kvs box" id="prev">${diaHTML(W)}</div>
     <div id="clima" hidden></div>
     <button type="button" class="btn pri" data-as="guest" data-to="dia">Verlo como invitado</button></div>`, "form")}</div>` },
-  casa() { return `<div class="casa"><div class="hero">${nombres(W, 104)}<p class="cuando"><span>${fdate().replace(/^\S+ /, "")}</span><span class="num">${faltan()}</span></p></div><div class="stageslot" id="stageSlot"></div><div class="under" id="under">${overviewHTML()}</div></div>` },
-  lista() {
-    const list = G.filter(BANDS[S.filter][1]).sort((a, b) => isDone(a) - isDone(b) || pct(b) - pct(a) || a.price - b.price); /* primero los que están por completarse; al final los ya regalados */
-    return `<div class="col wide">${head("Regalos", (n => !G.length ? "" : n === 0 ? "Ya están todos regalados." : n === 1 ? "Queda 1 por regalar." : `Quedan ${n} por regalar.`)(G.filter(g => !isDone(g)).length))}
-  ${colCaja()}
-  ${G.length ? `<div class="chips">${Object.keys(BANDS).map(k => `<button type="button" class="chip" data-filter="${k}" aria-pressed="${S.filter === k}">${BANDS[k][0]}</button>`).join("")}</div>
-  ${list.length ? `<div class="vitrina">${list.map(giftCard).join("")}</div>` : `<p class="muted">No hay regalos en ese rango.</p>`}${aviso()}` : `<div class="empty"><p>La lista todavía no tiene regalos.</p></div>`}</div>` },
+  casa() { return `<div class="casa"><div class="hero">${nombres(W, 104)}<p class="cuando"><span>${fdate().replace(/^\S+ /, "")}</span><span class="num">${faltan()}</span></p></div><div class="stageslot" id="stageSlot"></div><div class="under" id="under">${overviewHTML()}</div></div>${G.length ? `<section class="col wide" id="regalos">${regalosHTML()}</section>` : ""}` },
   historia() {
     const H = W.historia, c = H.caps || [], t = H.trivia || {}, has = i => c[i] && (c[i].x || "").trim(), cap_ = (i, n, body) => `<div class="chap"><p class="when">Capítulo ${n}</p>${c[i].t ? `<h3>${esc(c[i].t)}</h3>` : ""}${body}</div>`;
     const txt = i => `<p class="story">${esc(c[i].x)}</p>`, trivOn = t.q && (t.ops || []).filter(Boolean).length >= 2, open2 = !trivOn || S.trivia === 1 || MIS[S.slug].trivia, y = D.yo, abierto = MIS[S.slug].regale || y && (y.respuesta === "si" || y.respuesta === "no");
@@ -593,7 +596,7 @@ const VIEWS = {
     let n = 0; return `<div class="col">${head("Su historia", "Los capítulos se abren a medida que avanzas.")}<div class="tl">
   ${has(0) ? cap_(0, ++n, txt(0)) : ""}
   ${has(1) ? cap_(1, ++n, open2 ? txt(1) : `<div class="lockbox"><p><b>Responde para abrirlo.</b> ${esc(t.q)}</p><div class="chips">${t.ops.map((o, i) => o ? `<button type="button" class="chip" data-triv="${i}">${esc(o)}</button>` : "").join("")}</div>${S.trivia === 0 ? `<p class="muted">Casi. Prueba otra.</p>` : ""}</div>`) : ""}
-  ${has(2) ? cap_(2, ++n, abierto ? txt(2) + (MIS[S.slug].regale || !G.length ? "" : `<p class="muted" style="margin-top:14px">Si quieres hacerles un regalo, su lista está en la casa. <button type="button" class="lnk" data-tab="casa">Verla</button></p>`) : `<div class="lockbox"><p class="muted">Se abre cuando confirmas si vas.</p><button type="button" class="btn pri" data-tab="dia">Confirmar</button></div>`) : ""}
+  ${has(2) ? cap_(2, ++n, abierto ? txt(2) + (MIS[S.slug].regale || !G.length ? "" : `<p class="muted" style="margin-top:14px">Si quieres hacerles un regalo, elige de su lista. <button type="button" class="lnk" data-tab="lista">Ver los regalos</button></p>`) : `<div class="lockbox"><p class="muted">Se abre cuando confirmas si vas.</p><button type="button" class="btn pri" data-tab="dia">Confirmar</button></div>`) : ""}
   <button type="button" class="btn sec" data-tab="dia">Ver el horario y el lugar</button></div></div>` },
   historiaEd() {
     const H = W.historia, c = H.caps || [], t = H.trivia || {}, ph = ["Cómo nos conocimos", "El primer viaje", "Un mensaje para ti"], hint = ["Se ve apenas entran.", "Se abre respondiendo la pregunta de abajo.", "Se abre cuando el invitado confirma si va."];
@@ -675,7 +678,7 @@ const VIEWS = {
 /* ---------- hojas ---------- */
 function openSheet(html) { $("#sheet").innerHTML = `<div class="grab"></div><button type="button" class="x" id="close" aria-label="Cerrar">×</button>${html}`; $("#sheet").scrollTop = 0; if (document.body.classList.contains("mira")) setView(); else $("#sheet").style.left = ""; $("#sheet").classList.add("on"); $("#scrim").classList.add("on") }
 function closeSheet() { const was = $("#sheet").classList.contains("on"); $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); if (document.body.classList.contains("mira")) { document.body.classList.remove("mira"); setFoco(null) } if (was && S.pending) playPending() }
-function refreshUnder() { pins(); if ($("#under")) { $("#under").innerHTML = S.room ? roomHTML(S.room) : overviewHTML(); bars() } }
+function refreshUnder() { pins(); if ($("#under")) { $("#under").innerHTML = S.room ? roomHTML(S.room) : overviewHTML(); bars() } pintaRegalos() }
 function playPending() {
   const p = S.pending; if (!p) return; S.pending = null; const g = byId(p.id); if (!g) return; const inCasa = mode() === "guest" && S.tab === "casa";
   if (lvl[g.key] && !inCasa) { lvl[g.key].a = target(g); lvl[g.key].k = 1; paint() }
@@ -684,7 +687,7 @@ function playPending() {
   if (!enCasa || reduce) { if (lvl[g.key]) { lvl[g.key].a = target(g); lvl[g.key].k = 1; paint() } return aviso_() }
   llegaRegalo(g, p.from, p.to, ok => ok && aviso_())
 }
-function openGift(id, col = "") { const g = byId(id); if (!g) return; if (mode() === "couple") return regaloSheet(g); S.col = col; S.gift = g.id; S.step = "gift"; S.amount = null; mirar(g); giftSheet() }
+function openGift(id, col = "", lista) { const g = byId(id); if (!g) return; if (mode() === "couple") return regaloSheet(g); S.col = col; S.gift = g.id; S.step = "gift"; S.amount = null; if (!lista) mirar(g); giftSheet() } /* desde la lista no se mueve la casa: al cerrar, queda donde iba */
 function giftSheet() {
   const g = byId(S.gift), left = g.price - g.got, done = left <= 0, enCasa = document.body.classList.contains("mira"); /* con la casa a la vista basta una foto chica */
   if (S.step === "gift") {
@@ -863,13 +866,13 @@ document.addEventListener("click", async e => {
   if (t.dataset.est != null) return persoPon(t.dataset.est);
   if (t.id === "persook") { if (W.diseno !== S.perso) { saveSoon({ diseno: S.perso }); toast(`Invitación ${DES.find(d => d.k === S.perso).name} elegida.`) } closeSheet(); return desInfo() }
   if (t.dataset.as) { await flush(); S.asGuest = t.dataset.as === "guest"; S.tab = t.dataset.to || (S.asGuest ? "casa" : "panel"); S.room = null; closeSheet(); render(); return pisa() }
-  if (t.dataset.tab) { await flush(); const k = t.dataset.tab, m = mode(); if (m === "guest" && !TABS.guest.some(x => x[0] === k)) return; if (m === "couple" && !TABS.couple.some(x => x[0] === k) && !PADRE[k]) { S.asGuest = true } S.tab = k; S.room = null; closeSheet(); render(); return pisa() }
+  if (t.dataset.tab) { await flush(); const k = t.dataset.tab, m = mode(); if (m === "guest" && k !== "lista" && !TABS.guest.some(x => x[0] === k)) return; if (m === "couple" && !TABS.couple.some(x => x[0] === k) && !PADRE[k]) { S.asGuest = true } S.tab = k; S.room = null; closeSheet(); render(); return pisa() }
   if (t.id === "peek") return peek();
   if (t.dataset.vista) return cambiarVista(t.dataset.vista);
   if (t.dataset.room) return S.room === t.dataset.room ? null : enter(t.dataset.room);
   if (t.id === "back") return leave();
-  if (t.dataset.gift) return openGift(t.dataset.gift);
-  if (t.dataset.filter) { S.filter = t.dataset.filter; return keep() }
+  if (t.dataset.gift) return openGift(t.dataset.gift, "", t.classList.contains("gift"));
+  if (t.dataset.filter) { S.filter = t.dataset.filter; return pintaRegalos() }
   if (t.dataset.amt) { S.amount = +t.dataset.amt; $$("[data-amt]").forEach(b => b.setAttribute("aria-pressed", b === t)); $("#topay").disabled = false; return amtSync() }
   if (t.id === "topay") { S.name = $("#gname").value; store("mat_nombre", S.name.trim()); S.step = "pay"; return giftSheet() }
   if (t.id === "backgift") { S.step = "gift"; return giftSheet() }

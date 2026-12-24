@@ -20,7 +20,7 @@ const hijasDe = k => (HIJAS[k] || []).filter(x => usa(x[0]));
 const DEINV = { casa: "milista", lista: "milista", grupo: "milista", historia: "historiaEd", musica: "musica" };
 /* si alguien llega a una pantalla apagada, queda en la de más arriba */
 function acomoda() {
-  const m = mode(); if (m === "guest") { if (DEINV[S.tab] && !usa(DEINV[S.tab])) S.tab = "dia" }
+  const m = mode(); if (m === "guest") { if (DEINV[S.tab] && !usa(DEINV[S.tab])) S.tab = "dia"; if (S.tab === "lista") { S.tab = "casa"; S.baja = 1 } /* la lista va debajo de la casa, en la misma página */ }
   else if (m === "couple") while (!usa(S.tab) && S.tab !== "panel") S.tab = PADRE[S.tab] || "panel"
 }
 const usarTxt = () => (n => n ? n === 1 ? "1 función apagada" : `${n} funciones apagadas` : "Apaguen lo que no necesiten")(nApagadas());
