@@ -54,7 +54,7 @@ const LOCAL = (() => {
       if (!a || !b) err("Faltan los nombres de los novios.");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p_datos.fecha || "")) err("Falta la fecha del matrimonio.");
       const d = rd(), slug = slugify(a + " y " + b) + "-" + uid().slice(0, 4), clave = uid().replace(/-/g, "") + uid().replace(/-/g, "");
-      d.m[slug] = { slug, clave, a, b, fecha: p_datos.fecha, diseno: null, color: null, letra: null, lugar: "", direccion: "", dress: "", nota: "", horario: [], historia: {}, parte: {}, mensaje_gracias: "", sillas: 8, mesas: null, guia: {}, limite: "", preguntas: { dieta: true }, faq: [], avisos: [], album: "", costos: {}, plan: {}, colectas: [], vans: [], modo_prueba: true, regalos: [], aportes: [], invitados: [], canciones: [] };
+      d.m[slug] = { slug, clave, a, b, fecha: p_datos.fecha, diseno: null, color: null, letra: null, lugar: "", direccion: "", dress: "", nota: "", horario: [["18:00", "Ceremonia"], ["19:30", "Cóctel"], ["21:30", "Comida"], ["23:30", "Fiesta"]], historia: {}, parte: {}, mensaje_gracias: "", sillas: 8, mesas: null, guia: {}, limite: "", preguntas: { dieta: true }, faq: [], avisos: [], album: "", costos: {}, plan: {}, colectas: [], vans: [], modo_prueba: true, regalos: [], aportes: [], invitados: [], canciones: [] };
       wr(d); return { slug, clave };
     },
     /* Solo modo local: arma una lista de ejemplo para mostrar la app. Todo es inventado y la app lo dice. */

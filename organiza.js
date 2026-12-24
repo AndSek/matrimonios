@@ -51,7 +51,7 @@ const PASOS = () => [
   ["parte", 120, "Elegir la invitación", "Un diseño y lo que dice.", "invita", () => !!W.diseno],
   ["tope", 120, "Poner la fecha tope", "Hasta cuándo confirman y qué les preguntan.", "confirmar", () => limiteOk()],
   ["horac", 120, "Pedir hora en el Registro Civil", "En su sitio, con ClaveÚnica, o en una oficina.", "", () => false],
-  ["horario", 100, "Completar el horario", "Lo que ven los invitados.", "datos", () => W.horario.length > 0],
+  ["horario", 100, "Revisar el horario", "Viene con horas recomendadas. Es lo que ven los invitados.", "datos", () => W.horario.length > 0 && !horaTipo()],
   ["mandada", 75, usa("invita") ? "Mandar las invitaciones" : "Pedir que confirmen", "Por WhatsApp, a cada uno con su propio link.", "invitados", () => false],
   ["manif", 60, "Ir al Registro Civil con dos testigos", "A declarar que se quieren casar. Vale por 90 días.", "", () => false],
   ["menu", 45, "Probar el menú", "Con la banquetera.", "", () => false],
@@ -223,6 +223,17 @@ const djHTML = () => `<div class="stack"><div><h3>Momentos clave</h3><p class="m
   <div class="stack"><div><h3>Las que no</h3><p class="muted">Aunque las pidan. Los invitados no ven esto.</p></div>${PL().veta.length ? `<div class="chips">${PL().veta.map((v, i) => `<button type="button" class="chip" data-o="vetaquita" data-i="${i}" aria-label="Quitar ${esc(v)}">${esc(v)} ×</button>`).join("")}</div>` : ""}<div class="addsong"><label class="f">Canción o estilo<input type="text" id="veta" maxlength="80" autocomplete="off"></label><button type="button" class="btn sec" data-o="vetasuma">Vetar</button></div></div>`;
 const djTexto = () => { const m = Object.entries(MOM).filter(([k]) => PL().mom[k]), v = masVotadas().slice(0, 40); return [`*Música del matrimonio de ${W.a} ${yo(W.b)} ${W.b}*`, cap(fdate()), m.length ? "\n*Momentos clave*\n" + m.map(([k, t]) => `${t}: ${PL().mom[k]}`).join("\n") : "", v.length ? "\n*Lo que piden los invitados*\n" + v.map((c, i) => `${i + 1}. ${c.titulo}${c.artista ? `, ${c.artista}` : ""} (${c.votos})`).join("\n") : "", PL().veta.length ? "\n*Estas no, aunque las pidan*\n" + PL().veta.join("\n") : ""].filter(Boolean).join("\n") };
 
+/* ---------- las horas recomendadas ---------- */
+/* las habituales en Chile (supuesto: no hay una fuente oficial). Un matrimonio nuevo parte con las de tarde, también en mat_crear */
+const HORAS = { tarde: ["De tarde", [["18:00", "Ceremonia"], ["19:30", "Cóctel"], ["21:30", "Comida"], ["23:30", "Fiesta"]]], dia: ["De día", [["12:00", "Ceremonia"], ["13:30", "Cóctel"], ["15:00", "Almuerzo"], ["17:30", "Fiesta"]]] };
+const horaTipo = () => Object.keys(HORAS).find(k => JSON.stringify(HORAS[k][1]) === JSON.stringify(W.horario)) || "", horasPorVer = () => !!horaTipo() && !W.guia.horario;
+/* mientras no las cambien, se elige entre de tarde y de día. Después no se ofrecen, para no pisar lo que ya escribieron */
+const horarioTop = () => { const t = horaTipo(); return t || !W.horario.length ? `<div class="chips">${Object.entries(HORAS).map(([k, [n]]) => `<button type="button" class="chip" data-o="horas" data-i="${k}" aria-pressed="${t === k}">${n}</button>`).join("")}</div>${t ? `<p class="muted">Son horas recomendadas. Cámbienlas por las suyas. ${W.guia.horario ? "" : `<button type="button" class="lnk" data-o="horasok">Así están bien</button>`}</p>` : ""}` : "" };
+/* lo que pasa detrás, contado en minutos desde la ceremonia, el cóctel, la comida o la fiesta */
+const DETRAS = [["ceremonia", -300, "Peinado y maquillaje", "novios"], ["ceremonia", -240, "Llegan las flores y la decoración", "deco"], ["ceremonia", -180, "Llega la banquetera a montar", "comida"], ["ceremonia", -120, "Fotos de los preparativos", "fotos"], ["ceremonia", -90, "Prueba de sonido", "musica"], ["ceremonia", -30, "Empiezan a llegar los invitados", "otro"],
+  ["coctel", 15, "Fotos de los novios con la familia", "fotos"], ["comida", -15, "Pasar a los invitados a sus mesas", "comida"], ["comida", 60, "Brindis y palabras", "novios"], ["fiesta", -15, "Primer baile de los novios", "musica"], ["fiesta", 60, "Torta", "comida"], ["fiesta", 90, "Lanzamiento del ramo", "novios"], ["fiesta", 180, "Algo para comer de madrugada", "comida"], ["fiesta", 270, "Última canción", "musica"]];
+const TRAMO = { coctel: /c[oó]ctel|recepci[oó]n/i, comida: /comida|cena|almuerzo/i }; /* la ceremonia y la fiesta usan CEREMONIA y FIESTA de app.js */
+
 /* ---------- minuto a minuto ---------- */
 const MC = { ...PC, novios: "Novios" }; delete MC.ropa;
 const hOrden = h => { const [a, b] = (h || "99:99").split(":").map(Number); return (a < 6 ? a + 24 : a) * 60 + b }, minL = () => PL().minuto.slice().sort((a, b) => hOrden(a.h) - hOrden(b.h)); /* la madrugada va al final */
@@ -234,7 +245,7 @@ function minutoHTML() {
   return `<div class="col">${head("Minuto a minuto", "Qué pasa a cada hora y quién responde. A la misma hora pueden ir varias cosas.", 1)}
   ${l.length ? `<div class="chips">${["", ...cs].map(k => `<button type="button" class="chip" data-o="mincat" data-i="${k}" aria-pressed="${c === k}">${k ? MC[k] : "Todo"}</button>`).join("")}</div>${minBody(v, 1)}
   <div class="stack"><button type="button" class="btn pri" data-o="min" data-i="">Agregar un momento</button><button type="button" class="btn sec" data-o="minwsp">${c ? `Mandar solo lo de ${MC[c].toLowerCase()}` : "Mandarlo completo por WhatsApp"}</button></div>`
-      : `<div class="empty"><p>Todavía está en blanco.</p><p class="muted">Partan con el horario que ven los invitados y sumen lo que pasa detrás: cuándo llegan las flores, a qué hora hay fotos.</p></div><div class="stack">${W.horario.some(h => h[0]) ? `<button type="button" class="btn pri" data-o="minparte">Partir con nuestro horario</button>` : ""}<button type="button" class="btn ${W.horario.some(h => h[0]) ? "sec" : "pri"}" data-o="min" data-i="">Agregar un momento</button></div>`}</div>`
+      : `<div class="empty"><p>Todavía está en blanco.</p><p class="muted">Partan con uno recomendado: su horario más lo que pasa detrás, como la llegada de las flores, las fotos y la torta. Después lo cambian a su gusto.</p></div><div class="stack">${W.horario.some(h => h[0]) ? `<button type="button" class="btn pri" data-o="minparte">Partir con el recomendado</button>` : ""}<button type="button" class="btn ${W.horario.some(h => h[0]) ? "sec" : "pri"}" data-o="min" data-i="">Agregar un momento</button></div>`}</div>`
 }
 function minSheet(id) {
   const x = PL().minuto.find(m => m.id === id) || { h: "", t: "", c: S.mc || "comida", q: "", f: "" }, gente = [...new Map([...PL().prov.map(p => [p.n, p.f]), ...PL().minuto.map(m => [m.q, m.f])].filter(p => p[0])).keys()]; S.edit = { id };
@@ -357,7 +368,13 @@ const OA = {
   djwsp() { const p = PL().prov.find(x => x.c === "musica"); wsp(djTexto(), p ? p.f : ""); marca("djl") },
   mincat(k) { S.mc = k; keep() },
   min(i) { minSheet(i) },
-  minparte() { const c = t => CEREMONIA.test(t) ? "ceremonia" : FIESTA.test(t) ? "musica" : /c[oó]ctel|comida|cena|torta|almuerzo/i.test(t) ? "comida" : "otro"; W.horario.filter(h => h[0] || h[1]).forEach(([h, t]) => PL().minuto.push({ id: id8(), h, t, c: c(t), q: "", f: "" })); guardaPlan(); keep() },
+  horas(k) { W.horario = HORAS[k][1].map(h => h.slice()); saveSoon({ horario: W.horario }); keep() },
+  horasok() { marca("horario"); keep() },
+  minparte() {
+    const re = { ...TRAMO, ceremonia: CEREMONIA, fiesta: FIESTA }, H = W.horario.filter(h => h[0] || h[1]), cat = t => CEREMONIA.test(t) ? "ceremonia" : FIESTA.test(t) ? "musica" : /c[oó]ctel|comida|cena|torta|almuerzo/i.test(t) ? "comida" : "otro", mas = (h, n) => { const [a, b] = h.split(":").map(Number), m = (a * 60 + b + n + 1440) % 1440; return `${String(m / 60 | 0).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}` };
+    const l = [...H.map(([h, t]) => [h, t, cat(t)]), ...DETRAS.map(([k, n, t, c]) => { const x = H.find(h => h[0] && re[k].test(h[1])); return x && [mas(x[0], n), t, c] }).filter(Boolean)];
+    l.forEach(([h, t, c]) => { const p = PL().prov.filter(x => x.c === c && x.n), u = p.length === 1 && c !== "otro" ? p[0] : {}; PL().minuto.push({ id: id8(), h, t, c, q: u.n || "", f: u.f || "" }) }); guardaPlan(); keep()
+  },
   minguarda() { const l = PL().minuto, i = S.edit.id, t = $("#mt").value.trim(), fx = $("#mf").value.trim(), q = $("#mq").value.trim(); if (!t) { $("#mt").focus(); return toast("Falta decir qué pasa.") } if (fx && !fonoDe(fx)) { $("#mf").focus(); return toast("Revisa el teléfono: van los 9 números, o con el código del país.") }
     const p = PL().prov.find(x => norma(x.n) === norma(q)), x = { id: i || id8(), h: $("#mh").value, t, c: $("#mc").value, q, f: fonoDe(fx) || p && p.f || "" }; if (i) l[l.findIndex(m => m.id === i)] = x; else l.push(x); if (S.mc && S.mc !== x.c) S.mc = ""; guardaPlan(); closeSheet(); keep() },
   minquita() { const l = PL().minuto; l.splice(l.findIndex(m => m.id === S.edit.id), 1); guardaPlan(); closeSheet(); keep() },
