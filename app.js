@@ -48,12 +48,12 @@ let D = null, W = null, G = [];
 const clave = () => S.slug && MIS[S.slug] && MIS[S.slug].clave || null;
 const mode = () => !S.slug ? "home" : clave() && !S.asGuest ? "couple" : "guest";
 const pct = g => Math.min(1, g.got / g.price), byId = id => G.find(g => g.id === id || g.key === id), isDone = g => pct(g) >= 1, hid = g => g.key || g.id;
-const roomName = g => ROOMS[g.room] ? ROOMS[g.room].name : "Otros regalos";
+const roomName = g => ROOMS[g.room] ? ROOMS[g.room].name : FUERA[g.room] || "Otros regalos";
 const total = () => G.reduce((a, g) => a + g.got, 0);
 const days = (w = W) => { const h = new Date(); return Math.max(0, Math.round((Date.parse(w.fecha + "T00:00:00Z") - Date.UTC(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5)) };
 const fdate = (w = W, y = true) => new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long", ...(y ? { year: "numeric" } : {}), timeZone: "UTC" }).format(new Date(w.fecha + "T12:00:00Z")).replace(",", "");
 const cap = t => t[0].toUpperCase() + t.slice(1), dnum = (w = W) => w.fecha.split("-").reverse().map((x, i) => i === 2 ? x.slice(2) : x);
-const faltan = (w = W) => { const n = days(w); return n === 0 ? "Es hoy o ya fue" : n === 1 ? "Falta 1 día" : `Faltan ${n} días` };
+const faltan = (w = W) => { const n = days(w); return n === 0 ? yaFue(w) ? "Ya fue" : "Es hoy" : n === 1 ? "Falta 1 día" : `Faltan ${n} días` };
 const linkInv = () => location.origin + location.pathname + "#/m/" + S.slug;
 const linkPersonal = g => linkInv() + "/" + g.clave;
 const linkNov = () => location.origin + location.pathname + "#/n/" + S.slug + "/" + clave();
@@ -78,7 +78,7 @@ const BACK = '<svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"
 const CHECK = '<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const GO = '<svg class="go" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const foto = (g, ancha) => `background-image:url(regalos/${g.key}${ancha ? "-ancha" : ""}.webp)`;
-const thumb = g => g.at ? `<span class="th" style="${foto(g)}"></span>` : `<span class="th">${svg(ICON[g.key] ? g.key : "caja")}</span>`;
+const icono = g => svg(ICON[g.key] ? g.key : g.room === "viaje" ? "viaje" : "caja"), thumb = g => g.at ? `<span class="th" style="${foto(g)}"></span>` : `<span class="th">${icono(g)}</span>`;
 
 /* ---------- color y letra de cada matrimonio: los valores están en tema.css ---------- */
 const COLORES = [["olivo", "Olivo"], ["burdeos", "Burdeos"], ["cielo", "Cielo"]];
@@ -272,7 +272,7 @@ function leave() { if (!S.room) return; dropFin(); foco = null; S.room = null; v
 const priceLine = g => isDone(g) ? `<span class="state">${CHECK}Listo</span>` : g.multi ? `<span class="muted num">${clp(g.got)} de ${clp(g.price)}</span>` : `<span class="muted num">${clp(g.price)}</span>`;
 function giftCard(g) {
   const d = isDone(g), linea = d ? "Ya está regalado" : g.multi ? `${clp(g.got)} de ${clp(g.price)}` : clp(g.price);
-  return `<button type="button" class="gift ${g.at ? "" : "dib"} ${d ? "fin" : ""}" data-gift="${g.id}"${g.at ? ` style="${foto(g, 1)}"` : ""}>${g.at ? "" : svg(ICON[g.key] ? g.key : "caja")}<span class="in"><b>${esc(g.name)}</b><span class="num">${d ? CHECK : ""}${linea}</span>${g.multi && !d ? `<span class="bar"><i style="width:${pct(g) * 100}%"></i></span>` : ""}</span></button>`
+  return `<button type="button" class="gift ${g.at ? "" : "dib"} ${d ? "fin" : ""}" data-gift="${g.id}"${g.at ? ` style="${foto(g, 1)}"` : ""}>${g.at ? "" : icono(g)}<span class="in"><b>${esc(g.name)}</b><span class="num">${d ? CHECK : ""}${linea}</span>${g.multi && !d ? `<span class="bar"><i style="width:${pct(g) * 100}%"></i></span>` : ""}</span></button>`
 }
 function giftRow(g) { return `<button type="button" class="row" data-gift="${g.id}">${thumb(g)}<span class="grow"><b>${esc(g.name)}</b>${priceLine(g)}${g.multi && !isDone(g) ? `<span class="bar"><i style="width:${pct(g) * 100}%"></i></span>` : ""}</span>${GO}</button>` }
 function countUp(el, from, to, ms = 800) { if (!el) return; if (reduce) { el.textContent = clp(to); return } const t0 = performance.now(); (function tk(t) { let k = Math.max(0, Math.min(1, (t - t0) / ms)); k = 1 - Math.pow(1 - k, 4); el.textContent = clp(from + (to - from) * k); if (k < 1) requestAnimationFrame(tk) })(t0) }
@@ -480,11 +480,11 @@ function render() {
   tema(); $("#view").innerHTML = `<div class="view">${VIEWS[S.tab]()}</div>`; scrollTo(0, 0); after()
 }
 function keep() { const y = scrollY; tema(); if (stageEl.parentNode) stageEl.remove(); $("#view").innerHTML = `<div class="view" style="animation:none">${VIEWS[S.tab]()}</div>`; after(); scrollTo(0, y) }
-function after() { ajustar(); if (S.tab === "casa") mountStage(); if (S.tab === "milista") countUp($("#tot"), 0, total(), 1000); bars(); if (S.tab === "invita") mountCarousel(); else ajustaPartes(); pintaClima() }
+function after() { ajustar(); if (S.tab === "casa") mountStage(); if (S.tab === "dia") avLeido(); if (S.tab === "milista") countUp($("#tot"), 0, total(), 1000); bars(); if (S.tab === "invita") mountCarousel(); else ajustaPartes(); pintaClima() }
 function overviewHTML() {
   if (!G.length) return `<div class="empty"><p>La lista todavía no tiene regalos.</p><p class="muted">${clave() ? "Agrégalos desde Mi lista, en la vista de novios." : "Vuelve cuando los novios la tengan lista."}</p></div>`;
   const d = G.filter(isDone).length, rooms = Object.keys(ROOMS), otros = G.filter(g => !ROOMS[g.room]);
-  return `<button type="button" class="btn pri" data-tab="lista">Elegir un regalo</button>
+  return `${avCasa()}<button type="button" class="btn pri" data-tab="lista">Elegir un regalo</button>
   <div class="prog"><div class="top"><b>${d} de ${G.length} regalos listos</b><span class="muted">La casa se arma con cada regalo</span></div><span class="bar"><i data-w="${d / G.length * 100}%" style="width:0"></i></span></div>
   <div class="rows">${rooms.map(k => { const [a, n] = roomCount(k); return `<button type="button" class="row" data-room="${k}" style="min-height:52px"><span class="grow"><b>${ROOMS[k].name}</b></span><span class="muted num">${n ? `${a} de ${n}` : "Sin regalos"}</span>${GO}</button>` }).join("")}
   ${otros.map(giftRow).join("")}</div>`
@@ -524,14 +524,15 @@ const VIEWS = {
   dia() {
     const ese = YO(), sitio = W.lugar, dir = W.direccion, P = W.parte || {};
     const [sem, num, , mes, , an] = fdate().split(" ");
-    return `<div class="dia"><section class="franja"><h1 class="fecha"><span class="sem">${cap(sem)}</span> <span class="n">${num}</span> <span class="mes">de ${mes}, ${an}</span></h1>
+    return `<div class="dia${esHoy() ? " es-hoy" : ""}"><section class="franja" ${esHoy() ? "hidden" : ""}><h1 class="fecha"><span class="sem">${cap(sem)}</span> <span class="n">${num}</span> <span class="mes">de ${mes}, ${an}</span></h1>
     <div class="donde"><b>${esc(sitio) || "Lugar por confirmar"}</b>${dir ? `<span>${esc(dir)}</span>` : ""}${P.rec || P.recdir ? `<span>${esFiesta(ese) ? "Fiesta" : "Recepción"}: ${esc([P.rec, P.recdir].filter(Boolean).join(", "))}</span>` : ""}
       ${W.dress || W.nota ? `<span>${[W.dress && `Dress code: ${esc(W.dress.toLowerCase())}.`, esc(W.nota)].filter(Boolean).join(" ")}</span>` : ""}</div></section>
-  <div class="col">${asistencia(ese)}${cargoHTML(ese)}
+  <div class="col">${esHoy() ? hoyGuest(ese) : yaFue() ? despuesGuest() : ""}${esHoy() || yaFue() ? "" : avGuest()}${esHoy() && ese && ese.respuesta === "si" ? `<details class="pliega"><summary><b>Tu confirmación</b></summary>${asistencia(ese)}</details>` : yaFue() ? "" : asistencia(ese)}${yaFue() ? "" : cargoHTML(ese)}
   ${capGuest(ese)}
-  ${schedHTML()}
+  ${esHoy() || yaFue() ? "" : schedHTML()}
   <div id="clima" hidden></div>
-  <div class="pair">${sitio || dir ? `<button type="button" class="btn sec" id="mapa">Cómo llegar</button>` : ""}<button type="button" class="btn sec" id="calen">Al calendario</button></div>
+  <div class="pair" ${yaFue() || esHoy() ? "hidden" : ""}>${sitio || dir ? `<button type="button" class="btn sec" id="mapa">Cómo llegar</button>` : ""}<button type="button" class="btn sec" id="calen">Al calendario</button></div>
+  ${yaFue() ? "" : vansGuest(ese)}
   ${faqGuest()}
   ${W.diseno ? `<div><button type="button" class="${invCls(dis(W))} solo" data-gran aria-label="Ver la invitación en grande">${invHTML(dis(W), W, ese)}</button><p class="muted gnota">Toca la invitación para verla en grande.</p></div>` : ""}</div></div>` },
   estilo() {
@@ -597,7 +598,7 @@ const VIEWS = {
   fiesta() { return fiestaHTML() },
   plata() { return plataHTML() },
   pagina() { return paginaHTML() },
-  faq() { return faqHTML() },
+  faq() { return faqHTML() }, avisos() { return avisosHTML() }, esedia() { return esediaHTML() },
   plan() { return planHTML() },
   cupos() { return cuposHTML() },
   proveedores() { return proveedoresHTML() },
@@ -698,15 +699,16 @@ async function pay(btn) {
 }
 function masRegalo() {
   const free = k => CAT.filter(c => c.room === k && !G.some(g => g.key === c.key));
-  openSheet(`<div class="stack"><div><h2>Agregar un regalo</h2><p class="muted">Cada uno aparece en su pieza de la casa.</p></div>${Object.keys(ROOMS).map(k => free(k).length ? `<div><p class="muted" style="margin-bottom:8px">${ROOMS[k].name}</p><div class="chips">${free(k).map(c => `<button type="button" class="chip" data-cat="${c.key}">${c.name}</button>`).join("")}</div></div>` : "").join("") || `<p class="muted">Ya agregaron todo lo que hay en la casa.</p>`}<button type="button" class="btn sec" id="otro">Agregar otra cosa</button></div>`)
+  const casa = Object.keys(ROOMS).map(k => free(k).length ? `<div><p class="muted" style="margin-bottom:8px">${ROOMS[k].name}</p><div class="chips">${free(k).map(c => `<button type="button" class="chip" data-cat="${c.key}">${c.name}</button>`).join("")}</div></div>` : "").join("");
+  openSheet(`<div class="stack"><div><h2>Agregar un regalo</h2><p class="muted">Elijan una idea y pónganle el precio.</p></div><div><details class="pliega" open><summary><b>Para la casa</b><span class="muted">Se dibuja al completarse</span></summary><div class="stack">${casa || `<p class="muted">Ya agregaron todo lo que hay en la casa.</p>`}</div></details>${Object.entries(FUERA).map(([k, n]) => `<details class="pliega"><summary><b>${n}</b><span class="muted">${k === "viaje" ? "Por partes" : "Lo que quieran"}</span></summary><div class="stack"><p class="muted">Salen en la lista, sin dibujo en la casa. El nombre se puede cambiar.</p><div class="chips">${ideasHTML(k)}</div></div></details>`).join("")}</div><button type="button" class="btn sec" id="otro">Escribir otra cosa</button></div>`)
 }
 function regaloSheet(g, c) {
   const nuevo = !g, n = g ? g.name : c ? c.name : "", multi = g ? g.multi : c ? c.multi : false;
   S.edit = { id: g && g.id, clave: c ? c.key : null, pieza: c ? c.room : null };
-  openSheet(`<div class="stack"><div><p class="muted">${g ? roomName(g) : c ? ROOMS[c.room].name : "Queda en la lista de regalos"}</p><h2>${nuevo ? "Agregar regalo" : "Editar regalo"}</h2>${g && g.who.length ? `<p class="muted">Aportaron ${enLista([...new Set(g.who)].map(esc))}. Esto lo ven solo ustedes.</p>` : ""}</div>
+  openSheet(`<div class="stack"><div><p class="muted">${g ? roomName(g) : c ? roomName(c) : "Queda en la lista de regalos"}</p><h2>${nuevo ? "Agregar regalo" : "Editar regalo"}</h2>${g && g.who.length ? `<p class="muted">Aportaron ${enLista([...new Set(g.who)].map(esc))}. Esto lo ven solo ustedes.</p>` : ""}</div>
     <label class="f">Qué es<input type="text" id="nname" value="${esc(n)}" placeholder="Por ejemplo: juego de sábanas" maxlength="80"></label>
     <div class="pair"><label class="f">Precio en pesos<input type="text" id="nprice" inputmode="numeric" value="${g ? g.price : ""}" placeholder="200000"></label>
-    ${nuevo && !c ? `<label class="f">Pieza<select id="nroom">${Object.keys(ROOMS).map(k => `<option value="${k}">${ROOMS[k].name}</option>`).join("")}</select></label>` : "<span></span>"}</div>
+    ${nuevo && !c ? `<label class="f">Dónde va<select id="nroom">${Object.entries(FUERA).reverse().map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}${Object.keys(ROOMS).map(k => `<option value="${k}">${ROOMS[k].name}</option>`).join("")}</select></label>` : "<span></span>"}</div>
     <label class="check"><input type="checkbox" id="nmulti" ${multi ? "checked" : ""}>Se puede regalar entre varios</label>
     <button type="button" class="btn pri" id="saveg">${nuevo ? "Agregar a la lista" : "Guardar regalo"}</button>
     ${g ? (g.got ? `<p class="notice">Ya tiene aportes por ${clp(g.got)}, así que no se puede borrar.</p>` : `<button type="button" class="btn txt" id="delg">Quitar de la lista</button>`) : ""}</div>`)
@@ -953,7 +955,7 @@ async function route() {
       const mine = MIS[h[1]]; if (mine && !mine.a) { delete MIS[h[1]]; saveMis() } S.slug = null;
       $("#modes").style.display = "none"; $("#gohome").innerHTML = "<b>Listas de novios</b>"; $("#view").innerHTML = `<div class="col"><div class="empty"><p>No pudimos abrir esta lista.</p><p class="muted">Revisa que el link esté completo${API.remoto ? "" : ". En modo local, las listas solo se abren en el navegador donde se crearon"}.</p><button type="button" class="btn pri" id="gohome2" style="margin-top:14px" onclick="location.hash='#/'">Ir al inicio</button></div></div>`; return
     }
-    if (first) { S.tab = clave() ? S.volver || "panel" : "casa"; S.volver = "" }
+    if (first) { S.tab = clave() ? S.volver || "panel" : esHoy() || yaFue() ? "dia" : "casa"; S.volver = "" }
     if (personal) { personal = false; if (D.yo) { S.asGuest = true; S.tab = "dia"; if (!S.name) S.name = D.yo.nombre } }
     if (col) { S.asGuest = true; try { return await colAbre(col) } catch (e) { S.tab = "lista" } }
     return render()

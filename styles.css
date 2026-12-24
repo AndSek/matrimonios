@@ -622,6 +622,23 @@ span.tick[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#
 .dia .franja.resv .n{font-size:min(46vw,220px)}
 select.solo{appearance:auto}
 .song .xr{flex:none}
+/* ---------- avisos, viajes y el día mismo (dia.js) ---------- */
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.view a.btn.pri,.sheet a.btn.pri{color:#fff}
+.view a.lnk{flex:none;min-height:44px;display:inline-flex;align-items:center}
+.avn{margin-bottom:14px;border-bottom:1px solid var(--line)}
+.mimesa{display:flex;flex-direction:column;gap:4px}
+.mimesa b{font-family:var(--fl);font-weight:var(--fw);font-size:40px;line-height:1.1;overflow-wrap:anywhere}
+.es-hoy .col{padding-top:28px}
+.prog-hoy .ya{opacity:.62;font-weight:400}
+.prog-hoy .state{margin-left:8px}
+.prog-hoy .state.later{color:inherit;opacity:.75}
+.muestra.hoyv .btn.pri{background:var(--cof);color:var(--cov)}
+.muestra.hoyv a.btn{background:rgba(255,255,255,.12);color:inherit}
+.muestra.hoyv{text-align:left;padding:20px 18px}
+.muestra.hoyv :is(h2,h3,b,p,span){color:inherit}
+.muestra.hoyv .box{background:rgba(255,255,255,.12)}
+#provconf .done b{text-decoration:none;color:var(--ink)}
 /* ---------- para imprimir: las hojas se arman en #papel y solo se ven en la impresión ---------- */
 #papel{position:absolute;left:-9999px;top:0}
 #papel section{background:#fff;color:#161514;overflow:hidden;break-after:page}
