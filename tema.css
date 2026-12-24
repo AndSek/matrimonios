@@ -157,3 +157,12 @@ body[data-modo=guest] .gift.dib{background:color-mix(in srgb,var(--cof) 13%,var(
 .grados span{font:400 15px/1.3 var(--sans);color:var(--ink2)}
 #clima a{text-decoration:underline;color:inherit}
 #clima .muted{margin-top:4px}
+
+/* la cámara en un regalo: la casa se sigue viendo y la hoja va abajo en el teléfono, al lado en el computador */
+.mira .scrim{background:none}
+.mira .sheet{max-height:calc(100dvh - 300px);box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.mira .stage .back{opacity:0;pointer-events:none}
+.mira .stage .pin:not(.foco){opacity:0}
+.mini{display:flex;align-items:center;gap:14px;padding-right:40px}
+.mini .th{width:64px;height:64px;flex:none}
+@media (min-width:980px){.mira .sheet{max-height:92vh}}
