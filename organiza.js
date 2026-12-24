@@ -40,7 +40,7 @@ const tieneProv = c => PL().prov.some(p => p.c === c);
 const PASOS = () => [
   ["pres", 365, "Definir cuántos invitan y el presupuesto", "Con eso la app calcula los cupos y cuánto les queda.", "", () => !!(PL().inv && PL().pres)],
   ["lugar", 330, "Reservar el lugar", `Con su dirección sale en ${usa("invita") ? "la invitación" : "su página"} y en el mapa.`, "datos", () => !!(W.lugar && W.direccion)],
-  ["lista", 330, "Armar la lista de invitados", "Se pega completa desde Excel o WhatsApp.", "invitados", () => TODOS().length > 0],
+  ["lista", 330, "Armar la lista de invitados", "Se sube completa con una planilla de Excel.", "invitados", () => TODOS().length > 0],
   ["banq", 300, "Elegir la banquetera", "Anótenla con sus abonos y la app les recuerda cada pago.", "proveedores", () => tieneProv("comida")],
   ["foto", 270, "Elegir las fotos y el video", "", "proveedores", () => tieneProv("fotos")],
   ["dj", 270, "Elegir la música", "", "proveedores", () => tieneProv("musica")],

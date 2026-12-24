@@ -613,7 +613,7 @@ const VIEWS = {
     return `<div class="col">${head("Invitados")}
   ${pidenHTML()}${hay ? conteoHTML(cnt()) : ""}
   ${menuHTML("invitados")}
-  <div class="stack lista ${usa("mesas") ? "" : "sinmesas"}"><div class="entre"><h3>La lista</h3><button type="button" class="lnk" data-tab="grupos">Editar los grupos</button></div><div class="pair"><button type="button" class="btn pri" data-o="nuevo">Agregar</button><button type="button" class="btn sec" id="pegalista">Pegar completa</button></div>
+  <div class="stack lista ${usa("mesas") ? "" : "sinmesas"}"><div class="entre"><h3>La lista</h3><button type="button" class="lnk" data-tab="grupos">Editar los grupos</button></div><div class="pair"><button type="button" class="btn pri" data-o="nuevo">Agregar</button><button type="button" class="btn sec" id="subelista">Subir planilla</button></div>
   ${hay ? `<input type="search" class="solo" id="gbusca" value="${esc(S.gq)}" placeholder="Buscar por nombre" aria-label="Buscar por nombre" autocomplete="off">
   <div class="chips">${[["all", "Todos"], ["comida", "A la comida"], ["fiesta", "Solo fiesta"], ["quizas", "Tal vez"], ["no", "No van"], ["", "Sin responder"]].map(([k, l]) => `<button type="button" class="chip" data-gf="${k}" aria-pressed="${S.gf === k}">${l}</button>`).join("")}</div>` : ""}
   ${hay ? gcab() : ""}<div class="rows" id="glist">${guestRows()}</div></div></div>` },

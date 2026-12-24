@@ -1,4 +1,4 @@
-/* Lo que ordena la lista de invitados: pegarla completa, hasta cuándo confirman y qué se les pregunta, cuánto cuesta y la hoja para la banquetera.
+/* Lo que ordena la lista de invitados: hasta cuándo confirman y qué se les pregunta, cuánto cuesta y la hoja para la banquetera.
    W.limite: fecha tope para confirmar. W.preguntas: { dieta, bus, busn, aloja, alojan, off: lo apagado, ver usar.js }. W.costos (solo novios): { comida, fiesta, mesa, minimo, fijos: [[nombre, monto]] }.
    En cada invitado, extra: { d, dt, p, pt, bus, aloja }: d y p son las dietas de él y de su pareja, dt y pt sus alergias. */
 const DIETA = { vegetariana: "Vegetariana", vegana: "Vegana", gluten: "Sin gluten", lactosa: "Sin lactosa" };
@@ -10,90 +10,19 @@ const quedan = () => { const h = new Date(); return Math.round((Date.parse(W.lim
 const plazo = () => { const n = quedan(); return n < 0 ? "El plazo ya pasó" : n === 0 ? "El plazo es hoy" : n === 1 ? "Queda 1 día" : `Quedan ${n} días` };
 const sinConfirmar = () => INV().filter(g => g.respuesta === "" || g.respuesta === "quizas");
 
-/* ---------- pegar la lista completa ---------- */
+/* ---------- nombres, teléfonos y grupos ---------- */
 const norma = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const normaG = s => norma(s).replace(/\b(de|del|la|el|los|las)\b/g, "").replace(/\s+/g, " ").trim();
-const RUT = /\b\d{1,2}\.?\d{3}\.?\d{3}-[\dk]\b/i, TEL = /(?:\+|\b00)?\(?\d[\d\s().-]{6,}\d/, MAIL = /\S+@\S+\.\S+/;
 const fonoDe = v => { let d = String(v).replace(/\D/g, "").replace(/^00/, ""); if (d.length === 9) d = "56" + d; return d.length >= 10 && d.length <= 15 ? d : "" };
-const CON = "pareja|polol[oa]|novi[oa]|señora|espos[oa]|marido|mujer|acompañante";
-const MASUNO = new RegExp(`\\s*[(,-]?\\s*(?:(?:\\+|más|mas)\\s*1|x\\s*2|(?:con|c\\/|y|e|\\+|&|más|mas)\\s*(?:su\\s+|la\\s+|el\\s+)?(?:${CON}))(?![\\wáéíóúñ])\\s*\\)?`, "i");
-const JUNTOS = /\s+(?:y|e|con)\s+|\s*[&+/]\s*/i, AFIESTA = /[\s,(-]+(?:(?:solo|sólo)\s+(?:a\s+)?(?:la\s+)?|a\s+la\s+)?fiesta\s*\)?\s*$/i;
-const VARIOS = /^(familia|flia|los|las)\s|\b(hij[oa]s?|niñ[oa]s?)\b/i, TITULOS = /^(nombres?|invitad[oa]s?|nombres? completos?|nombres? y apellidos?|nombre invitad[oa]|lista de invitad[oa]s)$/;
+const JUNTOS = /\s+(?:y|e|con)\s+|\s*[&+/]\s*/i;
+const VARIOS = /^(familia|flia|los|las)\s|\b(hij[oa]s?|niñ[oa]s?)\b/i;
 const prolijo = n => { n = n.replace(/^[\s.,;:*_·•-]+|[\s,;:*_·•-]+$/g, "").replace(/\s+/g, " "); if (n && (n === n.toUpperCase() || n === n.toLowerCase())) n = n.toLowerCase().replace(/(^|[\s'-])([a-zñáéíóúü])/g, (m, a, b) => a + b.toUpperCase()).replace(/\s(De|Del|La|Las|Los|Y)(?=\s)/g, m => m.toLowerCase()); return n.slice(0, 60) };
-/* de "Ana y Pedro Soto (fiesta)" saca a cada uno. Devuelve una invitación */
-function leeNombre(t) {
-  const g = { nombre: "", pareja: "", mas_uno: false, invitado_a: "", fono: "", ojo: "" };
-  t = t.replace(MAIL, " ").replace(RUT, " "); if (/\(\s*\+\s*1\s*\)/.test(t)) { g.mas_uno = true; t = t.replace(/\(\s*\+\s*1\s*\)/, " ") } const tel = t.match(TEL); if (tel) { g.fono = fonoDe(tel[0]); t = t.replace(tel[0], " ") }
-  if (AFIESTA.test(t)) { g.invitado_a = "fiesta"; t = t.replace(AFIESTA, "") }
-  const m = t.match(MASUNO); if (m) { g.mas_uno = true; g.pareja = prolijo(t.slice(m.index + m[0].length).replace(/^\W*(?=\p{L})/u, "")); t = t.slice(0, m.index) }
-  else { const p = t.split(JUNTOS).map(prolijo).filter(Boolean); if (p.length === 2) { g.mas_uno = true; [t, g.pareja] = p } else if (p.length > 2) g.ojo = "varios" }
-  if (VARIOS.test(t.trim()) || /\b(hij[oa]s?|niñ[oa]s?)\b/i.test(g.pareja)) g.ojo = "varios"; g.nombre = prolijo(t.replace(/\(\s*\)/g, "")); return g
-}
-const COLS = [["grupo", /^(grupo|lado|categoria|familia o amigos|de quien)/], ["pareja", /pareja|acompanante|1$/], ["fono", /^(tel|fono|cel|whats|movil|numero de tel)/], ["cuantos", /^(cantidad|personas|cupos|n|numero|total)$/], ["tipo", /^(invitado a|tipo|comida|fiesta|evento)/], ["apellido", /^apellidos?$/], ["nombre", /nombre|invitad/]];
-function leeLista(texto) {
-  const filas = texto.replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, "").split(/\r?\n/).map(l => l.replace(/\u00a0/g, " ")), hayTab = filas.some(l => l.includes("\t")), sep = hayTab ? "\t" : filas.filter(l => l.includes(";")).length > 1 ? ";" : null, out = [];
-  let grupo = "", tipo = "", cab = null, tabla = null;
-  if (sep) { /* sin títulos: la segunda columna es el grupo si se repite, el apellido si las dos son cortas, y si no, la pareja */
-    const c = filas.map(l => l.split(sep).map(x => x.trim().replace(/^"|"$/g, ""))).filter(l => l.some(Boolean)), n = c[0] || [];
-    if (n.filter(x => COLS.some(([, r]) => r.test(norma(x)))).length > 1 || n.filter(Boolean).length === 1 && TITULOS.test(norma(n.find(Boolean)))) { cab = {}; n.forEach((x, i) => { const k = COLS.find(([, r]) => r.test(norma(x))); if (k && !(k[0] in cab)) cab[k[0]] = i }) }
-    const seg = c.map(l => l.slice(1).find(x => x && !TEL.test(x) && !MAIL.test(x) && !/^(si|sí|no|x|\d)$/i.test(x)) || "").filter(Boolean), una = c.filter(l => l[0] && !l[0].includes(" ")).length;
-    tabla = seg.length > 2 && new Set(seg.map(norma)).size <= seg.length * .6 ? "grupo" : una > c.length * .7 ? "apellido" : "pareja"
-  }
-  filas.forEach((l, n) => {
-    l = l.replace(/^\s*\[[^\]]{6,30}\]\s*[^:]{1,40}:\s*/, "").replace(/^\s*\d{1,2}[/-]\d{1,2}[/-]\d{2,4},?\s+\d{1,2}:\d{2}[^-]{0,8}-\s*[^:]{1,40}:\s*/, ""); /* lo que WhatsApp pone delante de un mensaje copiado */
-    if (!l.trim()) return;
-    if (sep && l.includes(sep)) {
-      const c = l.split(sep).map(x => x.trim().replace(/^"|"$/g, "")); if (cab && !n || c.filter(Boolean).length === 0) return; if (cab && c.some((x, i) => i === cab.nombre && TITULOS.test(norma(x)))) return;
-      let g, gr = "", par = "", cu = 0, ti = "", te = "";
-      if (cab && cab.nombre != null) { const v = k => cab[k] == null ? "" : c[cab[k]] || ""; g = leeNombre([v("nombre"), v("apellido")].filter(Boolean).join(" ")); gr = v("grupo"); par = v("pareja"); cu = +v("cuantos") || 0; ti = v("tipo"); te = v("fono") }
-      else {
-        const r = c.filter(x => { if (!x || MAIL.test(x) || RUT.test(x)) return false; if (TEL.test(x) && !/\p{L}/u.test(x)) { te = te || x; return false } if (/^\d$/.test(x)) { cu = +x; return false } if (/^(si|sí|x)$/i.test(x)) { par = "si"; return false } if (/^no$/i.test(x)) return false; if (/^(solo |sólo )?(a la )?(fiesta|comida|cena)$/i.test(x)) { ti = x; return false } if (new RegExp(`^(\\+\\s*1|(con )?(${CON}))$`, "i").test(x)) { par = "si"; return false } return true });
-        g = leeNombre(tabla === "apellido" && r[1] ? r[0] + " " + r[1] : r[0] || ""); const otro = r.slice(tabla === "apellido" ? 2 : 1); if (tabla === "pareja" && otro[0] && !gruposDe(otro[0])) par = otro[0]; else gr = otro[0] || ""
-      }
-      if (par && !/^(no|0|-)$/i.test(par)) { g.mas_uno = true; if (!/^(si|sí|x|\d|\+\s*1)$/i.test(par) && !g.pareja) g.pareja = prolijo(par.replace(TEL, "")) }
-      if (cu === 2) g.mas_uno = true; if (cu > 2) g.ojo = "varios"; if (/fiesta/i.test(ti) && !/comida|cena/i.test(ti)) g.invitado_a = "fiesta"; if (te) g.fono = fonoDe(te); g.grupo = gr || grupo; g.invitado_a = g.invitado_a || tipo; if (g.nombre) out.push(g); return
-    }
-    const neg = l.trim().match(/^\*(.+)\*$/), t = l.trim().replace(/^[^\p{L}\d+(]+/u, "").replace(/^\d{1,3}\s*[.)°-]+\s*/, "").replace(/^[^\p{L}\d+(]+/u, "").trim(); if (!t || TITULOS.test(norma(t))) return;
-    if (neg || /:\s*\*?$/.test(t)) { const x = t.replace(/[:*\s]+$/, ""); if (/^(solo )?(a la )?fiesta$/.test(norma(x))) { tipo = "fiesta"; grupo = "" } else if (/^(a la )?(comida|cena)$/.test(norma(x))) { tipo = ""; grupo = "" } else grupo = x.slice(0, 40); return }
-    let partes = [t]; if (!RUT.test(t) && t.includes(",")) { partes = t.split(","); const u = partes[partes.length - 1]; if (!MASUNO.test(u) && !partes.slice(0, -1).some(x => JUNTOS.test(x))) partes.splice(-1, 1, ...u.split(/\s+(?:y|e)\s+/i)) /* en "Ana, Pedro y Juan" la última "y" solo cierra la lista */ }
-    partes.forEach(p => { if (/^\W*(solo |sólo )?(a la )?fiesta\W*$/i.test(p)) { if (out.length) out[out.length - 1].invitado_a = "fiesta"; return } const g = leeNombre(p), a = out[out.length - 1]; if (!g.nombre) { if (g.fono && a && !a.fono) a.fono = g.fono; else if (g.mas_uno && a && partes.length > 1) a.mas_uno = true; return } if (!/\p{L}/u.test(g.nombre)) return; g.grupo = grupo; g.invitado_a = g.invitado_a || tipo; out.push(g) })
-  });
-  const ya = new Map(); TODOS().forEach(i => { ya.set(norma(i.nombre), "Ya está en tu lista"); if (i.pareja) ya.set(norma(i.pareja), `Ya va como pareja de ${i.nombre}`) });
-  out.forEach(g => { const k = norma(g.nombre); g.nota = ya.get(k) || (g.ojo ? "Cada invitación es para una persona o una pareja. Sepáralos en líneas distintas" : ""); g.va = !g.nota; if (!ya.has(k)) ya.set(k, "Está repetido en lo que pegaste"); if (g.pareja && !ya.has(norma(g.pareja))) ya.set(norma(g.pareja), `Ya va como pareja de ${g.nombre}`) });
-  return out
-}
 const gruposDe = n => { const k = normaG(n); return k && grupos().find(g => normaG(g.n) === k) };
 /* busca el grupo por su nombre y, si no existe, lo crea */
 function grupoClave(n) {
   if (!n) return null; const ya = gruposDe(n); if (ya) return ya.k; const l = MS().grupos; if (l.length >= 20) return "";
   const us = new Set([...l.map(g => g.k), ...INV().map(g => g.grupo)]); let i = 1, c = 0; while (us.has("g" + i)) i++; while (c < COLG.length - 1 && l.some(g => g.c === c)) c++;
   l.push({ k: "g" + i, n: prolijo(n).slice(0, 40), l: "", fam: esFam(n), c }); return "g" + i
-}
-const contactos = () => "contacts" in navigator && "ContactsManager" in window;
-function pegaSheet() {
-  const P = S.pega = S.pega || { t: "", g: "", a: "comida" };
-  openSheet(`<div class="stack"><div><h2>Pegar la lista completa</h2><p class="muted">Cópiala desde Excel, WhatsApp o tus notas, con una invitación por línea. La app separa las parejas, los teléfonos y los grupos.</p></div>
-    <label class="f">Tu lista<textarea id="plista" class="alta" placeholder="Familia de ${esc(W.a)}:&#10;Ana Pérez y Pedro Soto&#10;Tía Carmen +56 9 1234 5678&#10;Ignacio Vera con pareja&#10;Paula Ríos, solo fiesta">${esc(P.t)}</textarea></label>
-    ${contactos() ? `<button type="button" class="btn sec" id="pcont">Elegir desde mis contactos</button>` : ""}
-    <label class="f">Grupo, si la lista no lo dice<select id="pgrp">${Object.entries(GRP()).reverse().map(([k, v]) => `<option value="${k}" ${P.g === k ? "selected" : ""}>${esc(v[0])}</option>`).join("")}</select></label>
-    <label class="f">Invitados a, si la lista no lo dice<select id="pa">${aqueOps(P.a)}</select></label>
-    <label class="check"><input type="checkbox" id="pesp" ${P.e ? "checked" : ""}>Van a la lista de espera</label>
-    <button type="button" class="btn pri" id="previsa">Revisar la lista</button></div>`)
-}
-const pegaN = () => { const l = S.pega.l.filter(g => g.va); return [l.length, l.reduce((s, g) => s + 1 + +g.mas_uno, 0)] };
-const pegaBtn = () => { const [n, p] = pegaN(); $("#pagrega").textContent = n ? `Agregar ${n} ${n === 1 ? "invitado" : "invitados"}` : "Elige a quién agregar"; $("#pagrega").disabled = !n; $("#pcuenta").textContent = `Con sus parejas son ${pers(p)}. Desmarca a quien no quieras agregar.` };
-function revisaSheet() {
-  const P = S.pega, L = P.l, ojo = L.filter(g => g.nota).length;
-  const que = g => [g.mas_uno ? g.pareja ? `Con ${esc(g.pareja)}` : "Con pareja" : "", esc(g.grupo || (P.g && GRP()[P.g] || [""])[0]), aqueCorto({ invitado_a: g.invitado_a || P.a }), g.fono ? `+${g.fono}` : ""].filter(Boolean).join(". ");
-  openSheet(`<div class="stack"><div><h2>Encontramos ${L.length} ${L.length === 1 ? "invitación" : "invitaciones"}</h2><p class="muted" id="pcuenta"></p></div>
-    ${ojo ? `<p class="aviso">${ojo === 1 ? "Hay 1 sin marcar para que la revises." : `Hay ${ojo} sin marcar para que las revises.`}</p>` : ""}
-    <div class="rows">${L.map((g, i) => [g, i]).sort((a, b) => !!b[0].nota - !!a[0].nota).map(([g, i]) => `<label class="row check"><input type="checkbox" data-pv="${i}" ${g.va ? "checked" : ""}><span class="grow"><b>${esc(g.nombre)}</b>${que(g) ? `<span class="muted">${que(g)}</span>` : ""}${g.nota ? `<span class="rojo">${esc(g.nota)}</span>` : ""}</span></label>`).join("")}</div>
-    <div class="pie"><button type="button" class="btn pri" id="pagrega"></button><button type="button" class="btn txt" id="pvolver">Cambiar lo que pegué</button></div></div>`); pegaBtn()
-}
-async function pegaAgrega() {
-  const P = S.pega, l = P.l.filter(g => g.va), antes_ = grupos().length; const p_lista = l.map(g => { const k = grupoClave(g.grupo); return { nombre: g.nombre, pareja: g.pareja, mas_uno: g.mas_uno, grupo: k == null ? P.g : k, invitado_a: g.invitado_a || P.a, fono: g.fono, espera: !!P.e } });
-  if (grupos().length > antes_) { saveSoon({ mesas: MS() }); await flush() }
-  await call("mat_invitados_agregar", own({ p_lista })); S.pega = null; S.gf = "all"; closeSheet(); if (P.e) S.tab = "cupos"; await load(); keep(); toast(l.length === 1 ? "1 invitado agregado." : `${l.length} invitados agregados.`)
 }
 
 /* ---------- lo que se pregunta al confirmar ---------- */
@@ -206,11 +135,7 @@ const copia = async (t, ok) => { try { await navigator.clipboard.writeText(t); t
 const guardaCostos = () => { saveSoon({ costos: KO() }); $("#costores").innerHTML = costoRes() };
 function gestionClic(t) {
   const d = t.dataset;
-  if (t.id === "pegalista") { S.pega = null; pegaSheet(); return true }
-  if (t.id === "previsa") { const P = S.pega; Object.assign(P, { t: $("#plista").value, g: $("#pgrp").value, a: $("#pa").value, e: $("#pesp").checked }); P.l = leeLista(P.t); if (!P.l.length) { toast(P.t.trim() ? "No encontramos nombres en lo que pegaste." : "Pega tu lista primero."); return true } if (P.l.length > 1000) { toast("Pega hasta 1.000 invitaciones."); return true } revisaSheet(); return true }
-  if (t.id === "pvolver") { pegaSheet(); return true }
-  if (t.id === "pagrega") { t.disabled = true; pegaAgrega().catch(() => t.disabled = false); return true }
-  if (t.id === "pcont") { navigator.contacts.select(["name", "tel"], { multiple: true }).then(l => { const x = $("#plista"); if (x && l.length) x.value = [x.value.trim(), ...l.map(c => [(c.name || [])[0], (c.tel || [])[0]].filter(Boolean).join(" "))].filter(Boolean).join("\n") }).catch(() => { }); return true }
+  if (PLCLIC[t.id]) { PLCLIC[t.id](t); return true }
   if (d.dieta) { const l = S.extra[d.dieta], i = l.indexOf(d.v); i < 0 ? l.push(d.v) : l.splice(i, 1); t.setAttribute("aria-pressed", i < 0); return true }
   if (d.sn) { S.extra[d.sn] = d.v; $$(`[data-sn="${d.sn}"]`).forEach(b => b.setAttribute("aria-pressed", b === t)); return true }
   if (t.id === "detalles") { detallesSheet(); return true }
@@ -235,6 +160,5 @@ document.addEventListener("input", e => {
 document.addEventListener("change", e => {
   const el = e.target, d = el.dataset;
   if (d.preg) { PR()[d.preg] = el.checked; saveSoon({ preguntas: PR() }); keep() }
-  else if (d.pv) { S.pega.l[+d.pv].va = el.checked; pegaBtn() }
   else if (d.c || d.cm) el.value = miles(plata(el.value))
 });

@@ -266,7 +266,6 @@ h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .elige{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#161514;color:#fff;border-radius:14px;padding:12px 16px;font-size:15px}
 .elige b{display:block}
 .elige button{color:#fff;font-weight:600;padding:12px 4px;min-height:44px}
-.lnk#grupos{font-size:14px;font-weight:600;color:var(--pri);padding:8px 0}
 .mover{width:auto;max-width:92px;padding:0 8px;height:44px;min-height:0;font-size:14px;border-radius:10px;flex:none}
 .menos{width:44px;height:44px;flex:none;border-radius:10px;background:var(--tinte);font-size:20px;font-weight:600}
 .mesah .row.gst{cursor:default;gap:8px}
