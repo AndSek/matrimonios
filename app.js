@@ -43,7 +43,7 @@ const DISP = store("mat_disp") || (store("mat_disp", crypto.randomUUID()), store
 let MIS = store("mat_mis") || {};
 const saveMis = () => store("mat_mis", MIS);
 
-const S = { slug: null, asGuest: false, tab: "home", vista: "piso1", room: null, gift: null, step: "gift", amount: null, showName: true, name: store("mat_nombre") || "", filter: "all", gf: "all", pick: null, justSat: null, trivia: null, pending: null, design: 0, extraT: 0, saved: "" };
+const S = { slug: null, asGuest: false, tab: "home", vista: "piso1", room: null, gift: null, step: "gift", amount: null, showName: true, name: store("mat_nombre") || "", filter: "all", gf: "all", elegidos: new Set(), abiertos: new Set(), recien: null, antes: null, cara: "gente", mesa: null, pz: null, trivia: null, pending: null, design: 0, saved: "" };
 let D = null, W = null, G = [];
 const clave = () => S.slug && MIS[S.slug] && MIS[S.slug].clave || null;
 const mode = () => !S.slug ? "home" : clave() && !S.asGuest ? "couple" : "guest";
@@ -430,7 +430,7 @@ function mountCarousel() {
 }
 
 /* ---------- invitados y mesas ---------- */
-const GRP = () => ({ fa: [`Familia de ${W.a}`, "#b4532a"], fb: [`Familia de ${W.b}`, "#2d5d8a"], am: ["Amigos", "#1f5a43"], tr: ["Trabajo", "#6a4c93"], "": ["Sin grupo", "#77736c"] });
+const GRP = () => ({ ...Object.fromEntries(grupos().map(g => [g.k, [g.n, COLG[g.c % COLG.length]]])), "": ["Sin grupo", "#77736c"] });
 const grp = g => GRP()[g.grupo] || GRP()[""];
 const ini = n => esc(n.replace(/^T[íi][oa] /, "").slice(0, 2));
 const RS = { si: ["Va", "ok"], quizas: ["Tal vez", "later"], no: ["No va", "no"], "": ["Sin responder", "none"] };
@@ -442,8 +442,7 @@ const piden = () => INV().filter(g => g.cambio && g.cambio.estado === "pendiente
 const queDice = (g, x) => x.respuesta === "no" ? "no va" : x.acompanantes ? `van los dos, con ${esc(x.pareja) || "su pareja"}` : conPareja(g) ? "va sin pareja" : "va";
 const GF = { all: () => true, comida: g => g.respuesta === "si" && !esFiesta(g), fiesta: g => g.respuesta === "si" && esFiesta(g), quizas: g => g.respuesta === "quizas", no: g => g.respuesta === "no", "": g => !g.respuesta };
 const seatable = () => INV().filter(g => !esFiesta(g)).filter(g => g.respuesta === "si" || g.respuesta === "quizas");
-const seats = g => 1 + (g.respuesta === "si" ? g.acompanantes : 0), used = t => INV().filter(g => g.mesa === t).reduce((s, g) => s + seats(g), 0);
-const nTables = () => Math.max(1, S.extraT, ...INV().map(g => g.mesa), Math.ceil(seatable().reduce((s, g) => s + seats(g), 0) / W.sillas));
+const seats = g => 1 + (g.respuesta === "si" ? g.acompanantes : 0);
 let mesaT = 0; function saveMesas() { clearTimeout(mesaT); mesaT = setTimeout(() => call("mat_mesas", own({ p_lista: INV().map(g => ({ id: g.id, mesa: g.mesa })) })).catch(() => { }), 500) }
 const guestRows = () => INV().filter(GF[S.gf] || GF.all).map(g => `<button type="button" class="row gst" data-inv="${g.id}"><span class="gav" style="--c:${grp(g)[1]}">${ini(g.nombre)}</span><span class="grow"><b>${esc(g.nombre)}${g.respuesta === "si" && g.acompanantes && g.pareja ? yPareja(g) : ""}</b><span class="muted">${g.grupo ? grp(g)[0] : g.origen === "invitado" ? "Respondió por el link. Falta ponerle grupo" : "Sin grupo"}${!conPareja(g) || g.respuesta === "no" ? "" : g.respuesta !== "si" ? ". Con pareja" : !g.acompanantes ? ". Va sin pareja" : g.pareja ? "" : ". Van los dos, falta el nombre de su pareja"}${esFiesta(g) ? ". A la fiesta, sin comida" : ""}</span></span><span class="state ${RS[g.respuesta][1]}">${RS[g.respuesta][0]}</span></button>`).join("") || `<p class="muted" style="padding:14px 0">${INV().length ? "Nadie en este grupo." : "Todavía no hay invitados. Agrégalos acá arriba, o espera a que respondan por el link."}</p>`;
 const conteoHTML = n => { const t = (k, l) => `<div><b class="num">${n[k]}</b><span>${l}</span></div>`;
@@ -461,7 +460,7 @@ const TODO = () => [
   ["Elegir la invitación", "Un diseño del carrusel.", "invita", !!W.diseno],
   ["Mandar la invitación", "Por WhatsApp, a cada invitado con su propio link. Este paso lo marcas tú.", "invitados", !!W.guia.mandada, "mandada"],
   ["Revisar quién va", "Y recordarles a los que no responden.", "invitados", INV().length > 0],
-  ["Armar las mesas", "Con la propuesta por grupos.", "mesas", INV().some(g => g.mesa > 0)],
+  ["Armar las mesas", "La app reparte a todos por grupo y ustedes ajustan.", "mesas", INV().some(g => g.mesa > 0)],
   ["Agradecer los regalos", "Con el mensaje sugerido.", "panel", (D.aportes || []).length > 0 && D.aportes.every(a => a.agradecido)]
 ].map(([t, s, go, d, k]) => ({ t, s, go, d, k }));
 
@@ -591,12 +590,12 @@ const VIEWS = {
   invitados() {
     return `<div class="col">${head("Invitados", "Cada uno tiene su propia invitación: solo o con su pareja, y a la comida o recién a la fiesta. Toca a alguien para mandársela.")}
   ${pidenHTML()}${conteoHTML(cnt())}
-  <div class="box stack"><h3>Agregar un invitado</h3><div class="pair"><label class="f">Nombre<input type="text" id="iname" style="background:#fff" autocomplete="off" maxlength="60"></label><label class="f">Grupo<select id="igrp" style="background:#fff">${Object.entries(GRP()).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join("")}</select></label></div><label class="f">Invitado a<select id="ia" style="background:#fff"><option value="comida">Ceremonia y comida</option><option value="fiesta">Ceremonia y fiesta, sin comida</option></select></label><label class="check"><input type="checkbox" id="imas">Va con su pareja</label><button type="button" class="btn pri" id="addinv">Agregar invitado</button></div>
+  <div class="box stack"><h3>Agregar un invitado</h3><div class="pair"><label class="f">Nombre<input type="text" id="iname" style="background:#fff" autocomplete="off" maxlength="60"></label><label class="f">Grupo<select id="igrp" style="background:#fff">${Object.entries(GRP()).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join("")}</select></label></div><label class="f">Invitado a<select id="ia" style="background:#fff"><option value="comida">Ceremonia y comida</option><option value="fiesta">Ceremonia y fiesta, sin comida</option></select></label><label class="check"><input type="checkbox" id="imas">Va con su pareja</label><button type="button" class="btn pri" id="addinv">Agregar invitado</button><button type="button" class="btn txt" id="grupos">Editar los grupos</button></div>
   <div class="chips">${[["all", "Todos"], ["comida", "A la comida"], ["fiesta", "Solo fiesta"], ["quizas", "Tal vez"], ["no", "No van"], ["", "Sin responder"]].map(([k, l]) => `<button type="button" class="chip" data-gf="${k}" aria-pressed="${S.gf === k}">${l}</button>`).join("")}</div>
   <div class="rows" id="glist">${guestRows()}</div></div>` },
   mas() {
     const r = (k, t, s) => `<button type="button" class="row" data-tab="${k}" style="min-height:56px"><span class="grow"><b>${t}</b><span class="muted">${s}</span></span>${GO}</button>`;
-    return `<div class="col">${head("Más")}<div class="rows">${r("estilo", "Color y letra", `${COLORES.find(c => c[0] === document.body.dataset.color)[1]}, letra ${LETRAS.find(c => c[0] === document.body.dataset.letra)[1].toLowerCase()}`)}${r("invita", "Invitación", W.diseno ? `Elegida: ${DES.find(d => d.k === dis(W)).name}` : "Elige un diseño y mándala por WhatsApp")}${r("mesas", "Mesas", `${INV().filter(g => g.mesa).length} de ${seatable().length} personas con mesa`)}${r("musica", "Canciones", `${D.canciones.length} propuestas`)}${r("historiaEd", "Su historia", caps().length ? `${caps().length} de 3 capítulos escritos` : "Todavía sin escribir")}${r("guia", "Guía paso a paso", (x => `${x.filter(y => y.d).length} de ${x.length} pasos listos`)(TODO()))}${r("cuenta", "Pagos, tarifa y tu link", "Qué está activo y qué falta")}</div></div>` },
+    return `<div class="col">${head("Más")}<div class="rows">${r("estilo", "Color y letra", `${COLORES.find(c => c[0] === document.body.dataset.color)[1]}, letra ${LETRAS.find(c => c[0] === document.body.dataset.letra)[1].toLowerCase()}`)}${r("invita", "Invitación", W.diseno ? `Elegida: ${DES.find(d => d.k === dis(W)).name}` : "Elige un diseño y mándala por WhatsApp")}${r("mesas", "Mesas", (n => n ? `${n} ${n === 1 ? "persona" : "personas"} con mesa` : "Repartir a los invitados y ver el plano")(seatable().filter(g => g.mesa).reduce((s, g) => s + seats(g), 0)))}${r("musica", "Canciones", `${D.canciones.length} propuestas`)}${r("historiaEd", "Su historia", caps().length ? `${caps().length} de 3 capítulos escritos` : "Todavía sin escribir")}${r("guia", "Guía paso a paso", (x => `${x.filter(y => y.d).length} de ${x.length} pasos listos`)(TODO()))}${r("cuenta", "Pagos, tarifa y tu link", "Qué está activo y qué falta")}</div></div>` },
   cuenta() {
     const o = (t, d, s) => `<div class="row" style="align-items:flex-start"><span class="grow"><b>${t}</b><span class="muted">${d}</span></span>${s ? `<span class="state later">${s}</span>` : ""}</div>`;
     return `<div class="col">${head("Pagos, tarifa y tu link", "", 1)}
@@ -623,31 +622,7 @@ const VIEWS = {
     <p class="muted">En un parte se asume que la tenida es formal, así que no hace falta decirlo.</p></div>
     ${pin("rsvp", "Teléfono o correo para confirmar", "Opcional, también confirman en la app", 80)}${pin("pie", "Ciudad y fecha del parte", "Santiago, diciembre de 2026", 60)}
     <button type="button" class="btn sec" data-tab="datos">Cambiar la fecha, la hora o el lugar</button></div></div>` },
-  mesas() {
-    const free = seatable().filter(g => !g.mesa), n = nTables(), CAPN = W.sillas;
-    return `<div class="col">${head("Mesas", "Toca a una persona y después la mesa. Para sacarla, tócala en su mesa.", 1)}
-  ${!seatable().length ? `<div class="empty"><p>Todavía no hay a quién sentar.</p><p class="muted">Acá aparecen los invitados que van y los que respondieron tal vez.</p><button type="button" class="btn pri" data-tab="invitados" style="margin-top:14px">Ir a invitados</button></div>` : `
-  <div class="plus"><span class="grow"><b>Sillas por mesa</b></span><div class="step"><button type="button" data-sillas="-1" aria-label="Una menos" ${CAPN > 2 ? "" : "disabled"}>−</button><b class="num">${CAPN}</b><button type="button" data-sillas="1" aria-label="Una más" ${CAPN < 20 ? "" : "disabled"}>+</button></div></div>
-  <div class="stack">${between("<h3>Sin mesa</h3>", `<span class="muted num">${free.length} de ${seatable().length}</span>`)}
-    <div class="chips" id="free">${free.length ? free.map(g => `<button type="button" class="chip who" data-seat="${g.id}" aria-pressed="${S.pick === g.id}"><i style="--c:${grp(g)[1]}"></i>${esc(g.nombre)}${seats(g) > 1 ? yPareja(g) : ""}</button>`).join("") : `<p class="muted">Todos tienen mesa.</p>`}</div>
-    <div class="legend">${Object.values(GRP()).map(([l, c]) => `<span><i style="--c:${c}"></i>${esc(l)}</span>`).join("")}</div></div>
-  <div class="tables">${Array.from({ length: n }, (_, k) => k + 1).map(t => { const at = INV().filter(g => g.mesa === t), ss = at.flatMap(g => Array.from({ length: seats(g) }, (_, i) => ({ g, main: !i }))), u = ss.length, N = Math.max(CAPN, u);
-      return `<div class="tbl ${S.pick && u < CAPN ? "can" : ""}"><button type="button" class="top" data-table="${t}" aria-label="Mesa ${t}"><b>Mesa ${t}</b><span class="num">${u} de ${CAPN}</span></button>
-    ${Array.from({ length: N }, (_, i) => { const s = ss[i], a = i / N * Math.PI * 2 - Math.PI / 2, x = 50 + Math.cos(a) * 41, y = 50 + Math.sin(a) * 41; return s ? `<button type="button" class="seat on ${S.justSat === s.g.id ? "pop" : ""}" data-unseat="${s.g.id}" style="left:${x}%;top:${y}%;--c:${grp(s.g)[1]}" aria-label="${esc(s.main ? s.g.nombre : s.g.pareja || `Pareja de ${s.g.nombre}`)}, sacar de la mesa">${s.main ? ini(s.g.nombre) : s.g.pareja ? ini(s.g.pareja) : "+"}</button>` : `<span class="seat" style="left:${x}%;top:${y}%"></span>` }).join("")}</div>` }).join("")}</div>
-  <div class="pair"><button type="button" class="btn pri" id="auto">Proponer mesas</button><button type="button" class="btn sec" id="addT">Agregar una mesa</button></div><button type="button" class="btn txt" id="clearT">Vaciar las mesas</button>
-  <p class="notice">La propuesta junta a cada grupo en una mesa. Se sientan los que van, con sus acompañantes, y los que respondieron tal vez.</p>`}</div>` },
-  musica() {
-    const L = D.canciones.slice().sort((a, b) => b.votos - a.votos), max = Math.max(...L.map(x => x.votos), 1);
-    return `<div class="col">${head("Canciones", "Cada invitado propone y vota. Las más votadas suben.", 1)}
-  <div class="stack"><label class="f">Proponer una canción<input type="text" id="song" placeholder="Nombre de la canción" autocomplete="off" maxlength="80"></label><div class="addsong"><label class="f">Artista<input type="text" id="artist" placeholder="Quién la canta" autocomplete="off" maxlength="80"></label><button type="button" class="btn pri" id="addsong">Proponer</button></div></div>
-  ${L.length ? `<div class="songs" id="songs">${L.map((x, i) => `<div class="song" data-song="${x.id}"><span class="pos num">${i + 1}</span><span class="grow"><b>${esc(x.titulo)}</b><span class="muted">${esc(x.artista)}</span><span class="bar thin"><i style="width:${x.votos / max * 100}%"></i></span></span>
-    <button type="button" class="vote" data-vote="${x.id}" aria-pressed="${x.mio}" aria-label="Votar por ${esc(x.titulo)}"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5l4.5 5h-9z" fill="currentColor"/><path d="M7 7v4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="num">${x.votos}</span></button></div>`).join("")}</div>` : `<div class="empty"><p>Todavía no hay canciones.</p><p class="muted">Propón la primera.</p></div>`}
-  <p class="notice">Armar la lista en Spotify con las más votadas está pendiente.</p></div>` },
-  guia() {
-    const T = TODO(), d = T.filter(x => x.d).length, nx = T.find(x => !x.d);
-    return `<div class="col">${head("Guía para los novios", "El paso a paso para dejar todo listo. Se va marcando sola.", 1)}
-  <div class="prog"><div class="top"><b><span class="num">${d}</span> de ${T.length} pasos listos</b><span class="muted">${nx ? "Sigue: " + nx.t.toLowerCase() : "Todo listo"}</span></div><span class="bar"><i style="width:${d / T.length * 100}%"></i></span></div>
-  <div class="rows">${T.map(x => `<div class="row todo ${x.d ? "done" : ""}">${x.k ? `<button type="button" class="tick" data-todo="${x.k}" aria-pressed="${x.d}" aria-label="${esc(x.t)}">${CHECK}</button>` : `<span class="tick" aria-pressed="${x.d}">${CHECK}</span>`}<span class="grow"><b>${x.t}</b><span class="muted">${x.s}</span></span>${x.go ? `<button type="button" class="lnk" data-tab="${x.go}">Abrir</button>` : ""}</div>`).join("")}</div></div>` }
+  mesas() { return mesasHTML() }
 };
 
 /* ---------- hojas ---------- */
@@ -869,15 +844,7 @@ document.addEventListener("click", async e => {
   if (t.id === "saveinv") { const d = invForm(); return act(async () => { await call("mat_invitado_guardar", own({ p_datos: d })); closeSheet() }) }
   if (t.id === "delinv") { closeSheet(); return act(() => call("mat_invitado_borrar", own({ p_id: S.edit.id }))) }
   if (t.dataset.gf != null && t.classList.contains("chip")) { S.gf = t.dataset.gf; $$("[data-gf]").forEach(b => b.setAttribute("aria-pressed", b === t)); $("#glist").innerHTML = guestRows(); return }
-  if (t.dataset.sillas) { saveSoon({ sillas: Math.max(2, Math.min(20, W.sillas + +t.dataset.sillas)) }); return keep() }
-  if (t.dataset.seat) { S.pick = S.pick === t.dataset.seat ? null : t.dataset.seat; S.justSat = null; return keep() }
-  if (t.dataset.table) { const n = +t.dataset.table; if (!S.pick) return toast("Primero toca a una persona de la lista de arriba."); const g = INV().find(x => x.id === S.pick); if (used(n) + seats(g) > W.sillas) return toast(`En la mesa ${n} no caben.`);
-    g.mesa = n; S.justSat = g.id; S.pick = null; saveMesas(); return keep() }
-  if (t.dataset.unseat) { const g = INV().find(x => x.id === t.dataset.unseat); g.mesa = 0; S.justSat = null; S.pick = g.id; saveMesas(); keep(); return toast(`${g.nombre} quedó sin mesa. Toca otra mesa para moverla.`) }
-  if (t.id === "auto") { INV().forEach(g => g.mesa = 0); let tb = 1; ["fa", "fb", "am", "tr", ""].forEach(k => { const l = seatable().filter(g => (GRP()[g.grupo] ? g.grupo : "") === k); if (!l.length) return; if (used(tb) > 0) tb++; l.forEach(g => { if (used(tb) + seats(g) > W.sillas) tb++; g.mesa = tb }) });
-    S.pick = null; S.justSat = null; S.extraT = 0; saveMesas(); keep(); return toast("Mesas propuestas por grupo. Puedes mover a quien quieras.") }
-  if (t.id === "addT") { S.extraT = nTables() + 1; return keep() }
-  if (t.id === "clearT") { INV().forEach(g => g.mesa = 0); S.pick = null; S.justSat = null; S.extraT = 0; saveMesas(); return keep() }
+  if (mesasClic(t)) return;
   if (t.dataset.vote) return act(() => call("mat_votar", { p_id: t.dataset.vote, p_disp: DISP }));
   if (t.id === "addsong") { const v = $("#song").value.trim(); if (!v) { $("#song").focus(); return toast("Escribe el nombre de la canción.") } return act(() => call("mat_cancion_proponer", { p_slug: S.slug, p_disp: DISP, p_titulo: v, p_artista: $("#artist").value })) }
   if (t.dataset.todo) { W.guia[t.dataset.todo] = !W.guia[t.dataset.todo]; saveSoon({ guia: W.guia }); return keep() }
@@ -914,7 +881,7 @@ async function route() {
   if (h[0] === "m" && h[1]) {
 
     const first = S.slug !== h[1]; S.slug = h[1];
-    if (first) { Object.assign(S, { asGuest: false, room: null, pick: null, trivia: null, pending: null, extraT: 0, saved: "", gf: "all", filter: "all" }); $("#view").innerHTML = `<div class="col"><p class="muted">Cargando</p></div>`; $("#nav").style.display = "none" }
+    if (first) { Object.assign(S, { asGuest: false, room: null, elegidos: new Set(), abiertos: new Set(), antes: null, cara: "gente", pz: null, trivia: null, pending: null, saved: "", gf: "all", filter: "all" }); $("#view").innerHTML = `<div class="col"><p class="muted">Cargando</p></div>`; $("#nav").style.display = "none" }
     try { await load() } catch (e) {
       const mine = MIS[h[1]]; if (mine && !mine.a) { delete MIS[h[1]]; saveMis() } S.slug = null;
       $("#modes").style.display = "none"; $("#gohome").innerHTML = "<b>Listas de novios</b>"; $("#view").innerHTML = `<div class="col"><div class="empty"><p>No pudimos abrir esta lista.</p><p class="muted">Revisa que el link esté completo${API.remoto ? "" : ". En modo local, las listas solo se abren en el navegador donde se crearon"}.</p><button type="button" class="btn pri" id="gohome2" style="margin-top:14px" onclick="location.hash='#/'">Ir al inicio</button></div></div>`; return

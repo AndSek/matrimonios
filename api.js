@@ -11,12 +11,12 @@ const LOCAL = (() => {
   const get = (d, slug) => d.m[slug] || err("No encontramos ese matrimonio.");
   const own = (d, slug, clave) => { const w = get(d, slug); if (w.clave !== clave) err("Este link no permite editar."); return w };
   const slugify = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "novios";
-  const CAMPOS = ["a", "b", "fecha", "diseno", "color", "letra", "lugar", "direccion", "dress", "nota", "horario", "historia", "parte", "mostrar_nombres", "mensaje_gracias", "sillas", "guia"];
+  const CAMPOS = ["a", "b", "fecha", "diseno", "color", "letra", "lugar", "direccion", "dress", "nota", "horario", "historia", "parte", "mostrar_nombres", "mensaje_gracias", "sillas", "guia", "mesas"];
   const recibido = (w, id) => w.aportes.filter(x => x.regalo_id === id).reduce((s, x) => s + x.monto, 0);
   /* "si" y "no" cierran la respuesta del invitado; "quizas" sigue abierta */
   const cerrada = i => i.respuesta === "si" || i.respuesta === "no";
   function vista(w, disp, priv) {
-    const m = {}; ["slug", ...CAMPOS, "modo_prueba", "ejemplo"].forEach(k => m[k] = w[k]);
+    const m = {}; ["slug", ...CAMPOS, "modo_prueba", "ejemplo"].forEach(k => { if (k !== "mesas" || priv) m[k] = w[k] }); /* las mesas las ven solo los novios */
     const o = {
       m,
       regalos: w.regalos.map(g => ({ ...g, recibido: recibido(w, g.id), quienes: w.mostrar_nombres || priv ? w.aportes.filter(x => x.regalo_id === g.id && x.mostrar_nombre && x.nombre).map(x => x.nombre) : [] })),
@@ -35,7 +35,7 @@ const LOCAL = (() => {
       if (!a || !b) err("Faltan los nombres de los novios.");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p_datos.fecha || "")) err("Falta la fecha del matrimonio.");
       const d = rd(), slug = slugify(a + " y " + b) + "-" + uid().slice(0, 4), clave = uid().replace(/-/g, "") + uid().replace(/-/g, "");
-      d.m[slug] = { slug, clave, a, b, fecha: p_datos.fecha, diseno: null, color: null, letra: null, lugar: "", direccion: "", dress: "", nota: "", horario: [], historia: {}, parte: {}, mostrar_nombres: true, mensaje_gracias: "", sillas: 8, guia: {}, modo_prueba: true, regalos: [], aportes: [], invitados: [], canciones: [] };
+      d.m[slug] = { slug, clave, a, b, fecha: p_datos.fecha, diseno: null, color: null, letra: null, lugar: "", direccion: "", dress: "", nota: "", horario: [], historia: {}, parte: {}, mostrar_nombres: true, mensaje_gracias: "", sillas: 8, mesas: null, guia: {}, modo_prueba: true, regalos: [], aportes: [], invitados: [], canciones: [] };
       wr(d); return { slug, clave };
     },
     /* Solo modo local: arma una lista de ejemplo para mostrar la app. Todo es inventado y la app lo dice. */
@@ -52,16 +52,19 @@ const LOCAL = (() => {
       const A = [["sofa", "Papás de la novia", 500000, "Con todo el cariño."], ["sofa", "Los del trabajo", 400000, ""], ["centro", "Tía Paula", 120000, "Para los cafés de domingo."], ["planta", "Primo chico", 35000, ""], ["comedor", "Primos", 250000, ""],
         ["vajilla", "Amigas del colegio", 160000, "Nos invitan a estrenarla."], ["cama", "Abuelos", 300000, ""], ["veladores", "Tío Jorge", 70000, ""], ["toallas", "Vecinos", 60000, ""], ["viaje", "Abuelos", 1000000, ""], ["viaje", "Tío Jorge", 400000, "Buen viaje."], ["fogon", "Compañeros de la u", 130000, "Para los asados."], ["reposeras", "Vecinos", 90000, ""]
       ].map(([k, nombre, monto, saludo], i) => ({ id: uid(), regalo_id: rid(k), nombre, mostrar_nombre: true, monto, estado: "prueba", saludo, agradecido: i < 3, disp: "ejemplo", creado: t(12 - i) }));
-      const I = [["Antonia R.", "fa", "si", 1], ["Pedro R.", "fa", "si", 0], ["Isidora M.", "fa", "quizas", 0], ["Tía Carmen", "fa", "si", 0], ["Joaquín S.", "fb", "si", 1], ["Marta S.", "fb", "si", 0], ["Tío Raúl", "fb", "no", 0], ["Elisa S.", "fb", "", 0],
-        ["Vicente", "am", "si", 0], ["Trini", "am", "si", 1], ["Maxi", "am", "si", 0], ["Javiera", "am", "quizas", 0], ["Benja", "am", "", 0], ["Fran", "am", "si", 0], ["Coni", "tr", "si", 0], ["Diego", "tr", "", 0], ["Paula", "tr", "si", 0], ["Seba", "tr", "no", 0]
-      ].map(([nombre, grupo, respuesta, acompanantes]) => ({ id: uid(), clave: uid(), nombre, grupo, respuesta, acompanantes, mas_uno: acompanantes > 0 || ["Diego", "Elisa S."].includes(nombre), pareja: { "Antonia R.": "Cristóbal V.", "Joaquín S.": "Daniela P.", Trini: "Matías L." }[nombre] || "", cambio: nombre === "Joaquín S." ? { respuesta: "si", acompanantes: 0, pareja: "", nota: "Daniela va a estar de viaje esa semana.", estado: "pendiente" } : null, invitado_a: ["Seba", "Paula", "Diego"].includes(nombre) ? "fiesta" : "comida", mesa: 0, origen: "novios" }));
+      /* los primeros son fijos (los papás del parte, un cambio pedido y alguien que no va); el resto se arma con nombres comunes */
+      const PERS = [["Andrés R.", "fa", "si", "Carmen S.", 200], ["Pedro S.", "fb", "si", "Elena B.", 200], ["Antonia R.", "fa", "si", "Cristóbal V.", 200], ["Isidora M.", "fa", "quizas"], ["Tía Carmen", "fa", "si"], ["Joaquín S.", "fb", "si", "Daniela P."], ["Marta S.", "fb", "si"], ["Tío Raúl", "fb", "no"], ["Elisa S.", "fb", "", "?"]];
+      const NOM = "Sofía Martín Emilia Tomás Josefa Benjamín Catalina Vicente Florencia Matías Fernanda Diego Constanza Ignacio Valentina Felipe Camila Sebastián Trinidad Nicolás Magdalena Agustín Amanda Francisco Paula Gabriel Macarena Rodrigo Javiera Cristián Bárbara Álvaro Carolina Gonzalo Daniela Eduardo Francisca Jorge Pilar Ricardo Andrea Hernán Loreto Claudio Rosario Patricio Teresa Sergio Ximena Luis".split(" "), AP = "RSMVPGCLFTABHNO";
+      [["fa", 16], ["fb", 15], ["g1", 14], ["g2", 13], ["g3", 16], ["am", 8], ["tr", 8], ["g4", 7], ["g5", 11]].forEach(([g, n], a) => { for (let i = 0; i < n; i++) { const k = a * 31 + i * 7, nom = `${NOM[(a * 11 + i * 3) % NOM.length]} ${AP[k % AP.length]}.`, z = (a * 5 + i * 3) % 14; PERS.push([nom, g, z === 5 ? "no" : z === 9 ? "" : z === 12 ? "quizas" : "si", (a + i * 5) % 9 < 4 ? `${NOM[(a * 17 + i * 13 + 5) % NOM.length]} ${AP[(k + 4) % AP.length]}.` : "", 0, g[0] !== "f" && g !== "g5" && i % 7 === 6]) } });
+      const I = PERS.map(([nombre, grupo, respuesta, par, mesa, fiesta]) => ({ id: uid(), clave: uid(), nombre, grupo, respuesta, acompanantes: par && respuesta === "si" ? 1 : 0, mas_uno: !!par, pareja: par && par !== "?" ? par : "", cambio: nombre === "Joaquín S." ? { respuesta: "si", acompanantes: 0, pareja: "", nota: "Daniela va a estar de viaje esa semana.", estado: "pendiente" } : null, invitado_a: fiesta ? "fiesta" : "comida", mesa: mesa || 0, origen: "novios" }));
+      const GR = [["fa", "Familia de Cata", "a", 1], ["fb", "Familia de Nico", "b", 1], ["g1", "Colegio de Cata", "a", 0], ["g2", "Colegio de Nico", "b", 0], ["g3", "Universidad", "", 0], ["am", "Amigos en común", "", 0], ["tr", "Trabajo de Cata", "a", 0], ["g4", "Trabajo de Nico", "b", 0], ["g5", "Amigos de los papás", "", 1]].map(([k, n, l, fam], c) => ({ k, n, l, fam, c }));
       const C = [["Vivir mi vida", "Marc Anthony", 9], ["Dancing Queen", "ABBA", 7], ["La bicicleta", "Carlos Vives y Shakira", 6], ["Mr. Brightside", "The Killers", 5], ["Persiana americana", "Soda Stereo", 3]
       ].map(([titulo, artista, n]) => ({ id: uid(), titulo, artista, disp: "ejemplo", votos: Array.from({ length: n }, (_, i) => "ejemplo" + i) }));
       d.m[slug] = { slug, clave, ejemplo: true, a: "Cata", b: "Nico", fecha: f, diseno: "in1", color: "olivo", letra: "clasica", lugar: "Lugar de ejemplo", direccion: "Dirección de ejemplo 123, Santiago", dress: "Formal", nota: "La ceremonia es al aire libre.",
         horario: [["17:00", "Ceremonia"], ["18:30", "Cóctel"], ["20:30", "Comida"], ["23:00", "Fiesta"]],
         historia: { caps: [{ t: "Cómo nos conocimos", x: "Acá va el texto que escriben los novios: cómo se conocieron, en sus palabras." }, { t: "El primer viaje", x: "Acá va el segundo capítulo. Se abre cuando el invitado responde la pregunta." }, { t: "Un mensaje para ti", x: "Acá va el agradecimiento que los novios dejan para quienes regalan." }], trivia: { q: "¿Dónde fue la primera cita?", ops: ["En un asado", "En la playa", "En un matrimonio"], ok: 2 } },
         parte: { na: "Catalina", nb: "Nicolás", aa: "Rojas Soto", ab: "Silva Bravo", pa1: "Andrés Rojas Fuentes", pa2: "Carmen Soto Vidal", pb1: "Pedro Silva Lagos", pb2: "Elena Bravo Ríos", tipo: "Religiosa", rec: "", recdir: "", rsvp: "", pie: "Santiago, " + new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(new Date()) },
-        mostrar_nombres: true, mensaje_gracias: "", sillas: 8, guia: {}, modo_prueba: true, regalos: R, aportes: A, invitados: I, canciones: C };
+        mostrar_nombres: true, mensaje_gracias: "", sillas: 8, mesas: { grupos: GR }, guia: {}, modo_prueba: true, regalos: R, aportes: A, invitados: I, canciones: C };
       wr(d); return { slug, clave };
     },
     mat_ver({ p_slug, p_disp, p_yo }) {
