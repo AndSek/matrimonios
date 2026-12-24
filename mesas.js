@@ -89,14 +89,19 @@ const linea = (t, s, p) => `<div class="plus"><span class="grow"><b>${t}</b>${s 
 const conQuien = g => esc(g.nombre) + (seats(g) > 1 ? yPareja(g) : "");
 /* los puestos de una mesa: quién va en cada uno */
 const puestosDe = m => { const l = enMesa(m.id).flatMap(g => Array.from({ length: seats(g) }, (_, i) => ({ g, t: i ? g.pareja ? ini(g.pareja) : "+" : ini(g.nombre) }))); return [...l, ...Array(Math.max(0, cupo(m) - l.length - (m.nov ? 2 : 0))).fill(null)] };
+/* dónde se corta la fila cuando la mesa tiene dos lados: nunca entre dos que van juntos. Deja k puestos en el primer lado, o uno menos si solo quedan parejas */
+function dosLados(ss, k) {
+  const u = []; ss.forEach(s => { const z = u[u.length - 1]; if (s && z && z[0] && z[0].g === s.g) z.push(s); else u.push([s]) });
+  const a = [], b = []; u.forEach(x => (a.length + x.length <= k ? a : b).push(...x)); return [a, b]
+}
 const silla = (s, css = "") => s ? `<i data-g="${s.g.id}" title="${conQuien(s.g)}" class="seat on ${S.recien && S.recien.has(s.g.id) ? "pop" : ""}" style="${css}--c:${grp(s.g)[1]}">${s.t}</i>` : `<i class="seat" style="${css}"></i>`;
 function mesaCard(m) {
   const u = ocupa(m), n = cupo(m), pick = S.elegidos.size, cabe = pick && libres(m) > 0, ss = puestosDe(m), q = `${u} de ${n}`, cl = `${cabe ? "can" : ""} ${u > n ? "pasada" : ""}`;
   const aria = `aria-label="${esc(nombreMesa(m))}, ${q}. ${cabe ? "Sentar acá" : "Abrir"}"`;
-  if (m.nov) { const h = Math.floor(ss.length / 2); return `<button type="button" class="tbl nov ${cl}" data-mesa="${m.id}" ${aria}><span class="fila">${ss.slice(0, h).map(s => silla(s)).join("")}<i class="seat on yo">${ini(W.a)}</i><i class="seat on yo">${ini(W.b)}</i>${ss.slice(h).map(s => silla(s)).join("")}</span><span class="top"><b>${esc(nombreMesa(m))}</b><span class="num">${q}</span></span></button>` }
-  const N = ss.length, w = Math.min(21, 232 / N);
-  return `<button type="button" class="tbl ${cl} ${m.f === "l" ? "larga" : ""}" data-mesa="${m.id}" ${aria}><span class="top"><b>${esc(nombreMesa(m))}</b><span class="num">${q}</span></span>${ss.map((s, i) => { let x, y;
-    if (m.f === "l") { const a = Math.ceil(N / 2), f = i < a ? 0 : 1, j = f ? i - a : i, d = f ? N - a : a; x = 8 + (j + .5) / d * 84; y = f ? 82 : 18 } else { const a = i / N * Math.PI * 2 - Math.PI / 2; x = 50 + Math.cos(a) * 41; y = 50 + Math.sin(a) * 41 }
+  if (m.nov) { const [iz, de] = dosLados(ss, Math.floor(ss.length / 2)); return `<button type="button" class="tbl nov ${cl}" data-mesa="${m.id}" ${aria}><span class="fila">${iz.map(s => silla(s)).join("")}<i class="seat on yo">${ini(W.a)}</i><i class="seat on yo">${ini(W.b)}</i>${de.map(s => silla(s)).join("")}</span><span class="top"><b>${esc(nombreMesa(m))}</b><span class="num">${q}</span></span></button>` }
+  const N = ss.length, w = Math.min(21, 232 / N), [la, lb] = m.f === "l" ? dosLados(ss, Math.ceil(N / 2)) : [ss, []], a = la.length;
+  return `<button type="button" class="tbl ${cl} ${m.f === "l" ? "larga" : ""}" data-mesa="${m.id}" ${aria}><span class="top"><b>${esc(nombreMesa(m))}</b><span class="num">${q}</span></span>${[...la, ...lb].map((s, i) => { let x, y;
+    if (m.f === "l") { const f = i < a ? 0 : 1, j = f ? i - a : i, d = f ? N - a : a; x = 8 + (j + .5) / d * 84; y = f ? 82 : 18 } else { const r = i / N * Math.PI * 2 - Math.PI / 2; x = 50 + Math.cos(r) * 41; y = 50 + Math.sin(r) * 41 }
     return silla(s, `left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;width:${(m.f === "l" ? Math.min(18, 160 / N) : w).toFixed(1)}%;`) }).join("")}</button>`
 }
 function porGrupo(l) { const o = [...MS().grupos.map(g => g.k), ""], de = g => GRP()[g.grupo] ? g.grupo : ""; return o.map(k => [k, l.filter(g => de(g) === k)]).filter(x => x[1].length) }
@@ -193,8 +198,8 @@ function dibujo(p, col) {
   const c = medida(p), ss = puestosDe(p), q = (x, y, s) => `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r=".2" fill="${s === "yo" ? col.pri : s ? grp(s.g)[1] : "#fff"}" stroke="${s ? "none" : col.linea}" stroke-width=".05"/>`, n = otras().indexOf(p) + 1;
   if (c.r) { const r = c.r - .5; return `${ss.map((s, i) => { const a = i / ss.length * Math.PI * 2 - Math.PI / 2; return q(Math.cos(a) * (r + .27), Math.sin(a) * (r + .27), s) }).join("")}<circle r="${r.toFixed(2)}" fill="#fff" stroke="${col.pri}" stroke-width=".07"/><text font-size=".78" font-weight="700" y=".27" fill="${col.pri}">${n}</text>` }
   const w = p.g ? c.h : c.w, giro = p.g ? ' transform="rotate(90)"' : "";
-  if (p.nov) { const h = Math.floor(ss.length / 2), f = [...ss.slice(0, h), "yo", "yo", ...ss.slice(h)]; return `<g${giro}>${f.map((s, i) => q((i + .5) / f.length * w - w / 2, -.42, s)).join("")}<rect x="${-w / 2}" y="-.17" width="${w}" height=".8" rx=".12" fill="${col.pri}"/><text font-size=".5" font-weight="700" y=".41" fill="#fff">Novios</text></g>` }
-  const a = Math.ceil(ss.length / 2); return `<g${giro}>${ss.map((s, i) => { const f = i < a ? 0 : 1, j = f ? i - a : i, d = f ? ss.length - a : a; return q((j + .5) / d * w - w / 2, f ? .65 : -.65, s) }).join("")}<rect x="${-w / 2}" y="-.4" width="${w}" height=".8" rx=".1" fill="#fff" stroke="${col.pri}" stroke-width=".07"/></g><text font-size=".7" font-weight="700" y=".25" fill="${col.pri}">${n}</text>`
+  if (p.nov) { const [iz, de] = dosLados(ss, Math.floor(ss.length / 2)), f = [...iz, "yo", "yo", ...de]; return `<g${giro}>${f.map((s, i) => q((i + .5) / f.length * w - w / 2, -.42, s)).join("")}<rect x="${-w / 2}" y="-.17" width="${w}" height=".8" rx=".12" fill="${col.pri}"/><text font-size=".5" font-weight="700" y=".41" fill="#fff">Novios</text></g>` }
+  const [la, lb] = dosLados(ss, Math.ceil(ss.length / 2)), a = la.length; return `<g${giro}>${[...la, ...lb].map((s, i) => { const f = i < a ? 0 : 1, j = f ? i - a : i, d = f ? ss.length - a : a; return q((j + .5) / d * w - w / 2, f ? .65 : -.65, s) }).join("")}<rect x="${-w / 2}" y="-.4" width="${w}" height=".8" rx=".1" fill="#fff" stroke="${col.pri}" stroke-width=".07"/></g><text font-size=".7" font-weight="700" y=".25" fill="${col.pri}">${n}</text>`
 }
 const colores = () => { const c = getComputedStyle(document.body), v = k => c.getPropertyValue(k).trim(); return { pri: v("--pri") || "#1f5a43", cosa: "#e9e6df", linea: "#b9b4a8", tinta: "#55524b" } };
 const NOMBRE = p => p.id ? `${nombreMesa(p)}, ${ocupa(p)} de ${cupo(p)}` : COSAS[p.k][0];

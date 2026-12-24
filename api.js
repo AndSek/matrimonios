@@ -3,7 +3,9 @@
    y sigue las mismas reglas que el SQL. Si se cambia una regla, se cambia en los dos lados. */
 const LOCAL = (() => {
   const K = "mat_local_db";
-  const rd = () => JSON.parse(localStorage.getItem(K) || '{"m":{}}');
+  const rd = () => { const d = JSON.parse(localStorage.getItem(K) || '{"m":{}}'); for (const s in d.m) d.m[s].invitados.forEach(alDia); return d };
+  /* las listas de la primera versión guardaban cuántos iban, sin decir si la invitación era para dos */
+  const alDia = i => { if (i.acompanantes > 0 && (!i.mas_uno || i.acompanantes > 1)) { i.mas_uno = true; i.acompanantes = 1 } };
   const wr = d => localStorage.setItem(K, JSON.stringify(d));
   const uid = () => crypto.randomUUID();
   const err = m => { throw new Error(m) };
@@ -15,6 +17,8 @@ const LOCAL = (() => {
   const SOLO_NOVIOS = ["mesas", "costos", "plan"];
   const recibido = (w, id) => w.aportes.filter(x => x.regalo_id === id).reduce((s, x) => s + x.monto, 0);
   /* "si" y "no" cierran la respuesta del invitado; "quizas" sigue abierta */
+  /* cuántos puestos ocupa en su mesa. A quien respondió tal vez y va con su pareja se le guardan los dos, para que nunca queden separados */
+  const puestos = i => 1 + (i.respuesta === "si" ? i.acompanantes : i.respuesta === "quizas" && i.mas_uno ? 1 : 0);
   const cerrada = i => i.respuesta === "si" || i.respuesta === "no";
   /* lo que se pregunta al confirmar. d y p: dietas del invitado y de su pareja; dt y pt: sus alergias; bus y aloja: "si", "no" o "" */
   const DIETAS = ["vegetariana", "vegana", "gluten", "lactosa"];
@@ -37,7 +41,7 @@ const LOCAL = (() => {
     };
     if (priv) {
       o.aportes = w.aportes.map(x => ({ id: x.id, regalo_id: x.regalo_id, regalo: (w.regalos.find(g => g.id === x.regalo_id) || {}).nombre || "", nombre: x.nombre, monto: x.monto, saludo: x.saludo, agradecido: x.agradecido, estado: x.estado, creado: x.creado, colecta_id: x.colecta_id || null }));
-      o.invitados = w.invitados.map(i => ({ mas_uno: false, invitado_a: "comida", pareja: "", cambio: null, fono: "", extra: {}, espera: 0, por: "", capitan: null, en: false, ...i }));
+      o.invitados = w.invitados.map(i => ({ mas_uno: false, invitado_a: "comida", pareja: "", cambio: null, fono: "", extra: {}, espera: 0, por: "", capitan: null, en: false, pareja_inv: false, ...i }));
       o.vans = vans(w, "");
       o.colectas = (w.colectas || []).map(c => ({ id: c.id, nombre: c.nombre, regalo_id: c.regalo_id, quien: c.quien }));
     }
@@ -188,7 +192,7 @@ const LOCAL = (() => {
       const pareja = i && i.mas_uno ? i.pareja || (ac ? txt(p_datos.pareja, 60) : "") : "";
       if (ac && !pareja) err("Falta el nombre de tu pareja.");
       const extra = r === "si" ? limpia(p_datos.extra, ac) : {};
-      if (i) Object.assign(i, { nombre, respuesta: r, acompanantes: ac, pareja, cambio: null, extra });
+      if (i) Object.assign(i, { nombre, respuesta: r, acompanantes: ac, pareja_inv: pareja !== (i.pareja || "") || !!i.pareja_inv, pareja, cambio: null, extra });
       else { if (w.invitados.length >= 1000) err("La lista de invitados está llena."); i = { id: uid(), clave: uid(), nombre, grupo: "", mas_uno: false, invitado_a: "comida", respuesta: r, acompanantes: ac, pareja: "", cambio: null, mesa: 0, origen: "invitado", fono: "", extra }; w.invitados.push(i) }
       if (r === "no") i.mesa = 0;
       wr(d); return { id: i.id, clave: i.clave };
@@ -198,6 +202,8 @@ const LOCAL = (() => {
       const d = rd(), w = get(d, p_slug), i = w.invitados.find(x => x.id === p_datos.id && x.clave === p_datos.clave);
       if (!i) err("No encontramos tu invitación.");
       if (i.respuesta !== "si") err("Primero confirma que vas.");
+      /* si los novios anotaron que van los dos y falta el nombre, lo pone el invitado: no cambia cuántos van */
+      if ("pareja" in p_datos) { const p = txt(p_datos.pareja, 60); if (!i.acompanantes || i.pareja) err("Para cambiar a tu pareja, pide el cambio."); if (!p) err("Falta el nombre de tu pareja."); i.pareja = p; i.pareja_inv = true; wr(d); return true }
       i.extra = limpia(p_datos.extra, i.acompanantes); wr(d); return true;
     },
     /* con la respuesta cerrada, el invitado pide el cambio y lo aplican los novios. Sin respuesta, anula lo que pidió */
@@ -217,6 +223,7 @@ const LOCAL = (() => {
       if (!c || c.estado !== "pendiente") err("Esa solicitud ya no está pendiente.");
       if (p_aceptar) {
         const ac = i.mas_uno ? c.acompanantes : 0;
+        if (ac && c.pareja !== i.pareja) i.pareja_inv = true;
         if (c.respuesta === "no" || ac > i.acompanantes) i.mesa = 0; /* si ahora son dos, hay que buscarles mesa de nuevo */
         Object.assign(i, { respuesta: c.respuesta, acompanantes: ac, pareja: ac ? c.pareja : i.pareja, cambio: null, extra: c.respuesta === "si" ? limpia(ac && c.pareja === i.pareja ? i.extra : { ...i.extra, p: [], pt: "" }, ac) : {} });
       } else c.estado = "rechazado";
@@ -234,7 +241,8 @@ const LOCAL = (() => {
       if ("capitan" in p_datos) campos.capitan = p_datos.capitan ? { e: "pide", m: Math.round(+p_datos.capitan.m) || 0, n: txt(p_datos.capitan.n, 40) } : null;
       let i = p_datos.id && w.invitados.find(x => x.id === p_datos.id);
       if (i && (i.respuesta !== campos.respuesta || i.acompanantes !== campos.acompanantes || (i.pareja || "") !== campos.pareja)) i.cambio = null; /* los novios ya lo resolvieron a mano */
-      if (i && campos.acompanantes > i.acompanantes) i.mesa = 0;
+      if (i && puestos(campos) > puestos(i)) i.mesa = 0; /* ahora son dos: hay que buscarles mesa juntos */
+      if (i && (i.pareja || "") !== campos.pareja) i.pareja_inv = false;
       if (i) Object.assign(i, campos); else { if (w.invitados.length >= 1000) err("La lista de invitados está llena."); i = { id: uid(), clave: uid(), cambio: null, mesa: 0, origen: "novios", ...campos }; w.invitados.push(i) }
       i.extra = i.respuesta === "si" ? limpia(p_datos.extra || i.extra, i.acompanantes) : {};
       if (i.respuesta === "no" || i.respuesta === "" || i.invitado_a === "fiesta" || i.espera) i.mesa = 0;
