@@ -128,7 +128,7 @@
   .mesero .chip{padding:7px 11px;font-size:13.5px}
   .lados.planito{grid-template-columns:minmax(0,1fr) 330px;gap:40px}
   .elige{bottom:20px;align-self:center;gap:28px}
-  body[data-modo=couple] #view .lnk{align-self:flex-start}
+  body[data-modo=couple] #view :not(.entre)>.lnk{align-self:flex-start}
   [data-elige],.seat.on[data-g]{cursor:grab}
   .tbl{transition:transform .15s var(--ease)}
   .tbl.recibe .top{background:var(--tinte);box-shadow:0 0 0 2.5px var(--pri);transform:scale(1.05)}

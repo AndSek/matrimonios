@@ -175,3 +175,4 @@ body[data-modo=guest] .gift.dib{background:color-mix(in srgb,var(--cof) 13%,var(
 .gmini{display:flex;align-items:center;gap:14px;padding-right:40px}
 .gmini .th{width:64px;height:64px;flex:none}
 @media (min-width:980px){.mira .sheet{max-height:92vh}}
+body[data-modo=couple] #view .box .btn.sec,#sheet .box .btn.sec{background:#fff}
