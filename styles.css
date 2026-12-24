@@ -316,10 +316,12 @@ h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .wed{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px;border-radius:16px;background:var(--group);transition:transform .14s var(--ease),background .2s}
 .wed:hover{background:#efedea}
 .wed:active{transform:scale(.98)}
-.wed .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wed .grow{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
 .wed .grow b{font-size:18px;letter-spacing:-.01em}
 .wed .state{margin-top:6px}
 .inv.mini{--w:80px;box-shadow:0 1px 3px rgba(0,0,0,.18);pointer-events:none}
+.inv.mini[class*=" t2"]{box-shadow:none}
+.inv.mini .c1,.inv.mini .c2{box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .kvs{display:flex;flex-direction:column}
 .kv{display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid var(--line)}
 .kv:first-child{border-top:0;padding-top:0}

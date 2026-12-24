@@ -642,7 +642,7 @@ function giftSheet() {
   const g = byId(S.gift), left = g.price - g.got, done = left <= 0, enCasa = document.body.classList.contains("mira"); /* con la casa a la vista basta una foto chica */
   if (S.step === "gift") {
     const opts = g.multi ? [20000, 50000, 100000].filter(a => a < left).concat([left]) : [g.price]; if (!S.amount) S.amount = g.multi ? null : g.price;
-    return openSheet(`<div class="stack">${enCasa ? `<div class="mini">${thumb(g)}` : g.at ? `<div class="shot" style="${foto(g, 1)}"></div>` : ""}<div><p class="muted">${roomName(g)}</p><h2>${esc(g.name)}</h2></div>${enCasa ? "</div>" : ""}
+    return openSheet(`<div class="stack">${enCasa ? `<div class="gmini">${thumb(g)}` : g.at ? `<div class="shot" style="${foto(g, 1)}"></div>` : ""}<div><p class="muted">${roomName(g)}</p><h2>${esc(g.name)}</h2></div>${enCasa ? "</div>" : ""}
     ${g.multi ? `<div><p class="num" style="margin-bottom:8px"><b>${clp(g.got)}</b> <span class="muted">de ${clp(g.price)}</span></p><span class="bar pv" style="height:6px"><i class="pre" id="pre" style="width:${Math.min(1, (g.got + (S.amount || 0)) / g.price) * 100}%"></i><i style="width:${pct(g) * 100}%"></i></span></div>` : ""}
     ${W.mostrar_nombres && g.who.length ? `<p class="who">${done ? "Lo regalaron" : "Ya aportaron"}: ${g.who.map(esc).join(", ")}.</p>` : ""}
     ${done ? `<p class="state">${CHECK}Este regalo ya está completo</p>` : `
