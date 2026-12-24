@@ -186,10 +186,30 @@ async function peek() {
     const c = casaL.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, n, n); c.drawImage(hoy.canvas, 0, 0); c.globalAlpha = reduce ? 1 : k < .2 ? k / .2 : k > .8 ? 1 - (k - .8) / .2 : 1; c.drawImage(toda.canvas, 0, 0); requestAnimationFrame(f) })(t0)
 }
 let vista = { k: 1, x: 0, y: 0 };
+/* ---------- la cámara va al regalo ----------
+   foco es el regalo elegido. Con su hoja abierta (body.mira) queda al centro de lo que la hoja deja a la vista; alto deja aire arriba para verlo caer. */
+let foco = null;
+const pon = v => { world.style.transform = `translate(${v.x.toFixed(1)}px,${v.y.toFixed(1)}px) scale(${v.k.toFixed(4)})`; world.style.setProperty("--k", (1 / v.k).toFixed(4)) };
+const arribaDe = b => innerWidth < 980 && (b.top < 50 || b.top > innerHeight * .3) ? 58 : b.top;
+function verFoco(Ww, H) {
+  const [x, y, w, h] = OBJ[foco.key], alto = foco.alto || 0; let a = 0, b = H;
+  if (document.body.classList.contains("mira")) {
+    const caja = stageEl.getBoundingClientRect(), hoja = $("#sheet");
+    if (innerWidth < 980) { hoja.style.left = ""; b = Math.max(120, Math.min(H, innerHeight - hoja.offsetHeight - arribaDe(caja))) }
+    else { const u = $("#under").getBoundingClientRect(); hoja.style.left = `${Math.min(u.left + u.width / 2, innerWidth - hoja.offsetWidth / 2)}px`; a = Math.max(0, 60 - caja.top); b = Math.min(H, innerHeight - caja.top) }
+  }
+  const k = Math.min(Ww / (w * 1.5), (b - a) / ((h + alto) * 1.4), Math.min(Ww, H) / 230);
+  return { k, x: Ww / 2 - (x + w / 2) * k, y: (a + b) / 2 - (y + (h - alto) / 2) * k }
+}
+function setFoco(f) { foco = f; stageEl.querySelectorAll(".pin").forEach(b => b.classList.toggle("foco", !!f && b.dataset.gift === String(f.id))); setView() }
+function mirar(g) {
+  if (mode() !== "guest" || S.tab !== "casa" || !g.at || !OBJ[g.key] || !ROOMS[g.room]) return; document.body.classList.add("mira");
+  if (S.room !== g.room) enter(g.room); else { dropFin(); alInicio() } setFoco({ id: g.id, key: g.key })
+}
 function setView() {
-  const Ww = stageEl.clientWidth, H = stageEl.clientHeight; if (!Ww) return; const q = S.room && cuadroPieza(S.room), r = q ? { c: [q[0] + q[2] / 2, q[1] + q[2] / 2], s: q[2] } : { c: [512, 512], s: 1000 }, k = Math.min(Ww, H) / r.s;
+  const Ww = stageEl.clientWidth, H = stageEl.clientHeight; if (!Ww) return; if (foco) return pon(vista = verFoco(Ww, H)); const q = S.room && cuadroPieza(S.room), r = q ? { c: [q[0] + q[2] / 2, q[1] + q[2] / 2], s: q[2] } : { c: [512, 512], s: 1000 }, k = Math.min(Ww, H) / r.s;
   vista = { k, x: Ww / 2 - r.c[0] * k, y: H / 2 - r.c[1] * k };
-  world.style.transform = `translate(${vista.x.toFixed(1)}px,${vista.y.toFixed(1)}px) scale(${k.toFixed(4)})`; world.style.setProperty("--k", (1 / k).toFixed(4))
+  pon(vista)
 }
 /* ---------- el regalo que llega ----------
    Cuando se completa, el objeto mismo baja hasta su lugar, con su sombra, y se asienta. Lo que va en el muro o tendido en el piso
@@ -197,16 +217,16 @@ function setView() {
 const drop = { n: 0, key: null }, POSA = ["cuadro", "espejo", "campana", "alfombra", "vajilla"];
 const quieto = L => { delete L.y; delete L.s; delete L.p; L.k = 1 };
 function dropFin(ok) {
-  if (!drop.key) return; const g = byId(drop.key), L = lvl[drop.key], fin = drop.fin; drop.n++; cae = null; drop.key = drop.fin = null; stageEl.classList.remove("llega");
+  if (!drop.key) return; const g = byId(drop.key), L = lvl[drop.key], fin = drop.fin; drop.n++; cae = null; drop.key = drop.fin = null; stageEl.classList.remove("llega"); const f = foco; if (f && f.alto) setTimeout(() => { if (foco === f) setFoco(null) }, ok ? 1100 : 0);
   if (g && L) { quieto(L); L.a = target(g); paint() } if (fin) fin(ok)
 }
 async function llegaRegalo(g, from, to, fin) {
   dropFin(); drop.key = g.key; drop.fin = fin; const turno = ++drop.n, L = lvl[g.key], sigue = () => turno === drop.n, listo = to >= 1; L.a = 0; quieto(L);
-  const espera = ms => new Promise(ok => setTimeout(ok, ms)), entra = S.room !== g.room; paint(); if (entra) enter(g.room); else alInicio();
-  await Promise.all([espera(entra ? 1050 : 380), cargar(VISTAS[vistaDe(g.room)].src).catch(() => { }), listo && Promise.all([g.key, ...puestos()].map(traerPuesto))]); if (!sigue()) return;
+  const espera = ms => new Promise(ok => setTimeout(ok, ms)), entra = S.room !== g.room; paint(); if (entra) enter(g.room); else alInicio(); const alto = Math.max(70, Math.min(190, OBJ[g.key][3] * 1.15)); setFoco({ id: g.id, key: g.key, alto });
+  await Promise.all([espera(entra ? 1050 : 900), cargar(VISTAS[vistaDe(g.room)].src).catch(() => { }), listo && Promise.all([g.key, ...puestos()].map(traerPuesto))]); if (!sigue()) return;
   const pin = stageEl.querySelector(`.pin[data-gift="${g.id}"]`); if (pin) { pin.classList.add("sube"); setTimeout(() => pin.classList.remove("sube"), 700) }
   if (!listo) { await espera(500); if (sigue()) dropFin(true); return }
-  stageEl.classList.add("llega"); const posa = POSA.includes(g.key), alto = Math.max(70, Math.min(190, OBJ[g.key][3] * 1.15)), CAE = posa ? 620 : 420 + alto * 1.1, FIN = CAE + (posa ? 0 : 420); preparaCaida(g.key); const t0 = performance.now();
+  stageEl.classList.add("llega"); const posa = POSA.includes(g.key), CAE = posa ? 620 : 420 + alto * 1.1, FIN = CAE + (posa ? 0 : 420); preparaCaida(g.key); const t0 = performance.now();
   (function f(ahora) {
     if (!sigue()) return; const t = Math.max(0, ahora - t0);
     if (posa) { const k = Math.min(1, t / CAE), u = 1 - Math.pow(1 - k, 3); L.a = Math.min(1, k * 2.2); L.k = 1.14 - .14 * u; L.y = 10 * (1 - u); L.s = u * u }
@@ -220,10 +240,10 @@ const cnt_ = ([d, n]) => n ? `${d}/${n}` : "";
 function pins() {
   const P = stageEl.querySelector("#pins"); P.innerHTML = Object.keys(ROOMS).filter(k => vistaDe(k) === S.vista).map(k => { const r = ROOMS[k];
     return `<button type="button" class="rl ${S.room ? "" : "on"}" data-room="${k}" style="left:${(r.e || r.c)[0]}px;top:${(r.e || r.c)[1] - 30}px"><span>${r.name}<i>${cnt_(roomCount(k))}</i></span></button>` }).join("") +
-    G.filter(enVista).map(g => { const p = pct(g), d = p >= 1; return `<button type="button" class="pin ${d ? "done" : p > 0 ? "part" : ""} ${S.room === g.room ? "on" : ""}" data-gift="${g.id}" data-pinroom="${g.room}" style="left:${g.at[0]}px;top:${g.at[1]}px;--p:${p * 100}%" aria-label="${esc(g.name)}"><span>${d ? CHECK : ""}</span><b>${esc(g.name)}</b></button>` }).join("");
+    G.filter(enVista).map(g => { const p = pct(g), d = p >= 1; return `<button type="button" class="pin ${d ? "done" : p > 0 ? "part" : ""} ${S.room === g.room ? "on" : ""} ${foco && foco.id === g.id ? "foco" : ""}" data-gift="${g.id}" data-pinroom="${g.room}" style="left:${g.at[0]}px;top:${g.at[1]}px;--p:${p * 100}%" aria-label="${esc(g.name)}"><span>${d ? CHECK : ""}</span><b>${esc(g.name)}</b></button>` }).join("");
 }
 function stageState() { $("#back").classList.toggle("on", !!S.room); $("#peek").style.display = S.room ? "none" : "" }
-function mountStage() { const slot = $("#stageSlot"); if (!slot) return; dropFin(); slot.append(vistasEl, stageEl); S.room = null; verPieza(null); verVista(S.vista); pins(); stageState(); setView(); paint() }
+function mountStage() { const slot = $("#stageSlot"); if (!slot) return; dropFin(); foco = null; document.body.classList.remove("mira"); slot.append(vistasEl, stageEl); S.room = null; verPieza(null); verVista(S.vista); pins(); stageState(); setView(); paint() }
 new ResizeObserver(setView).observe(stageEl);
 world.addEventListener("click", e => {
   if (e.target.closest("button")) return; const r = world.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1024, y = (e.clientY - r.top) / r.height * 1024;
@@ -240,12 +260,12 @@ world.addEventListener("pointermove", e => {
 function showPins() { stageEl.querySelectorAll(".rl").forEach(b => b.classList.toggle("on", !S.room || !ROOMS[S.room].c)); stageEl.querySelectorAll(".pin").forEach(b => b.classList.toggle("on", b.dataset.pinroom === S.room)) }
 function alInicio() { if (innerWidth < 980) { const b = stageEl.getBoundingClientRect(); if (b.top < 50 || b.top > innerHeight * .3) scrollTo({ top: scrollY + b.top - 58, behavior: reduce ? "auto" : "smooth" }) } }
 async function enter(k) {
-  if (S.tab !== "casa" || mode() !== "guest") return; const r = ROOMS[k]; if (drop.key && !(byId(drop.key) && byId(drop.key).room === k)) dropFin();
+  if (S.tab !== "casa" || mode() !== "guest") return; const r = ROOMS[k]; if (drop.key && !(byId(drop.key) && byId(drop.key).room === k)) dropFin(); foco = null;
   if (vistaDe(k) !== S.vista) { S.room = null; verPieza(null); verVista(vistaDe(k)); pins() }
   S.room = k; setView(); showPins(); stageState(); $("#under").innerHTML = roomHTML(k);
   verPieza(k); if (r.c) alInicio()
 }
-function leave() { if (!S.room) return; dropFin(); S.room = null; verPieza(null); setView(); showPins(); stageState(); $("#under").innerHTML = overviewHTML(); bars() }
+function leave() { if (!S.room) return; dropFin(); foco = null; S.room = null; verPieza(null); setView(); showPins(); stageState(); $("#under").innerHTML = overviewHTML(); bars() }
 
 
 /* ---------- piezas comunes ---------- */
@@ -631,8 +651,8 @@ const VIEWS = {
 };
 
 /* ---------- hojas ---------- */
-function openSheet(html) { $("#sheet").innerHTML = `<div class="grab"></div><button type="button" class="x" id="close" aria-label="Cerrar">×</button>${html}`; $("#sheet").scrollTop = 0; $("#sheet").classList.add("on"); $("#scrim").classList.add("on") }
-function closeSheet() { const was = $("#sheet").classList.contains("on"); $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); if (was && S.pending) playPending() }
+function openSheet(html) { $("#sheet").innerHTML = `<div class="grab"></div><button type="button" class="x" id="close" aria-label="Cerrar">×</button>${html}`; $("#sheet").scrollTop = 0; if (document.body.classList.contains("mira")) setView(); else $("#sheet").style.left = ""; $("#sheet").classList.add("on"); $("#scrim").classList.add("on") }
+function closeSheet() { const was = $("#sheet").classList.contains("on"); $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); if (document.body.classList.contains("mira")) { document.body.classList.remove("mira"); setFoco(null) } if (was && S.pending) playPending() }
 function refreshUnder() { pins(); if ($("#under")) { $("#under").innerHTML = S.room ? roomHTML(S.room) : overviewHTML(); bars() } }
 function playPending() {
   const p = S.pending; if (!p) return; S.pending = null; const g = byId(p.id); if (!g) return; const inCasa = mode() === "guest" && S.tab === "casa";
@@ -642,12 +662,12 @@ function playPending() {
   if (!enCasa || reduce) { if (lvl[g.key]) { lvl[g.key].a = target(g); lvl[g.key].k = 1; paint() } return aviso_() }
   llegaRegalo(g, p.from, p.to, ok => ok && aviso_())
 }
-function openGift(id) { const g = byId(id); if (!g) return; if (mode() === "couple") return regaloSheet(g); S.gift = g.id; S.step = "gift"; S.amount = null; giftSheet() }
+function openGift(id) { const g = byId(id); if (!g) return; if (mode() === "couple") return regaloSheet(g); S.gift = g.id; S.step = "gift"; S.amount = null; mirar(g); giftSheet() }
 function giftSheet() {
-  const g = byId(S.gift), left = g.price - g.got, done = left <= 0;
+  const g = byId(S.gift), left = g.price - g.got, done = left <= 0, enCasa = document.body.classList.contains("mira"); /* con la casa a la vista basta una foto chica */
   if (S.step === "gift") {
     const opts = g.multi ? [20000, 50000, 100000].filter(a => a < left).concat([left]) : [g.price]; if (!S.amount) S.amount = g.multi ? null : g.price;
-    return openSheet(`<div class="stack">${g.at ? `<div class="shot" style="${foto(g, 1)}"></div>` : ""}<div><p class="muted">${roomName(g)}</p><h2>${esc(g.name)}</h2></div>
+    return openSheet(`<div class="stack">${enCasa ? `<div class="mini">${thumb(g)}` : g.at ? `<div class="shot" style="${foto(g, 1)}"></div>` : ""}<div><p class="muted">${roomName(g)}</p><h2>${esc(g.name)}</h2></div>${enCasa ? "</div>" : ""}
     ${g.multi ? `<div><p class="num" style="margin-bottom:8px"><b>${clp(g.got)}</b> <span class="muted">de ${clp(g.price)}</span></p><span class="bar pv" style="height:6px"><i class="pre" id="pre" style="width:${Math.min(1, (g.got + (S.amount || 0)) / g.price) * 100}%"></i><i style="width:${pct(g) * 100}%"></i></span></div>` : ""}
     ${W.mostrar_nombres && g.who.length ? `<p class="who">${done ? "Lo regalaron" : "Ya aportaron"}: ${g.who.map(esc).join(", ")}.</p>` : ""}
     ${done ? `<p class="state">${CHECK}Este regalo ya está completo</p>` : `
