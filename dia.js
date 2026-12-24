@@ -27,15 +27,24 @@ const avLeido = () => { const a = (W.avisos || [])[0]; if (mode() === "guest" &&
 /* ---------- viajes entre invitados ---------- */
 const VANS = () => D.vans || [], puestosTxt = v => v.puestos > 0 ? v.puestos === 1 ? "Queda 1 puesto" : `Quedan ${v.puestos} puestos` : "Completo";
 const vansTxt = () => { const l = VANS(), n = l.reduce((s, v) => s + v.puestos, 0); return `${l.length === 1 ? "1 viaje" : `${l.length} viajes`}, ${n === 1 ? "queda 1 puesto" : `quedan ${n} puestos`}` };
+const vansOn = y => PR().vans !== false && (y ? y.respuesta === "si" : !!clave());
+/* se explica solo: quién lleva a quién, que se escriben por WhatsApp y que la plata la ven entre ellos */
 function vansGuest(y) {
-  if (PR().vans === false || y && y.respuesta !== "si" || !y && !clave()) return ""; const l = VANS(), mio = l.find(v => v.mio);
-  return `<details class="pliega" ${l.length ? "open" : ""}><summary><b>Viajes entre invitados</b><span class="muted">${l.length ? "" : "Ofrecer puestos"}</span></summary><div class="stack"><p class="muted">Si te sobran puestos en el auto o arriendas una van, ofrécelos acá. Se ponen de acuerdo entre ustedes.</p>
-  ${l.length ? `<div class="rows">${l.map(v => `<div class="row" style="min-height:60px"><span class="grow"><b>Desde ${esc(v.desde)}${v.hora ? `, ${esc(v.hora)}` : ""}</b><span class="muted">${puestosTxt(v)}. ${v.mio ? "Es el tuyo" : esc(v.nombre)}</span></span>${v.mio ? `<button type="button" class="lnk" data-o="van">Cambiar</button>` : v.puestos > 0 ? `<a class="lnk" target="_blank" rel="noopener" href="https://wa.me/${esc(v.fono)}?text=${encodeURIComponent(`Hola, ${punto(v.nombre)} Vi en la invitación de ${W.a} ${yo(W.b)} ${W.b} que tienes puestos desde ${v.desde}. ¿Me puedo ir contigo?${y ? ` Soy ${y.nombre}` : ""}`)}">Escribirle</a>` : ""}</div>`).join("")}</div>` : ""}
-  ${mio ? "" : `<button type="button" class="btn sec" data-o="van">Ofrecer puestos</button>`}</div></details>`
+  if (y && PR().vans !== false && ["", "quizas"].includes(y.respuesta) && !esHoy()) return `<div class="box stack"><h3>¿Cómo se van a ir?</h3><p>Cuando confirmes, vas a poder pedirle un puesto a otro invitado o compartir tu auto.</p></div>`;
+  if (!vansOn(y)) return ""; const l = VANS(), mio = l.find(v => v.mio), dos = y && y.acompanantes;
+  const pide = v => `https://wa.me/${esc(v.fono)}?text=${encodeURIComponent(`Hola, ${punto(v.nombre)} Vi en la invitación de ${W.a} ${yo(W.b)} ${W.b} que tienes puestos desde ${v.desde}. ¿${dos ? "Nos podemos" : "Me puedo"} ir contigo? Si te parece, vemos cómo dividir los gastos.${y ? ` Soy ${punto(y.nombre)}` : ""}`)}`;
+  return `<div class="box stack viajes" id="viajes"><div><h2>Vámonos juntos</h2><p>Hay invitados que van en auto o arriendan una van y les sobran puestos. Acá se encuentran con los que necesitan uno.</p></div>
+  ${l.length ? `<div class="rows">${l.map(v => `<div class="row"><span class="grow"><b>Desde ${esc(v.desde)}${v.hora ? `, a las ${esc(v.hora)}` : ""}</b><span class="muted">${v.mio ? "Es tu viaje." : `Lo ofrece ${esc(punto(v.nombre))}`} ${puestosTxt(v)}.</span></span>${v.mio ? `<button type="button" class="btn sec chico" data-o="van">Cambiar</button>` : v.puestos > 0 ? `<a class="btn sec chico" target="_blank" rel="noopener" href="${pide(v)}">Pedir puesto</a>` : ""}</div>`).join("")}</div>` : ""}
+  <div class="dospasos"><div><h3>Si necesitas un puesto</h3><p>${l.some(v => !v.mio && v.puestos > 0) ? "Toca Pedir puesto y se abre su WhatsApp." : "Todavía no hay puestos libres. Cuando alguien ofrezca, aparece acá con su WhatsApp."} Ahí se ponen de acuerdo.</p></div>
+  <div><h3>Si te sobran puestos</h3><p>Di desde dónde sales y cuántos caben. Los interesados te escriben a tu WhatsApp y tú decides a quién llevas.</p></div></div>
+  ${mio ? "" : `<button type="button" class="btn pri" data-o="van">Ofrecer puestos</button>`}
+  <p class="muted">La bencina, los peajes o la van los dividen entre ustedes. La app no cobra nada.</p></div>`
 }
+/* en la portada, para quien ya confirmó */
+const vansCasa = () => { const y = YO(); if (mode() !== "guest" || !y || !vansOn(y) || yaFue()) return ""; const l = VANS().filter(v => !v.mio && v.puestos > 0); return VANS().some(v => v.mio) && !l.length ? "" : `<button type="button" class="row avn" data-o="iraviajes" style="min-height:56px"><span class="grow"><b>Vámonos juntos</b><span class="muted">${l.length ? `Otros invitados ofrecen ${l.length === 1 ? "un viaje" : `${l.length} viajes`} con puestos libres` : "Comparte tu auto o pide un puesto"}</span></span>${GO}</button>` };
 function vanSheet() {
   if (!YO()) return toast("Esto lo hace cada invitado desde su propio link."); const v = VANS().find(x => x.mio) || { desde: "", hora: "", puestos: 3, fono: "" };
-  openSheet(`<div class="stack"><h2>${v.id ? "Cambiar mi viaje" : "Ofrecer puestos"}</h2><label class="f">Desde dónde sales<input type="text" id="vd" value="${esc(v.desde)}" placeholder="Por ejemplo, metro Tobalaba" maxlength="60" autocomplete="off"></label>
+  openSheet(`<div class="stack"><h2>${v.id ? "Cambiar mi viaje" : "Ofrecer puestos"}</h2><p>Los demás invitados ven tu viaje y te escriben por WhatsApp. Ahí ven el punto de encuentro y cómo dividen los gastos. Tú decides a quién llevas.</p><label class="f">Desde dónde sales<input type="text" id="vd" value="${esc(v.desde)}" placeholder="Por ejemplo, metro Tobalaba" maxlength="60" autocomplete="off"></label>
     <div class="pair"><label class="f">A qué hora${campoHora(`id="vh"`, v.hora)}</label><label class="f">Puestos libres<select id="vp">${Array.from({ length: 21 }, (_, i) => `<option value="${i}" ${v.puestos === i ? "selected" : ""}>${i || "Completo"}</option>`).join("")}</select></label></div>
     <label class="f">Tu WhatsApp<input type="text" inputmode="tel" id="vt" value="${v.fono ? "+" + esc(v.fono) : ""}" maxlength="20" autocomplete="tel"></label><p class="muted">Tu número lo ven los novios y los invitados que confirmaron.</p>
     <button type="button" class="btn pri" data-o="vanok">${v.id ? "Guardar cambios" : "Publicar mi viaje"}</button>${v.id ? `<button type="button" class="btn txt" data-o="vanquita">Quitar mi viaje</button>` : ""}</div>`)
@@ -83,6 +92,7 @@ Object.assign(OA, {
   avgrupo() { wsp(avTexto(AV().find(a => a.id === S.edit.id))) },
   avuno(i) { const g = deId(i), id = S.edit.id, e = avEnv(id); wsp(avTexto(AV().find(a => a.id === id), g), g.fono); if (!e.includes(i)) { e.push(i); guardaPlan() } avSheet(id); keep() },
   van() { vanSheet() },
+  iraviajes() { S.tab = "dia"; render(); const v = $("#viajes"); if (v) v.scrollIntoView({ block: "start" }) },
   vanok() {
     const desde = $("#vd").value.trim(), fono = fonoDe($("#vt").value), y = MIS[S.slug].inv; if (!desde) { $("#vd").focus(); return toast("Falta decir desde dónde sales.") } if (!fono) { $("#vt").focus(); return toast("Revisa tu WhatsApp: van los 9 números, o con el código del país.") }
     return act(async () => { await call("mat_van_guardar", { p_slug: S.slug, p_datos: { id: y.id, clave: y.clave, desde, hora: $("#vh").value, puestos: +$("#vp").value, fono } }); closeSheet(); toast("Tu viaje ya lo ven los demás invitados.") })
