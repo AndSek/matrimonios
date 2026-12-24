@@ -36,7 +36,7 @@ function vansGuest(y) {
 function vanSheet() {
   if (!YO()) return toast("Esto lo hace cada invitado desde su propio link."); const v = VANS().find(x => x.mio) || { desde: "", hora: "", puestos: 3, fono: "" };
   openSheet(`<div class="stack"><h2>${v.id ? "Cambiar mi viaje" : "Ofrecer puestos"}</h2><label class="f">Desde dónde sales<input type="text" id="vd" value="${esc(v.desde)}" placeholder="Por ejemplo, metro Tobalaba" maxlength="60" autocomplete="off"></label>
-    <div class="pair"><label class="f">A qué hora<input type="time" id="vh" value="${esc(v.hora)}"></label><label class="f">Puestos libres<select id="vp">${Array.from({ length: 21 }, (_, i) => `<option value="${i}" ${v.puestos === i ? "selected" : ""}>${i || "Completo"}</option>`).join("")}</select></label></div>
+    <div class="pair"><label class="f">A qué hora${campoHora(`id="vh"`, v.hora)}</label><label class="f">Puestos libres<select id="vp">${Array.from({ length: 21 }, (_, i) => `<option value="${i}" ${v.puestos === i ? "selected" : ""}>${i || "Completo"}</option>`).join("")}</select></label></div>
     <label class="f">Tu WhatsApp<input type="text" inputmode="tel" id="vt" value="${v.fono ? "+" + esc(v.fono) : ""}" maxlength="20" autocomplete="tel"></label><p class="muted">Tu número lo ven los novios y los invitados que confirmaron.</p>
     <button type="button" class="btn pri" data-o="vanok">${v.id ? "Guardar cambios" : "Publicar mi viaje"}</button>${v.id ? `<button type="button" class="btn txt" data-o="vanquita">Quitar mi viaje</button>` : ""}</div>`)
 }
@@ -51,7 +51,7 @@ const albumOk = () => /^https:\/\/\S+\.\S+/.test(W.album || ""), albumBt = c => 
 const diaBloque = (y, mesa, l, m, av = "") => `<div class="hoy stack"><div><h2>${y ? `Hola, ${esc(y.nombre)}` : "Es hoy"}</h2><p>Hoy es el matrimonio de ${novios()}.</p></div>
   ${mesa ? `<div class="box mimesa"><span class="muted">Tu mesa</span><b>${esc(mesa.n)}</b>${mesa.con.length ? `<p class="muted">Con ${punto(enLista(mesa.con.map(esc)))}</p>` : ""}</div>` : ""}
   ${av}${l.length ? `<div><h3>El programa</h3>${progHoy(l, m)}</div>` : ""}
-  ${W.lugar || W.direccion ? `<p><b>${esc(W.lugar)}</b>${W.direccion ? `<br><span class="muted">${esc(W.direccion)}</span>` : ""}</p><button type="button" class="btn pri" id="mapa">Cómo llegar</button>` : ""}${albumBt("sec")}</div>`;
+  ${(([a, b]) => a || b ? `<p><b>${esc(a)}</b>${b ? `<br><span class="muted">${esc(b)}</span>` : ""}</p><button type="button" class="btn pri" id="mapa">Cómo llegar</button>` : "")(sitioDe(y))}${albumBt("sec")}</div>`;
 const hoyGuest = y => diaBloque(y, y && usa("mesas") && y.mesa, horasDe(W, y), ahoraMin(), avGuest());
 const despuesGuest = () => `<div class="stack"><div><h2>Gracias por acompañarnos</h2><p>${novios()}</p></div>${albumBt("pri")}</div>`;
 /* los novios ven una muestra con un invitado de verdad que ya tenga mesa */

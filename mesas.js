@@ -126,7 +126,7 @@ function genteHTML() {
     ${!hay ? `<button type="button" class="btn pri" data-reparte="1">Repartir a todos</button>` : `${nf ? `<button type="button" class="btn pri" data-reparte="">Sentar ${nf === 1 ? "a la persona que falta" : `a las ${nf} que faltan`}</button>` : ""}<button type="button" class="btn sec" data-reparte="1">Repartir de nuevo</button>`}
     ${S.antes && S.antes.slug === S.slug ? `<button type="button" class="btn txt" id="deshacer">Deshacer ${S.antes.que}</button>` : ""}</div>
   <div class="stack" id="sinmesa">${between("<h3>Sin mesa</h3>", `<span class="muted num">${nf ? pers(nf) : ""}</span>`)}
-    ${f.length ? `<p class="muted">${enPC() ? "Arrastra a cada uno a su mesa, o elige a varios y toca la mesa." : "También puedes elegir a mano: toca a una o más personas y después su mesa."}</p><div>${libresHTML(f)}</div>` : `<p class="muted">Todos tienen mesa.${enPC() ? " Para cambiar a alguien, arrástralo a otra mesa." : ""}</p>`}</div>`, `<div class="stack">${between("<h3>Las mesas</h3>", `<button type="button" class="lnk" id="grupos">Editar los grupos</button>`)}
+    ${f.length ? `<p class="muted">${enPC() ? "Arrastra a cada uno a su mesa, o elige a varios y toca la mesa." : "También puedes elegir a mano: toca a una o más personas y después su mesa."}</p><div>${libresHTML(f)}</div>` : `<p class="muted">Todos tienen mesa.${enPC() ? " Para cambiar a alguien, arrástralo a otra mesa." : ""}</p>`}</div>`, `<div class="stack">${between("<h3>Las mesas</h3>", `<button type="button" class="lnk" data-tab="grupos">Editar los grupos</button>`)}
     <div class="legend">${porGrupo(seatable()).map(([k]) => `<span><i style="--c:${GRP()[k][1]}"></i>${esc(GRP()[k][0])}</span>`).join("")}</div>
     ${mesaCard(mesaId(NOV))}<div class="tables">${l.map(mesaCard).join("")}</div></div>
   <div class="pair"><button type="button" class="btn sec" data-masmesas="1">Agregar una mesa</button><button type="button" class="btn sec" id="vaciar" ${hay ? "" : "disabled"}>Vaciar las mesas</button></div>
@@ -154,15 +154,32 @@ function mesaSheet(id) {
 }
 const refresca = () => { guardaMesas(); keep(); mesaSheet(S.mesa); S.recien = null };
 
-/* ---------- los grupos ---------- */
-function gruposSheet() {
-  const y = $("#sheet").classList.contains("on") ? $("#sheet").scrollTop : 0;
-  openSheet(`<div class="stack"><div><h2>Grupos</h2><p class="muted">El reparto sienta junta a la gente de un mismo grupo. Si hay que mezclar, prefiere grupos del mismo lado.</p></div>
-  ${MS().grupos.map((g, i) => `<div class="box stack gru"><div class="plus"><span class="gav" style="--c:${COLG[g.c % COLG.length]}">${INV().filter(x => x.grupo === g.k).length}</span><input type="text" data-gn="${i}" value="${esc(g.n)}" maxlength="40" aria-label="Nombre del grupo"><button type="button" class="menos" data-gx="${i}" aria-label="Quitar ${esc(g.n)}">−</button></div>
-    <div class="pair"><select data-gl="${i}" aria-label="De quién es">${[["a", `De ${esc(W.a)}`], ["b", `De ${esc(W.b)}`], ["", "De los dos"]].map(([k, t]) => `<option value="${k}" ${g.l === k ? "selected" : ""}>${t}</option>`).join("")}</select><select data-gf2="${i}" aria-label="Qué son"><option value="1" ${g.fam ? "selected" : ""}>Familia</option><option value="" ${g.fam ? "" : "selected"}>Otros</option></select></div></div>`).join("")}
-  <button type="button" class="btn sec" id="gmas" ${MS().grupos.length < 20 ? "" : "disabled"}>Agregar un grupo</button><p class="notice">El grupo de cada invitado se elige en Invitados. Si quitas un grupo, su gente queda sin grupo.</p></div>`);
+/* ---------- los grupos ----------
+   Pantalla propia en Invitados: los grupos según de quién son y, al tocar uno, su nombre, su lado y su gente. */
+const LADOS = () => [["a", `De ${W.a}`], ["b", `De ${W.b}`], ["", "De los dos"]], esFam = n => +/famil|\bt[ií][oa]s|\bprim[oa]s|abuel|herman/i.test(n);
+const enGrupo = k => INV().filter(g => (GRP()[g.grupo] ? g.grupo : "") === k), cuantosSon = l => pers(l.reduce((s, g) => s + 1 + +!!g.mas_uno, 0)), conSuPareja = g => esc(g.nombre) + yPareja(g);
+const gruposHTML = () => { const sin = enGrupo("");
+  return `<div class="col">${head("Grupos", usa("mesas") ? "La app sienta junta a la gente de un mismo grupo. Toca uno para ver y cambiar quiénes son." : "Toca uno para ver y cambiar quiénes son.", 1)}
+  ${sin.length ? `<button type="button" class="row caja" data-gru=""><span class="grow"><b>${cuantosSon(sin)} sin grupo</b><span class="muted">Elige dónde va cada uno</span></span>${GO}</button>` : ""}
+  <div class="trio">${LADOS().map(([l, t]) => [t, grupos().filter(g => (g.l || "") === l)]).filter(x => x[1].length).map(([t, l]) => `<div><h3>${esc(t)}</h3><div class="rows" style="margin-top:6px">${l.map(g => `<button type="button" class="row" data-gru="${g.k}" style="min-height:56px"><i class="pinta" style="--c:${COLG[g.c % COLG.length]}"></i><span class="grow"><b>${esc(g.n)}</b><span class="muted">${(m => m.length ? cuantosSon(m) : "Todavía sin gente")(enGrupo(g.k))}</span></span>${GO}</button>`).join("")}</div></div>`).join("")}</div>
+  ${grupos().length < 20 ? `<button type="button" class="btn sec" id="gmas">Agregar un grupo</button>` : ""}</div>` };
+const ladoChips = l => `<div class="stack"><span class="f">De quién es</span><div class="chips">${LADOS().map(([k, t]) => `<button type="button" class="chip" data-gl="${k}" aria-pressed="${(l || "") === k}">${esc(t)}</button>`).join("")}</div></div>`;
+function grupoSheet(k) {
+  const y = $("#sheet").classList.contains("on") && S.edit && S.edit.gru === k ? $("#sheet").scrollTop : 0, g = grupos().find(x => x.k === k), l = enGrupo(k); S.edit = { gru: k };
+  if (!g) openSheet(`<div class="stack"><div><h2>Sin grupo</h2><p class="muted">Elige el grupo de cada uno.</p></div>${l.length ? `<div class="rows">${l.map(x => `<div class="row" style="min-height:60px"><span class="grow"><b>${conSuPareja(x)}</b></span><select class="mover" data-gpara="${x.id}" aria-label="Grupo de ${esc(x.nombre)}"><option value="">Elegir</option>${grupos().map(z => `<option value="${z.k}">${esc(z.n)}</option>`).join("")}</select></div>`).join("")}</div>` : `<p>Todos tienen grupo.</p>`}</div>`);
+  else openSheet(`<div class="stack"><h2 id="gtit">${esc(g.n)}</h2><label class="f">Nombre del grupo<input type="text" id="gnom" value="${esc(g.n)}" maxlength="40" autocomplete="off"></label>${ladoChips(g.l)}
+    <div class="stack"><div class="entre"><h3>Quiénes son</h3><span class="muted">${l.length ? cuantosSon(l) : ""}</span></div><input type="search" class="solo" id="gadd" placeholder="Buscar a alguien para agregarlo" aria-label="Buscar a alguien para agregarlo" autocomplete="off"><div id="gaddl">${gAgrega("")}</div>
+    ${l.length ? `<div class="rows">${l.map(x => `<div class="row" style="min-height:48px"><span class="grow"><b>${conSuPareja(x)}</b></span><button type="button" class="lnk" data-gpone="${x.id}" data-k="" aria-label="Sacar a ${esc(x.nombre)}">Sacar</button></div>`).join("")}</div>` : ""}</div>
+    <div><button type="button" class="btn txt" id="gquita">Quitar este grupo</button>${l.length ? `<p class="muted" style="text-align:center">Su gente sigue invitada, sin grupo.</p>` : ""}</div></div>`);
   $("#sheet").scrollTop = y
 }
+/* a quién agregar: lo que se busca o, si no se busca nada, los que no tienen grupo */
+function gAgrega(q) {
+  const k = S.edit.gru, n = norma(q), l = (n ? INV().filter(g => g.grupo !== k && n.split(" ").every(p => norma(`${g.nombre} ${g.pareja}`).includes(p))) : enGrupo("")).slice(0, 6);
+  return l.length ? `<div class="rows inset">${l.map(g => `<div class="row" style="min-height:52px"><span class="grow"><b>${conSuPareja(g)}</b><span class="muted">${esc(grp(g)[0])}</span></span><button type="button" class="lnk" data-gpone="${g.id}" data-k="${k}" aria-label="Agregar a ${esc(g.nombre)}">Agregar</button></div>`).join("")}</div>` : n ? `<p class="muted">No hay nadie más con ese nombre.</p>` : ""
+}
+async function gMueve(id, k) { const de = S.edit.gru; await flush(); await act(() => datosInv(deId(id), { grupo: k })); if ($("#sheet").classList.contains("on")) grupoSheet(de) }
+function grupoNuevo() { S.edit = { nuevo: 1, l: "" }; openSheet(`<div class="stack"><h2>Agregar un grupo</h2><label class="f">Nombre del grupo<input type="text" id="gnuevo" placeholder="Por ejemplo, Primos de ${esc(W.a)}" maxlength="40" autocomplete="off"></label>${ladoChips("")}<button type="button" class="btn pri" id="gcrea">Crear y elegir a su gente</button></div>`); $("#gnuevo").focus() }
 
 /* ---------- plano del lugar, en metros ---------- */
 const COSAS = { pista: ["Pista de baile", 6, 5], dj: ["DJ", 2.6, 1], barra: ["Barra", 3.6, 1], postres: ["Postres", 3, 1], torta: ["Torta", 1.2, 1.2], entrada: ["Entrada", 2.4, .6], fotos: ["Fotos", 2.4, 2], otro: ["Otro", 2, 2] };
@@ -290,9 +307,12 @@ function mesasClic(t) {
   if (d.saca) { const g = por(d.saca); g.mesa = 0; refresca(); toast(`${g.nombre} quedó sin mesa.`); return true }
   if (d.forma) { mesaId(S.mesa).f = d.forma; refresca(); return true }
   if (t.id === "quitamesa") { const m = mesaId(S.mesa); antes("la mesa que quitaste"); quitaMesa(m); closeSheet(); guardaMesas(); keep(); return true }
-  if (t.id === "grupos") { gruposSheet(); return true }
-  if (t.id === "gmas") { const G_ = MS().grupos, us = new Set([...G_.map(g => g.k), ...INV().map(g => g.grupo)]); let i = 1; while (us.has("g" + i)) i++; let c = 0; while (c < COLG.length - 1 && G_.some(g => g.c === c)) c++; G_.push({ k: "g" + i, n: "Grupo nuevo", l: "", fam: 0, c }); saveSoon({ mesas: MS() }); keep(); gruposSheet(); const x = [...$$("[data-gn]")].pop(); x.focus(); x.select(); return true }
-  if (d.gx) { MS().grupos.splice(+d.gx, 1); saveSoon({ mesas: MS() }); keep(); gruposSheet(); return true }
+  if (d.gru != null) { grupoSheet(d.gru); return true }
+  if (t.id === "gmas") { grupoNuevo(); return true }
+  if (t.id === "gcrea") { const n = $("#gnuevo").value.trim(); if (!n) { $("#gnuevo").focus(); toast("Falta el nombre del grupo."); return true } const ya = gruposDe(n), k = grupoClave(n); if (!ya) grupos().find(g => g.k === k).l = S.edit.l; saveSoon({ mesas: MS() }); keep(); grupoSheet(k); return true }
+  if (d.gl != null) { if (!S.edit.nuevo) { MS(); grupos().find(g => g.k === S.edit.gru).l = d.gl; saveSoon({ mesas: MS() }); keep() } S.edit.l = d.gl; $$("[data-gl]").forEach(x => x.setAttribute("aria-pressed", x === t)); return true }
+  if (d.gpone) { t.disabled = true; gMueve(d.gpone, d.k); return true }
+  if (t.id === "gquita") { const l = MS().grupos; l.splice(l.findIndex(g => g.k === S.edit.gru), 1); saveSoon({ mesas: MS() }); closeSheet(); keep(); return true }
   if (d.abre) { mesaSheet(+d.abre); return true }
   if (d.cosa) { const [, w, h] = COSAS[d.cosa], M = MS(), p = { k: d.cosa, x: M.sala.w / 2, y: M.sala.h / 2, w, h }; const l = piezas().map(x => cuerpo(x[1])); fuera: for (let y = h / 2 + .3; y < M.sala.h - h / 2; y += .5) for (let x = w / 2 + .3; x < M.sala.w - w / 2; x += .5) if (!l.some(q => choca({ x, y, w, h }, q, .1))) { p.x = x; p.y = y; break fuera } M.cosas.push(p); S.pz = "c" + (M.cosas.length - 1); guardaMesas(); keep(); return true }
   if (t.id === "ordena") { ordenar(true); S.pz = null; guardaMesas(); keep(); return true }
@@ -308,9 +328,8 @@ document.addEventListener("change", e => {
   if (d.mover && el.value) { const g = INV().find(x => x.id === d.mover), m = mesaId(el.value); if (!sienta([g], m)) toast(`En ${nombreMesa(m)} no ${seats(g) > 1 ? "caben los dos" : "cabe"}.`); else toast(`${g.nombre} pasó a ${nombreMesa(m)}.`); return refresca() }
   if (el.id === "traer" && el.value) { const g = INV().find(x => x.id === el.value); if (!sienta([g], mesaId(S.mesa))) toast(`${g.nombre} va con su pareja y queda un solo puesto.`); return refresca() }
   if (el.id === "mnom") { keep(); return }
-  if (d.gl != null) { MS().grupos[+d.gl].l = el.value; return saveSoon({ mesas: MS() }) }
-  if (d.gf2 != null) { MS().grupos[+d.gf2].fam = +!!el.value; return saveSoon({ mesas: MS() }) }
-  if (d.gn != null) return keep();
+  if (d.gpara) return el.value && gMueve(d.gpara, el.value);
+  if (el.id === "gnom") return keep();
   if (el.id === "connom") planoSheet(el.checked)
 });
-document.addEventListener("input", e => { const el = e.target, d = el.dataset; if (el.id === "mnom") { mesaId(S.mesa).n = el.value.trim(); saveSoon({ mesas: MS() }) } if (d.gn != null) { MS().grupos[+d.gn].n = el.value.trim() || "Grupo sin nombre"; saveSoon({ mesas: MS() }) } });
+document.addEventListener("input", e => { const el = e.target, d = el.dataset; if (el.id === "mnom") { mesaId(S.mesa).n = el.value.trim(); saveSoon({ mesas: MS() }) } if (el.id === "gnom") { const g = MS().grupos.find(x => x.k === S.edit.gru); g.n = el.value.trim() || "Grupo sin nombre"; g.fam = esFam(g.n); $("#gtit").textContent = g.n; saveSoon({ mesas: MS() }) } if (el.id === "gadd") $("#gaddl").innerHTML = gAgrega(el.value) });

@@ -3,6 +3,7 @@
    y sigue las mismas reglas que el SQL. Si se cambia una regla, se cambia en los dos lados. */
 const LOCAL = (() => {
   const K = "mat_local_db";
+  const aque = v => ["cena", "fiesta"].includes(v) ? v : "comida"; /* comida: a todo; cena: sin la ceremonia; fiesta: solo la fiesta */
   const rd = () => { const d = JSON.parse(localStorage.getItem(K) || '{"m":{}}'); for (const s in d.m) d.m[s].invitados.forEach(alDia); return d };
   /* las listas de la primera versión guardaban cuántos iban, sin decir si la invitación era para dos */
   const alDia = i => { if (i.acompanantes > 0 && (!i.mas_uno || i.acompanantes > 1)) { i.mas_uno = true; i.acompanantes = 1 } };
@@ -83,7 +84,7 @@ const LOCAL = (() => {
       const inv = (nombre, grupo, x) => ({ id: uid(), clave: uid(), nombre, grupo, respuesta: "", acompanantes: 0, mas_uno: false, pareja: "", cambio: null, invitado_a: "comida", mesa: 0, origen: "novios", fono: "", extra: {}, ...x });
       I.push(inv("Abuela Rosa", "fa", { por: I[3].id }), inv("Martina F.", "g3", { espera: 1, mas_uno: true, pareja: "Raúl O." }), inv("Esteban C.", "tr", { espera: 2 }));
       const en = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), pago = (q, m, n, ok) => ({ id: uid().slice(0, 8), q, m, f: en(n), ok: !!ok });
-      const PLAN = { ini: en(-240), inv: 150, pres: 14000000, comuna: "Santiago", cupos: { a: 60, b: 50, c: 40 }, enc: { n: "Isidora", f: "", k: uid() }, veta: ["Una que no queremos"], mom: { baile: "La que bailamos en la primera cita" },
+      const PLAN = { ini: en(-240), inv: 150, pres: 14000000, fiesta: 20, cupos: { a: 60, b: 50, c: 40 }, enc: { n: "Isidora", f: "", k: uid() }, veta: ["Una que no queremos"], mom: { baile: "La que bailamos en la primera cita" },
         prov: [["Lugar de ejemplo", "lugar", [pago("Reserva", 1000000, -150, 1), pago("Saldo", 1500000, 40)], ["contrato", "rut", "sii", "boleta", "devol"]], ["Banquetera de ejemplo", "comida", [pago("Primer abono", 2000000, -90, 1), pago("Segundo abono", 2500000, 5), pago("Saldo", 3000000, 70)], ["contrato", "rut", "ref"]], ["Fotógrafo de ejemplo", "fotos", [pago("Abono", 400000, -60, 1), pago("Saldo", 600000, 84)], ["contrato", "rut"]], ["DJ de ejemplo", "musica", [pago("Abono", 300000, 12)], ["contrato"]]].map(([n, c, pagos, rev]) => ({ id: uid().slice(0, 8), n, c, f: "56900000000", rut: "", pagos, rev })),
         minuto: [["16:00", "Sale el bus de los invitados", "transporte", "Conductor de ejemplo"], ["16:30", "Llegan las flores a la ceremonia", "deco", "Florista de ejemplo"], ["17:00", "Ceremonia", "ceremonia", "Oficial de ejemplo"], ["17:00", "Fotos de la ceremonia", "fotos", "Fotógrafo de ejemplo"], ["18:30", "Sale el cóctel", "comida", "Banquetera de ejemplo"], ["18:30", "Fotos con las familias", "fotos", "Fotógrafo de ejemplo"], ["20:30", "Entrada de los novios", "musica", "DJ de ejemplo"], ["20:30", "Comida", "comida", "Banquetera de ejemplo"], ["23:00", "Primer baile y fiesta", "musica", "DJ de ejemplo"], ["03:00", "Vuelve el bus", "transporte", "Conductor de ejemplo"]].map(([h, t, c, q]) => ({ id: uid().slice(0, 8), h, t, c, q, f: "" })) };
       const C = [["Vivir mi vida", "Marc Anthony", 9], ["Dancing Queen", "ABBA", 7], ["La bicicleta", "Carlos Vives y Shakira", 6], ["Mr. Brightside", "The Killers", 5], ["Persiana americana", "Soda Stereo", 3]
@@ -233,7 +234,7 @@ const LOCAL = (() => {
     mat_invitado_guardar({ p_slug, p_clave, p_datos }) {
       const d = rd(), w = own(d, p_slug, p_clave), nombre = txt(p_datos.nombre, 60);
       if (!nombre) err("Falta el nombre del invitado.");
-      const campos = { nombre, grupo: txt(p_datos.grupo, 4), respuesta: ["si", "quizas", "no"].includes(p_datos.respuesta) ? p_datos.respuesta : "", mas_uno: !!p_datos.mas_uno, invitado_a: p_datos.invitado_a === "fiesta" ? "fiesta" : "comida" };
+      const campos = { nombre, grupo: txt(p_datos.grupo, 4), respuesta: ["si", "quizas", "no"].includes(p_datos.respuesta) ? p_datos.respuesta : "", mas_uno: !!p_datos.mas_uno, invitado_a: aque(p_datos.invitado_a) };
       campos.acompanantes = campos.respuesta === "si" && campos.mas_uno && +p_datos.acompanantes > 0 ? 1 : 0; campos.pareja = campos.mas_uno ? txt(p_datos.pareja, 60) : "";
       if ("fono" in p_datos) campos.fono = fono(p_datos.fono);
       if ("en" in p_datos) campos.en = !!p_datos.en;
@@ -255,7 +256,7 @@ const LOCAL = (() => {
       if (!l.length) err("No hay invitados para agregar.");
       let e = Math.max(0, ...w.invitados.map(x => x.espera || 0));
       if (w.invitados.length + l.length > 1000) err("La lista de invitados llega hasta 1.000.");
-      l.forEach(x => w.invitados.push({ id: uid(), clave: uid(), nombre: txt(x.nombre, 60), grupo: txt(x.grupo, 4), respuesta: "", acompanantes: 0, mas_uno: !!x.mas_uno, pareja: x.mas_uno ? txt(x.pareja, 60) : "", invitado_a: x.invitado_a === "fiesta" ? "fiesta" : "comida", cambio: null, mesa: 0, origen: "novios", fono: fono(x.fono), extra: {}, espera: x.espera ? ++e : 0 }));
+      l.forEach(x => w.invitados.push({ id: uid(), clave: uid(), nombre: txt(x.nombre, 60), grupo: txt(x.grupo, 4), respuesta: "", acompanantes: 0, mas_uno: !!x.mas_uno, pareja: x.mas_uno ? txt(x.pareja, 60) : "", invitado_a: aque(x.invitado_a), cambio: null, mesa: 0, origen: "novios", fono: fono(x.fono), extra: {}, espera: x.espera ? ++e : 0 }));
       wr(d); return l.length;
     },
     mat_invitado_borrar({ p_slug, p_clave, p_id }) { const d = rd(), w = own(d, p_slug, p_clave); w.invitados = w.invitados.filter(i => i.id !== p_id); w.invitados.forEach(i => { if (i.por === p_id) i.por = "" }); wr(d); return true },

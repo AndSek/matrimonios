@@ -270,8 +270,6 @@ h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .mover{width:auto;max-width:92px;padding:0 8px;height:44px;min-height:0;font-size:14px;border-radius:10px;flex:none}
 .menos{width:44px;height:44px;flex:none;border-radius:10px;background:var(--tinte);font-size:20px;font-weight:600}
 .mesah .row.gst{cursor:default;gap:8px}
-.gru input,.gru select{background:#fff}
-.gru input{flex:1;min-width:0}
 .plano{width:100%;max-width:calc((100vh - 200px)*var(--w)/var(--h));min-width:min(100%,340px);margin:0 auto}
 .plano svg{display:block;width:100%;border-radius:6px;user-select:none;-webkit-user-select:none}
 .pz{cursor:grab;touch-action:none;outline:none}
@@ -409,6 +407,13 @@ h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .f input,.f select,.f textarea{background:rgba(22,21,20,.06);border:0;border-radius:10px;padding:13px 14px;font-size:16px;font-weight:400;color:var(--ink);width:100%}
 .f textarea{min-height:96px;resize:vertical}
 .f input:focus,.f select:focus,.f textarea:focus{outline:2px solid var(--ink);outline-offset:0}
+.ff{position:relative;display:block}
+.ff .ffv{font-variant-numeric:tabular-nums}
+.ff input+input{position:absolute;right:0;top:0;width:44px;height:100%;padding:0 12px;background:none;cursor:pointer}
+.ff input+input::-webkit-datetime-edit{display:none}
+.ff input+input::-webkit-calendar-picker-indicator{margin:0;cursor:pointer}
+.ff input[type=time]{display:none}
+@media (pointer:coarse){.ff input+input,.ff input[type=time]{display:block;width:100%;opacity:0}} /* en el teléfono se toca y sale su propio calendario */
 .check{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}
 .check input{width:20px;height:20px;accent-color:var(--ink)}
 .rsvp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -539,8 +544,7 @@ span.tick[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#
 .inv:is(.in3,.in4).xl-mayus{--k:.84}
 .inv.in2.xl-mayus{--k:.62}
 .efila button{min-height:44px}
-.gru input,.gru select,.mover{border:0;border-radius:10px;font-family:inherit;color:var(--ink)}
-.gru input,.gru select{padding:12px;font-size:16px;width:100%;min-height:44px}
+.mover{border:0;border-radius:10px;font-family:inherit;color:var(--ink)}
 .mover{background:var(--tinte);font-weight:600}
 .nov .seat.pop{animation:popin .32s var(--ease)}
 .plus>.grow{flex:1;min-width:0}
