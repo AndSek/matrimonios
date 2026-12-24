@@ -4,7 +4,7 @@
    En cada invitado, mesa es el id de su mesa, o 0. La de los novios es siempre la 200. */
 const NOV = 200, MAXM = 60;
 const COLG = ["#b4532a", "#2d5d8a", "#1f5a43", "#6a4c93", "#a8326e", "#8a6a12", "#2b7a78", "#4a4e9e", "#9c3d3d", "#5b7a2a", "#7a4a2b", "#3d6f9c"];
-const GRUPOS0 = () => [{ k: "fa", n: `Familia de ${W.a}`, l: "a", fam: 1, c: 0 }, { k: "fb", n: `Familia de ${W.b}`, l: "b", fam: 1, c: 1 }, { k: "am", n: "Amigos", l: "", fam: 0, c: 2 }, { k: "tr", n: "Trabajo", l: "", fam: 0, c: 3 }];
+const GRUPOS0 = () => [{ k: "fa", n: `Familia de ${W.a}`, l: "a", fam: 1, c: 0 }, { k: "fb", n: `Familia de ${W.b}`, l: "b", fam: 1, c: 1 }, { k: "aa", n: `Amigos de ${W.a}`, l: "a", fam: 0, c: 4 }, { k: "ab", n: `Amigos de ${W.b}`, l: "b", fam: 0, c: 5 }, { k: "pa", n: `Amigos de los papás de ${W.a}`, l: "a", fam: 1, c: 6 }, { k: "pb", n: `Amigos de los papás de ${W.b}`, l: "b", fam: 1, c: 7 }, { k: "am", n: "Amigos en común", l: "", fam: 0, c: 2 }, { k: "tr", n: "Trabajo", l: "", fam: 0, c: 3 }];
 const grupos = () => (W.mesas && W.mesas.grupos) || GRUPOS0();
 const personas = l => l.reduce((s, g) => s + seats(g), 0);
 const pers = n => `${n} ${n === 1 ? "persona" : "personas"}`;
@@ -161,7 +161,7 @@ const enGrupo = k => INV().filter(g => (GRP()[g.grupo] ? g.grupo : "") === k), c
 const gruposHTML = () => { const sin = enGrupo("");
   return `<div class="col">${head("Grupos", usa("mesas") ? "La app sienta junta a la gente de un mismo grupo. Toca uno para ver y cambiar quiénes son." : "Toca uno para ver y cambiar quiénes son.", 1)}
   ${sin.length ? `<button type="button" class="row caja" data-gru=""><span class="grow"><b>${cuantosSon(sin)} sin grupo</b><span class="muted">Elige dónde va cada uno</span></span>${GO}</button>` : ""}
-  <div class="trio">${LADOS().map(([l, t]) => [t, grupos().filter(g => (g.l || "") === l)]).filter(x => x[1].length).map(([t, l]) => `<div><h3>${esc(t)}</h3><div class="rows" style="margin-top:6px">${l.map(g => `<button type="button" class="row" data-gru="${g.k}" style="min-height:56px"><i class="pinta" style="--c:${COLG[g.c % COLG.length]}"></i><span class="grow"><b>${esc(g.n)}</b><span class="muted">${(m => m.length ? cuantosSon(m) : "Todavía sin gente")(enGrupo(g.k))}</span></span>${GO}</button>`).join("")}</div></div>`).join("")}</div>
+  <div class="trio">${LADOS().map(([l, t]) => [t, grupos().filter(g => (g.l || "") === l)]).filter(x => x[1].length).map(([t, l]) => `<div><h3>${esc(t)}</h3><div class="rows" style="margin-top:6px">${l.map(g => `<div class="row gfila"><button type="button" class="grow" data-gru="${g.k}"><i class="pinta" style="--c:${COLG[g.c % COLG.length]}"></i><span class="grow"><b>${esc(g.n)}</b><span class="muted">${(m => m.length ? cuantosSon(m) : "Todavía sin gente")(enGrupo(g.k))}</span></span></button><button type="button" class="xr" data-gq="${g.k}" aria-label="Quitar ${esc(g.n)}">×</button></div>`).join("")}</div></div>`).join("")}</div>
   ${grupos().length < 20 ? `<button type="button" class="btn sec" id="gmas">Agregar un grupo</button>` : ""}</div>` };
 const ladoChips = l => `<div class="stack"><span class="f">De quién es</span><div class="chips">${LADOS().map(([k, t]) => `<button type="button" class="chip" data-gl="${k}" aria-pressed="${(l || "") === k}">${esc(t)}</button>`).join("")}</div></div>`;
 function grupoSheet(k) {
@@ -173,6 +173,7 @@ function grupoSheet(k) {
     <div><button type="button" class="btn txt" id="gquita">Quitar este grupo</button>${l.length ? `<p class="muted" style="text-align:center">Su gente sigue invitada, sin grupo.</p>` : ""}</div></div>`);
   $("#sheet").scrollTop = y
 }
+function quitaGrupo() { const l = MS().grupos, i = l.findIndex(g => g.k === S.edit.gru); if (i < 0) return; const [g] = l.splice(i, 1); saveSoon({ mesas: MS() }); closeSheet(); keep(); toast(`Quitaste ${g.n}.`) }
 /* a quién agregar: lo que se busca o, si no se busca nada, los que no tienen grupo */
 function gAgrega(q) {
   const k = S.edit.gru, n = norma(q), l = (n ? INV().filter(g => g.grupo !== k && n.split(" ").every(p => norma(`${g.nombre} ${g.pareja}`).includes(p))) : enGrupo("")).slice(0, 6);
@@ -308,11 +309,12 @@ function mesasClic(t) {
   if (d.forma) { mesaId(S.mesa).f = d.forma; refresca(); return true }
   if (t.id === "quitamesa") { const m = mesaId(S.mesa); antes("la mesa que quitaste"); quitaMesa(m); closeSheet(); guardaMesas(); keep(); return true }
   if (d.gru != null) { grupoSheet(d.gru); return true }
+  if (d.gq) { const l = enGrupo(d.gq), g = grupos().find(x => x.k === d.gq); S.edit = { gru: d.gq }; if (l.length) openSheet(`<div class="stack"><div><h2>Quitar ${esc(g.n)}</h2><p class="muted">Tiene ${cuantosSon(l)}. Siguen en la lista, pero sin grupo.</p></div><button type="button" class="btn pri" id="gquita">Quitar el grupo</button><button type="button" class="btn txt" data-gru="${g.k}">Ver quiénes son</button></div>`); else quitaGrupo(); return true }
   if (t.id === "gmas") { grupoNuevo(); return true }
   if (t.id === "gcrea") { const n = $("#gnuevo").value.trim(); if (!n) { $("#gnuevo").focus(); toast("Falta el nombre del grupo."); return true } const ya = gruposDe(n), k = grupoClave(n); if (!ya) grupos().find(g => g.k === k).l = S.edit.l; saveSoon({ mesas: MS() }); keep(); grupoSheet(k); return true }
   if (d.gl != null) { if (!S.edit.nuevo) { MS(); grupos().find(g => g.k === S.edit.gru).l = d.gl; saveSoon({ mesas: MS() }); keep() } S.edit.l = d.gl; $$("[data-gl]").forEach(x => x.setAttribute("aria-pressed", x === t)); return true }
   if (d.gpone) { t.disabled = true; gMueve(d.gpone, d.k); return true }
-  if (t.id === "gquita") { const l = MS().grupos; l.splice(l.findIndex(g => g.k === S.edit.gru), 1); saveSoon({ mesas: MS() }); closeSheet(); keep(); return true }
+  if (t.id === "gquita") { quitaGrupo(); return true }
   if (d.abre) { mesaSheet(+d.abre); return true }
   if (d.cosa) { const [, w, h] = COSAS[d.cosa], M = MS(), p = { k: d.cosa, x: M.sala.w / 2, y: M.sala.h / 2, w, h }; const l = piezas().map(x => cuerpo(x[1])); fuera: for (let y = h / 2 + .3; y < M.sala.h - h / 2; y += .5) for (let x = w / 2 + .3; x < M.sala.w - w / 2; x += .5) if (!l.some(q => choca({ x, y, w, h }, q, .1))) { p.x = x; p.y = y; break fuera } M.cosas.push(p); S.pz = "c" + (M.cosas.length - 1); guardaMesas(); keep(); return true }
   if (t.id === "ordena") { ordenar(true); S.pz = null; guardaMesas(); keep(); return true }
