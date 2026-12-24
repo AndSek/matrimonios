@@ -87,7 +87,7 @@
   [data-tab=invitados] .kpis div{padding:12px 14px}
   .stack.lista{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 20px;align-items:center}
   .stack.lista>*{grid-column:1/-1}
-  .stack.lista>h3{grid-column:1}
+  .stack.lista>.entre{grid-column:1;justify-content:flex-start;gap:16px}
   .stack.lista>.pair{grid-column:2;grid-row:1}
   .stack.lista>.chips{grid-column:1;grid-row:2}
   .stack.lista>.solo{grid-column:2;grid-row:2;width:260px}

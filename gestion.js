@@ -67,7 +67,7 @@ const gruposDe = n => { const k = normaG(n); return k && grupos().find(g => norm
 function grupoClave(n) {
   if (!n) return null; const ya = gruposDe(n); if (ya) return ya.k; const l = MS().grupos; if (l.length >= 20) return "";
   const us = new Set([...l.map(g => g.k), ...INV().map(g => g.grupo)]); let i = 1, c = 0; while (us.has("g" + i)) i++; while (c < COLG.length - 1 && l.some(g => g.c === c)) c++;
-  l.push({ k: "g" + i, n: prolijo(n).slice(0, 40), l: "", fam: /famil/i.test(n) ? 1 : 0, c }); return "g" + i
+  l.push({ k: "g" + i, n: prolijo(n).slice(0, 40), l: "", fam: esFam(n), c }); return "g" + i
 }
 const contactos = () => "contacts" in navigator && "ContactsManager" in window;
 function pegaSheet() {
@@ -76,7 +76,7 @@ function pegaSheet() {
     <label class="f">Tu lista<textarea id="plista" class="alta" placeholder="Familia de ${esc(W.a)}:&#10;Ana Pérez y Pedro Soto&#10;Tía Carmen +56 9 1234 5678&#10;Ignacio Vera con pareja&#10;Paula Ríos, solo fiesta">${esc(P.t)}</textarea></label>
     ${contactos() ? `<button type="button" class="btn sec" id="pcont">Elegir desde mis contactos</button>` : ""}
     <label class="f">Grupo, si la lista no lo dice<select id="pgrp">${Object.entries(GRP()).reverse().map(([k, v]) => `<option value="${k}" ${P.g === k ? "selected" : ""}>${esc(v[0])}</option>`).join("")}</select></label>
-    <label class="f">Invitados a, si la lista no lo dice<select id="pa"><option value="comida">Ceremonia y comida</option><option value="fiesta" ${P.a === "fiesta" ? "selected" : ""}>Ceremonia y fiesta, sin comida</option></select></label>
+    <label class="f">Invitados a, si la lista no lo dice<select id="pa">${aqueOps(P.a)}</select></label>
     <label class="check"><input type="checkbox" id="pesp" ${P.e ? "checked" : ""}>Van a la lista de espera</label>
     <button type="button" class="btn pri" id="previsa">Revisar la lista</button></div>`)
 }
@@ -84,7 +84,7 @@ const pegaN = () => { const l = S.pega.l.filter(g => g.va); return [l.length, l.
 const pegaBtn = () => { const [n, p] = pegaN(); $("#pagrega").textContent = n ? `Agregar ${n} ${n === 1 ? "invitado" : "invitados"}` : "Elige a quién agregar"; $("#pagrega").disabled = !n; $("#pcuenta").textContent = `Con sus parejas son ${pers(p)}. Desmarca a quien no quieras agregar.` };
 function revisaSheet() {
   const P = S.pega, L = P.l, ojo = L.filter(g => g.nota).length;
-  const que = g => [g.mas_uno ? g.pareja ? `Con ${esc(g.pareja)}` : "Con pareja" : "", esc(g.grupo || (P.g && GRP()[P.g] || [""])[0]), (g.invitado_a || P.a) === "fiesta" ? "Solo fiesta" : "", g.fono ? `+${g.fono}` : ""].filter(Boolean).join(". ");
+  const que = g => [g.mas_uno ? g.pareja ? `Con ${esc(g.pareja)}` : "Con pareja" : "", esc(g.grupo || (P.g && GRP()[P.g] || [""])[0]), aqueCorto({ invitado_a: g.invitado_a || P.a }), g.fono ? `+${g.fono}` : ""].filter(Boolean).join(". ");
   openSheet(`<div class="stack"><div><h2>Encontramos ${L.length} ${L.length === 1 ? "invitación" : "invitaciones"}</h2><p class="muted" id="pcuenta"></p></div>
     ${ojo ? `<p class="aviso">${ojo === 1 ? "Hay 1 sin marcar para que la revises." : `Hay ${ojo} sin marcar para que las revises.`}</p>` : ""}
     <div class="rows">${L.map((g, i) => [g, i]).sort((a, b) => !!b[0].nota - !!a[0].nota).map(([g, i]) => `<label class="row check"><input type="checkbox" data-pv="${i}" ${g.va ? "checked" : ""}><span class="grow"><b>${esc(g.nombre)}</b>${que(g) ? `<span class="muted">${que(g)}</span>` : ""}${g.nota ? `<span class="rojo">${esc(g.nota)}</span>` : ""}</span></label>`).join("")}</div>
@@ -130,7 +130,7 @@ function confirmarHTML() {
   const P = PR(), van = vanSi(), sw = (k, t, s) => `<label class="sw"><span class="grow"><b>${t}</b><span class="muted">${s}</span></span><input type="checkbox" data-preg="${k}" ${P[k] || k === "vans" && P[k] !== false ? "checked" : ""}></label>`, txt_ = (k, l, ph) => `<label class="f subf">${l}<input type="text" data-pregn="${k}" value="${esc(P[k])}" placeholder="${ph}" maxlength="160"></label>`;
   const r = (k, t, s) => `<button type="button" class="row" data-quien="${k}" style="min-height:56px"><span class="grow"><b>${t}</b><span class="muted">${s}</span></span>${GO}</button>`, sn = k => { const s = nP(van.filter(g => (g.extra || {})[k] === "si")), f = nP(van.filter(g => !(g.extra || {})[k])); return `${s === 1 ? "1 persona" : `${s} personas`}${f ? `. Falta que respondan ${f}` : ""}` }, d = conDieta().length;
   return `<div class="col">${head("Confirmaciones", `Hasta cuándo confirman y qué les preguntan. <span id="saved">${S.saved || "Cada cambio se guarda solo."}</span>`, 1)}
-  ${lados(`<div class="stack"><label class="f">Fecha tope para confirmar<input type="date" data-w="limite" value="${esc(W.limite)}" max="${esc(W.fecha)}"></label><p class="muted" id="limnota">${limiteNota()}</p></div>
+  ${lados(`<div class="stack"><label class="f">Fecha tope para confirmar${campoFecha(`data-w="limite" max="${esc(W.fecha)}"`, W.limite)}</label><p class="muted" id="limnota">${limiteNota()}</p></div>
   <div><h3>Preguntas al confirmar</h3><div class="rows" style="margin-top:6px">${sw("dieta", "Dietas y alergias", "De cada persona que va a la comida")}${sw("bus", "Bus", "Si se van en el bus que ponen ustedes")}${P.bus ? txt_("busn", "Qué les cuentan del bus", "De dónde sale y a qué hora") : ""}${sw("aloja", "Alojamiento", "Si necesitan dónde quedarse")}${P.aloja ? txt_("alojan", "Qué les cuentan del alojamiento", "Lugares cerca o cabañas reservadas") : ""}</div></div>`, `<div><h3>Entre los invitados</h3><div class="rows" style="margin-top:6px">${sw("vans", "Compartir viajes", "El que va puede ofrecer puestos en su auto o van")}${VANS().length ? r("vans", "Viajes ofrecidos", vansTxt()) : ""}</div></div>
   ${van.length && (P.dieta || P.bus || P.aloja) ? `<div><h3>Lo que han respondido</h3><div class="rows" style="margin-top:6px">${P.dieta ? r("dieta", "Dietas y alergias", d === 1 ? "1 persona" : `${d} personas`) : ""}${P.bus ? r("bus", "En el bus", sn("bus")) : ""}${P.aloja ? r("aloja", "Con alojamiento", sn("aloja")) : ""}</div></div>` : ""}
   <button type="button" class="btn pri" data-as="guest" data-to="dia">Verlo como invitado</button>`)}</div>`
