@@ -13,9 +13,11 @@ function MS() {
   const m = W.mesas || (W.mesas = {});
   if (!m.grupos) m.grupos = GRUPOS0();
   if (!m.lista) {
-    const van = seatable().filter(g => g.mesa !== NOV), n = Math.min(MAXM, Math.max(1, Math.ceil(personas(van) / W.sillas * 1.04), ...van.map(g => g.mesa)));
-    m.lista = [{ id: NOV, nov: 1, s: 2, n: "", f: "l" }, ...Array.from({ length: n }, (_, i) => ({ id: i + 1, s: null, n: "", f: "r" }))];
+    const van = seatable().filter(g => g.mesa !== NOV), n = Math.min(MAXM, Math.max(1, Math.ceil((personas(van) + 2) / W.sillas * 1.04) - 1, ...van.map(g => g.mesa)));
+    m.lista = [{ id: NOV, nov: 1, s: null, n: "", f: "l" }, ...Array.from({ length: n }, (_, i) => ({ id: i + 1, s: null, n: "", f: "r" }))];
   }
+  /* por un rato, el 27-12-2026, nació solo para dos: ahora es una mesa más. El que la quiera de a dos, la elige en su hoja (solos) */
+  const nv = m.lista.find(x => x.nov); if (nv.s === 2 && !nv.solos) { nv.s = null; m.lista.forEach(x => { delete x.x; delete x.y }) }
   if (!m.sala) m.sala = { w: 21, h: 20, fija: 0 };
   if (!m.cosas) m.cosas = [{ k: "pista", x: 10.5, y: 4.4, w: 6, h: 5 }, { k: "dj", x: 10.5, y: .9, w: 2.6, h: 1 }, { k: "barra", x: 2.7, y: .9, w: 3.6, h: 1 }, { k: "barra", x: 18.3, y: .9, w: 3.6, h: 1 }];
   return m;
@@ -88,13 +90,24 @@ function ubicar(r, uni, mesas, info) {
     [Q[i], Q[j]] = [Q[j], Q[i]]; if (costo(i) + costo(j) < x - 1e-6) { [de[i], de[j]] = [de[j], de[i]]; sigue = true } else [Q[i], Q[j]] = [Q[j], Q[i]] } }
   const va = new Map(de.map((o, i) => [L[o].id, L[i].id])); return new Map([...r].map(([u, m]) => [u, va.get(m) || m]))
 }
-/* todos: rehace las mesas. Si no, respeta a los que ya están sentados. La de los novios no se toca nunca: la eligen ellos. */
+/* la mesa de los novios es una mesa más: en sus puestos libres va la familia, mitad de cada lado. Primero los papás que escribieron en el parte y después
+   en el orden de la lista. Sin familia, van amigos de cada uno. A quien ya está ahí no se le saca. */
+function conNovios(van, info) {
+  const m = mesaId(NOV), P = W.parte || {}, pal = s => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z]+/).filter(Boolean);
+  const papa = g => [P.pa1, P.pa2, P.pb1, P.pb2].some(x => { const a = pal(x); return a.length > 1 && [g.nombre, g.pareja].some(n => { const b = pal(n); return b.length > 1 && a[0] === b[0] && a.slice(1).some(y => y.startsWith(b[1])) }) });
+  const van_ = van.map((g, i) => ({ g, i, x: info[g.grupo] || {} })).filter(o => o.x.l), hayFam = van_.some(o => esFam(o.x.n || "")), l = van_.filter(o => hayFam ? esFam(o.x.n || "") : !o.x.fam).sort((a, b) => papa(b.g) - papa(a.g) || a.i - b.i);
+  const n = { a: 0, b: 0 }; enMesa(NOV).forEach(g => { const x = info[g.grupo]; if (x && x.l) n[x.l] += seats(g) });
+  for (;;) { const cabe = k => l.find(o => o.x.l === k && o.g.mesa !== NOV && seats(o.g) <= libres(m)), k = n.a <= n.b ? "a" : "b", o = cabe(k) || cabe(k === "a" ? "b" : "a"); if (!o) break; o.g.mesa = NOV; n[o.x.l] += seats(o.g) }
+}
+/* todos: rehace las mesas. Si no, respeta a los que ya están sentados. */
 function repartirMesas(todos) {
   const m = MS(), info = Object.fromEntries(m.grupos.map(g => [g.k, g])), clave_ = g => info[g.grupo] ? g.grupo : ""; antes("el reparto");
-  const van = todos ? seatable().filter(g => g.mesa !== NOV) : sinMesa(), id = new Set(van.map(g => g.id));
+  const libre = todos ? seatable().filter(g => g.mesa !== NOV) : sinMesa(); libre.forEach(g => g.mesa = 0); conNovios(libre, info);
+  const van = libre.filter(g => g.mesa !== NOV), id = new Set(van.map(g => g.id));
   const mesas = otras().map(t => { const f = enMesa(t.id).filter(g => !id.has(g.id)); return { id: t.id, cap: Math.max(cupo(t), personas(f)), fijos: f.map(g => ({ n: seats(g), g: clave_(g) })) } });
   const uni = van.map(g => ({ id: g.id, n: seats(g), g: clave_(g) })), r = ubicar(repartir(uni, mesas, info), uni, mesas, info); van.forEach(g => g.mesa = r.get(g.id) || 0);
-  S.elegidos.clear(); S.recien = new Set(r.keys()); guardaMesas(); keep(); S.recien = null; const f = sinMesa();
+  sienta(van.filter(g => !g.mesa), mesaId(NOV));
+  S.elegidos.clear(); S.recien = new Set(libre.map(g => g.id)); guardaMesas(); keep(); S.recien = null; const f = sinMesa();
   toast(f.length ? `No alcanzaron los puestos: ${pers(personas(f))} sin mesa.` : "Listo: todos tienen mesa. Toca una para cambiar lo que quieras.")
 }
 
@@ -133,9 +146,9 @@ function mesasHTML() {
   ${cara === "gente" ? genteHTML() : planoHTML()}</div>`
 }
 function genteHTML() {
-  const f = sinMesa(), nf = personas(f), tot = personas(seatable()) + 2, l = otras(), cab = MS().lista.reduce((s, m) => s + cupo(m), 0), hay = l.some(m => enMesa(m.id).length);
-  const huecos = l.reduce((s, m) => s + Math.max(0, libres(m)), 0), falta = nf - huecos, mas = Math.ceil(falta / W.sillas), pasadas = MS().lista.filter(m => libres(m) < 0).length, ne = personas(INV().filter(g => S.elegidos.has(g.id)));
-  return `${lados(`<div class="box stack">${linea("Mesas", "Sin contar la de los novios", paso("n", l.length, 1, MAXM, "mesas"))}${linea("Personas por mesa", "Cada mesa se puede cambiar aparte", paso("sillas", W.sillas, 2, 20, "personas por mesa"))}
+  const f = sinMesa(), nf = personas(f), tot = personas(seatable()) + 2, l = otras(), todas = MS().lista, cab = MS().lista.reduce((s, m) => s + cupo(m), 0), hay = todas.some(m => enMesa(m.id).length);
+  const huecos = todas.reduce((s, m) => s + Math.max(0, libres(m)), 0), falta = nf - huecos, mas = Math.ceil(falta / W.sillas), pasadas = MS().lista.filter(m => libres(m) < 0).length, ne = personas(INV().filter(g => S.elegidos.has(g.id)));
+  return `${lados(`<div class="box stack">${linea("Mesas", "Contando la de los novios", paso("n", l.length + 1, 2, MAXM + 1, "mesas"))}${linea("Personas por mesa", "Cada mesa se puede cambiar aparte", paso("sillas", W.sillas, 2, 20, "personas por mesa"))}
     <p class="num">${pers(tot)}, contándolos a ustedes, y ${cab} puestos.${falta > 0 ? ` <b class="rojo">Faltan ${falta} puestos.</b>` : ""}${pasadas ? ` <b class="rojo">${pasadas === 1 ? "Una mesa tiene" : `${pasadas} mesas tienen`} más gente que puestos.</b>` : ""}</p>
     ${falta > 0 && l.length + mas <= MAXM ? `<button type="button" class="btn sec" data-masmesas="${mas}">Agregar ${mas} ${mas === 1 ? "mesa" : "mesas"}</button>` : ""}
     ${!hay ? `<button type="button" class="btn pri" data-reparte="1">Repartir a todos</button>` : `${nf ? `<button type="button" class="btn pri" data-reparte="">Sentar ${nf === 1 ? "a la persona que falta" : `a las ${nf} que faltan`}</button>` : ""}<button type="button" class="btn sec" data-reparte="1">Repartir de nuevo</button>`}
@@ -145,7 +158,7 @@ function genteHTML() {
     <div class="legend">${porGrupo(seatable()).map(([k]) => `<span><i style="--c:${GRP()[k][1]}"></i>${esc(GRP()[k][0])}</span>`).join("")}</div>
     ${mesaCard(mesaId(NOV))}<div class="tables">${l.map(mesaCard).join("")}</div></div>
   <div class="pair"><button type="button" class="btn sec" data-masmesas="1">Agregar una mesa</button><button type="button" class="btn sec" id="vaciar" ${hay ? "" : "disabled"}>Vaciar las mesas</button></div>
-  <p class="notice">Se sientan los que van a la comida, con su pareja, y los que respondieron tal vez. La mesa de los novios la eligen ustedes: el reparto no la toca.</p>`, "mesero")}
+  <p class="notice">Se sientan los que van a la comida, con su pareja, y los que respondieron tal vez. En la mesa de los novios la app sienta a la familia de los dos. Si quieren a otros ahí, los cambian, y al repartir de nuevo se quedan.</p>`, "mesero")}
   ${ne ? `<div class="elige"><span><b>${pers(ne)}</b> Toca la mesa donde van.</span><button type="button" id="suelta">Soltar</button></div>` : ""}`
 }
 /* pone en la mesa a los que quepan, en el orden en que vienen */
@@ -157,7 +170,7 @@ function mesaSheet(id) {
   const op = MS().lista.filter(x => x !== m).map(x => `<option value="${x.id}">${esc(nombreMesa(x))} (${libres(x) > 0 ? `${libres(x)} libres` : "llena"})</option>`).join("");
   const deOtras = MS().lista.filter(x => x !== m && enMesa(x.id).length).map(x => `<optgroup label="${esc(nombreMesa(x))}">${enMesa(x.id).map(g => `<option value="${g.id}">${conQuien(g)}</option>`).join("")}</optgroup>`).join("");
   openSheet(`<div class="stack mesah"><div><h2>${esc(nombreMesa(m))}</h2><p class="muted num">${u} de ${n} puestos${u > n ? `. <b class="rojo">Sobran ${pers(u - n)}</b>` : ""}</p></div>
-    ${m.nov ? `<p class="muted">Es solo para ustedes dos. Si quieren sentar a alguien más, súmenle puestos.</p>` : ""}
+    ${m.nov ? `<p class="muted">Es larga y mira a las demás. Si la quieren solo para ustedes dos, déjenla en 2 puestos.</p>` : ""}
     ${linea("Puestos", m.nov ? "Contándolos a ustedes" : m.s ? "Distinta a las demás" : "Igual que las demás", paso("s", n, Math.max(2, u), 30, "puestos"))}
     <div><h3>Quién va</h3><div class="rows">${m.nov ? `<div class="row gst"><span class="gav" style="--c:var(--pri)">${ini(W.a)}</span><span class="grow"><b>${esc(W.a)} y ${esc(W.b)}</b><span class="muted">Los novios</span></span></div>` : ""}${l.map(g => `<div class="row gst"><span class="gav" style="--c:${grp(g)[1]}">${ini(g.nombre)}</span><span class="grow"><b>${conQuien(g)}</b><span class="muted">${esc(grp(g)[0])}${g.respuesta === "quizas" ? ". Tal vez" : ""}</span></span><select class="mover" data-mover="${g.id}" aria-label="Cambiar de mesa a ${esc(g.nombre)}"><option value="" selected>Mover</option>${op}</select><button type="button" class="menos" data-saca="${g.id}" aria-label="Sacar a ${esc(g.nombre)}">−</button></div>`).join("") || (m.nov ? "" : `<p class="muted" style="padding:10px 0">Todavía no hay nadie.</p>`)}</div></div>
     <div class="stack"><h3>Agregar gente</h3>${n - u <= 0 ? `<p class="muted">La mesa está llena. Súmale puestos o saca a alguien.</p>` : `
@@ -303,7 +316,7 @@ function mesasClic(t) {
     const s = +d.d, M = MS(), p = S.pz && pieza(S.pz);
     if (d.paso === "n") { if (s > 0) sumaMesas(1); else { const l = otras(), m = [...l].reverse().find(x => !enMesa(x.id).length) || l[l.length - 1]; if (enMesa(m.id).length) antes("el cambio de mesas"); quitaMesa(m) } }
     else if (d.paso === "sillas") saveSoon({ sillas: Math.max(2, Math.min(20, W.sillas + s)) });
-    else if (d.paso === "s") { const m = mesaId(S.mesa), n = Math.max(2, cupo(m) + s); m.s = !m.nov && n === W.sillas ? null : n; refresca(); return true }
+    else if (d.paso === "s") { const m = mesaId(S.mesa), n = Math.max(2, cupo(m) + s); m.s = n === W.sillas ? null : n; if (m.nov) m.solos = n === 2 ? 1 : 0; refresca(); return true }
     else if (d.paso === "w" || d.paso === "h") { const k = d.paso; M.sala[k] = Math.max(6, M.sala[k] + s); M.sala.fija = 1; [...M.lista, ...M.cosas].forEach(adentro) }
     else if (p) { const k = d.paso === "cw" ? "w" : "h"; p[k] = Math.max(.6, Math.round((p[k] + s * (p[k] + s * .1 > 2 ? .5 : .2)) * 10) / 10); adentro(p); guardaMesas(); pintaPlano(); return true }
     guardaMesas(); keep(); return true
@@ -311,7 +324,7 @@ function mesasClic(t) {
   if (d.masmesas) { sumaMesas(+d.masmesas); guardaMesas(); keep(); return true }
   if (d.reparte != null) { repartirMesas(!!d.reparte); return true }
   if (t.id === "deshacer") { deshacer(); return true }
-  if (t.id === "vaciar") { antes("el vaciado"); INV().forEach(g => { if (g.mesa !== NOV) g.mesa = 0 }); S.elegidos.clear(); guardaMesas(); keep(); toast("Mesas vacías. La de los novios quedó igual."); return true }
+  if (t.id === "vaciar") { antes("el vaciado"); INV().forEach(g => { g.mesa = 0 }); S.elegidos.clear(); guardaMesas(); keep(); toast("Mesas vacías."); return true }
   if (d.elige) { S.elegidos.has(d.elige) ? S.elegidos.delete(d.elige) : S.elegidos.add(d.elige); keep(); return true }
   if (d.eligeg != null) { const l = (porGrupo(sinMesa()).find(x => x[0] === d.eligeg) || [0, []])[1], ya = l.every(g => S.elegidos.has(g.id)); l.forEach(g => ya ? S.elegidos.delete(g.id) : S.elegidos.add(g.id)); keep(); return true }
   if (t.id === "suelta") { S.elegidos.clear(); keep(); return true }
