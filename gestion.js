@@ -75,7 +75,7 @@ function mensajeRec(g, link) {
 
 /* ---------- costo en vivo ---------- */
 const KO = () => { const k = W.costos || (W.costos = {}); if (!k.fijos) k.fijos = []; return k };
-const nMesas = c => W.mesas && W.mesas.lista ? W.mesas.lista.filter(m => !m.nov).length : Math.ceil(c / W.sillas);
+const nMesas = c => W.mesas && W.mesas.lista ? W.mesas.lista.length : Math.ceil(c / W.sillas);
 /* c y f: personas a la comida (con los novios) y solo a la fiesta; m: mesas */
 const costo = (c, f, m) => { const k = KO(), pag = Math.max(c, k.minimo || 0); return pag * (k.comida || 0) + f * (k.fiesta || 0) + m * (k.mesa || 0) + k.fijos.reduce((s, x) => s + (x[1] || 0), 0) };
 function cuentas() {
