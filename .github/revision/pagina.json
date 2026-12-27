@@ -1,0 +1,7 @@
+{
+  "cortar": ["open-meteo.com"],
+  "recorridos": [
+    { "nombre": "Portada", "abrir": "", "pasos": [{ "ver": "Crear mi matrimonio" }] },
+    { "nombre": "Matrimonio de ejemplo", "abrir": "", "pasos": [{ "tocar": "Ver un matrimonio de ejemplo" }, { "ver": "Cata" }] }
+  ]
+}
