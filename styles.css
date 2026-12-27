@@ -83,6 +83,10 @@ h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .inv .pp>:last-child,.inv .pi>:last-child{text-align:right}
 .inv .pp b{display:block;font-weight:400;text-wrap:balance}
 .inv .pi{align-items:end;grid-template-columns:auto auto;justify-content:space-between}
+.inv:is(.in1,.in2) .pi:not(.uno){font-size:.84em}
+.inv .pi.uno{grid-template-columns:1fr}
+.inv .pi.uno>*{text-align:center}
+.inv .di{font-size:.9em;text-wrap:balance}
 .inv .mo{display:flex;justify-content:center;font-family:Inglesa parte,cursive;line-height:1}
 .inv .mo i{font-style:normal}
 .inv .mo i+i{margin:.34em 0 0 -.3em}
@@ -479,9 +483,18 @@ span.tick[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#
 .f textarea{font-family:inherit;line-height:1.45}
 .empty .btn{width:auto;display:inline-flex}
 .proto .what{min-height:36px}
+/* con flores: el grabado se pinta con la tinta de la letra */
+.flor{position:absolute;background:linear-gradient(var(--tinta),var(--tinta)) 50%/99% 99% no-repeat;-webkit-mask:var(--f) 50%/contain no-repeat;mask:var(--f) 50%/contain no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.inv.fl1{--tinta:#2b5540;--n:2.3em}
+.inv.fl1 .flor{--f:url(partes/rosa.webp);left:27cqw;right:27cqw;top:7cqw;height:58cqw}
+.inv.fl1 .pt{inset:68cqw 9.5cqw 8cqw;gap:calc(1.4cqw*var(--z,1));font-size:calc(3.05cqw*var(--z,1)*var(--k,1));line-height:1.34}
+.inv.fl2{--tinta:#1d2f5c;--n:2.3em;--w:min(440px,86vw);aspect-ratio:10/7;background-image:url(partes/papel-hilado.webp);background-size:100% 100%}
+.inv.fl2 .flor{--f:url(partes/madreselva.webp);left:4.5cqw;width:39cqw;top:6cqw;bottom:6cqw}
+.inv.fl2 .pt{inset:7cqw 6cqw 7cqw 47cqw;gap:calc(1.3cqw*var(--z,1));font-size:calc(2.35cqw*var(--z,1)*var(--k,1));line-height:1.36}
+.inv:is(.fl1,.fl2) .nm{font:500 2.3em/1.05 Cormorant parte,Garamond,serif}
 /* personalizar: van al final para ganarle al diseño */
 .inv{--m:5cqw;--g:.8cqw;--r:.55cqw}
-.inv:is(.in5,.in6,.in7,.in8){--m:3.4cqw;--g:.55cqw;--r:.42cqw}
+.inv:is(.in5,.in6,.in7,.in8,.fl2){--m:3.4cqw;--g:.55cqw;--r:.42cqw}
 .inv .c1{--m:4.6cqw;--r:.42cqw}
 .inv .c2{--m:6cqw;--g:1.3cqw;--r:.68cqw}
 .inv[class*=" xl-"] .pt{font-family:var(--l);font-weight:var(--lw,400);text-transform:var(--lt,none);letter-spacing:var(--ls,0);line-height:var(--lh,1.36)}
@@ -527,7 +540,7 @@ span.tick[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#
 .inv.d1[class*=" xm-"] .fr{border-color:currentColor}
 .pver{position:sticky;top:-10px;z-index:1;margin:8px -20px 14px;padding:14px 20px 16px;background:#e4dfda;display:grid;place-items:center}
 .pver .inv{--w:min(100%,27vh)}
-.pver .inv:is(.in5,.in6,.in7,.in8){--w:min(100%,48vh)}
+.pver .inv:is(.in5,.in6,.in7,.in8,.fl2){--w:min(100%,48vh)}
 .pver .inv[class*=" t2"]{--w:min(100%,34vh)}
 .efila{gap:8px}
 #pfilas{gap:16px;margin-bottom:16px}

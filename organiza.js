@@ -294,7 +294,7 @@ function graSheet(a) { S.edit = { id: a.id, v: 0 }; openSheet(`<div class="stack
 /* arma las hojas fuera de la pantalla, abre la ventana de imprimir (ahí se guarda en PDF) y las saca */
 async function imprime(html, page, titulo) {
   let el = $("#papel"); if (el) el.remove(); el = document.createElement("div"); el.id = "papel"; el.innerHTML = `<style>@page{${page}}</style>${html}`; document.body.append(el); await document.fonts.ready;
-  await Promise.all([...new Set([...el.querySelectorAll("*")].map(x => (getComputedStyle(x).backgroundImage.match(/url\("([^"]+)"\)/) || [])[1]).filter(Boolean))].map(u => { const i = new Image(); i.src = u; return i.decode().catch(() => { }) }));
+  await Promise.all([...new Set([...el.querySelectorAll("*")].map(x => { const e = getComputedStyle(x); return (`${e.backgroundImage} ${e.maskImage || e.webkitMaskImage}`.match(/url\("([^"]+)"\)/) || [])[1] }).filter(Boolean))].map(u => { const i = new Image(); i.src = u; return i.decode().catch(() => { }) }));
   ajustaPartes(); const t = document.title; document.title = titulo; document.body.classList.add("imprime"); const fin = () => { document.body.classList.remove("imprime"); document.title = t; el.remove(); removeEventListener("afterprint", fin) }; addEventListener("afterprint", fin); print()
 }
 const sentados = () => MS().lista.flatMap(m => [...(m.nov ? [[W.a, m], [W.b, m]] : []), ...enMesa(m.id).flatMap(g => [[g.nombre, m], ...(seats(g) > 1 ? [[g.pareja || `Pareja de ${g.nombre}`, m]] : [])])]);
@@ -314,14 +314,14 @@ function imprimirHTML() {
 }
 function parteSheet() {
   const d = DES.find(x => x.k === dis(W)), n = INV().length;
-  openSheet(`<div class="stack"><div><h2>El parte en papel</h2><p class="muted">Diseño ${d.name}, ${d.c === "doble" ? "en dos tarjetas, de 17,5 por 12,25 y 11,4 por 9,5" : `de ${d.h ? "17,5 por 12,25" : "12,5 por 17,5"}`} cm. Letras y líneas salen nítidas a cualquier tamaño.</p></div>
+  openSheet(`<div class="stack"><div><h2>El parte en papel</h2><p class="muted">Diseño ${d.name}, ${d.dos ? "en dos tarjetas, de 17,5 por 12,25 y 11,4 por 9,5" : `de ${d.h ? "17,5 por 12,25" : "12,5 por 17,5"}`} cm. Letras y líneas salen nítidas a cualquier tamaño.</p></div>
     <label class="f">Para quién<select id="qp"><option value="">En blanco, uno solo</option><option value="*">Con el nombre de cada invitado (${n})</option>${Object.entries(GRP()).map(([k, v]) => [k, v[0], INV().filter(g => (GRP()[g.grupo] ? g.grupo : "") === k).length]).filter(x => x[2]).map(([k, t, c]) => `<option value="g:${k}">Solo ${esc(t)} (${c})</option>`).join("")}</select></label>
     ${d.c === "moderna" ? "" : `<label class="check"><input type="checkbox" id="qf">Imprimir también la textura del papel</label>`}<label class="check"><input type="checkbox" id="qs">Con 3 mm extra por lado para el corte, si va a imprenta</label><label class="check"><input type="checkbox" id="qe">En inglés</label>
     <button type="button" class="btn pri" data-o="parteimp">Abrir para imprimir o guardar en PDF</button><p class="notice">${d.c === "moderna" ? "" : "Sin la textura se ve mejor en un papel que ya la tiene. "}Antes de imprimir muchos, prueben con uno.</p></div>`)
 }
 function parteImp() {
   const k = dis(W), d = DES.find(x => x.k === k), v = $("#qp").value, s = $("#qs").checked ? 3 : 0, tex = d.c === "moderna" || $("#qf").checked, en = $("#qe").checked, w = d.h ? 175 : 125, h = d.h ? 122.5 : 175;
-  const l = !v ? [null] : INV().filter(g => v === "*" || (GRP()[g.grupo] ? g.grupo : "") === v.slice(2)), dos = d.c === "doble", cls = invCls(k) + (tex ? "" : " lisa");
+  const l = !v ? [null] : INV().filter(g => v === "*" || (GRP()[g.grupo] ? g.grupo : "") === v.slice(2)), dos = d.dos, cls = invCls(k) + (tex ? "" : " lisa");
   /* el papel va en una capa de atrás que llega hasta el borde de corte; el texto, encima, a la medida final */
   const pag = (x, W_, H_, c = "") => `<section class="pp1 ${c}" style="width:${W_ + s * 2}mm;height:${H_ + s * 2}mm;--s:${s}mm"><div class="${cls} fondo">${c ? `<span class="${c}"></span>` : ""}</div><div class="${cls} texto" style="--w:${W_}mm;height:${H_}mm">${x}</div></section>`;
   S.en = en; const html = l.map(g => { const x = invHTML(k, W, g && { ...g, en: en || g.en }); return dos ? pag(x, 175, 122.5, "c1") + pag(x, 114, 95, "c2") : pag(x, w, h) }).join(""); S.en = false; closeSheet();

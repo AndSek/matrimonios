@@ -14,10 +14,10 @@ function MS() {
   if (!m.grupos) m.grupos = GRUPOS0();
   if (!m.lista) {
     const van = seatable().filter(g => g.mesa !== NOV), n = Math.min(MAXM, Math.max(1, Math.ceil(personas(van) / W.sillas * 1.04), ...van.map(g => g.mesa)));
-    m.lista = [{ id: NOV, nov: 1, s: 8, n: "", f: "l" }, ...Array.from({ length: n }, (_, i) => ({ id: i + 1, s: null, n: "", f: "r" }))];
+    m.lista = [{ id: NOV, nov: 1, s: 2, n: "", f: "l" }, ...Array.from({ length: n }, (_, i) => ({ id: i + 1, s: null, n: "", f: "r" }))];
   }
-  if (!m.sala) m.sala = { w: 18, h: 20, fija: 0 };
-  if (!m.cosas) m.cosas = [{ k: "pista", x: 9, y: 6.6, w: 6, h: 5 }, { k: "dj", x: 2.2, y: 1.1, w: 2.6, h: 1 }, { k: "barra", x: 15.4, y: 1.1, w: 3.6, h: 1 }];
+  if (!m.sala) m.sala = { w: 21, h: 20, fija: 0 };
+  if (!m.cosas) m.cosas = [{ k: "pista", x: 10.5, y: 4.4, w: 6, h: 5 }, { k: "dj", x: 10.5, y: .9, w: 2.6, h: 1 }, { k: "barra", x: 2.7, y: .9, w: 3.6, h: 1 }, { k: "barra", x: 18.3, y: .9, w: 3.6, h: 1 }];
   return m;
 }
 const mesaId = id => MS().lista.find(m => m.id === +id), otras = () => MS().lista.filter(m => !m.nov);
@@ -36,7 +36,7 @@ function deshacer() {
 /* ---------- reparto automático ----------
    Cada invitado, con su pareja, es una unidad que no se separa. Se parte llenando mesa por mesa en orden de grupos y después se prueban
    miles de cambios (mover a alguien o intercambiarlo), quedándose con los que bajan el costo. Lo que cuesta, de más a menos: dejar a alguien sin puesto,
-   mesas muy vacías, una persona sola entre gente de otros grupos, partir un grupo en más mesas de las necesarias y mezclar grupos que no se conocen. */
+   mesas muy vacías, una persona sola entre gente de otros grupos, partir un grupo en más mesas de las necesarias y mezclar grupos, más si no se conocen. Mezclar igual pasa: de cada grupo sobran un par y se juntan (Andro). */
 function repartir(uni, mesas, info) {
   let semilla = 7; const azar = () => { semilla = (semilla * 1103515245 + 12345) % 2147483648; return semilla / 2147483648 }, al = n => Math.floor(azar() * n);
   const gs = [...new Set([...uni.map(u => u.g), ...mesas.flatMap(m => m.fijos.map(f => f.g))])], gi = Object.fromEntries(gs.map((g, i) => [g, i])), nG = gs.length, nM = mesas.length; if (!nM || !uni.length) return new Map();
@@ -48,7 +48,7 @@ function repartir(uni, mesas, info) {
   const par = gs.map(a => gs.map(b => { const A = info[a] || {}, B = info[b] || {}; return (A.l && B.l && A.l !== B.l ? 4 : A.l && A.l === B.l ? 1.5 : 2.5) + (!!A.fam !== !!B.fam ? 2 : 0) }));
   const cMesa = t => {
     const d = tot[t] / cap[t] - meta; let x = 34 * d * d; if (!tot[t]) return x; const van = []; for (let g = 0; g < nG; g++) if (p[t][g]) van.push(g);
-    if (van.length > 1) for (let i = 0; i < van.length; i++) { const g = van[i]; if (c[t][g] === 1) x += p[t][g] === 1 ? 7 : 3; for (let j = i + 1; j < van.length; j++) x += par[g][van[j]] } return x
+    if (van.length > 1) x += 8 * (van.length - 1); if (van.length > 1) for (let i = 0; i < van.length; i++) { const g = van[i]; if (c[t][g] === 1) x += p[t][g] === 1 ? 7 : 3; for (let j = i + 1; j < van.length; j++) x += par[g][van[j]] } return x
   };
   const cGrupo = g => 8 * Math.max(0, k[g] - minimo[g]);
   const pone = (u, t) => { u.t = t; en[t].push(u); suma(t, u.gi, u.n, 1) }, saca = u => { const t = u.t; en[t].splice(en[t].indexOf(u), 1); suma(t, u.gi, u.n, -1); u.t = -1 };
@@ -73,12 +73,27 @@ function repartir(uni, mesas, info) {
   [...new Set(cap)].forEach(c => { const l = va.filter(t => cap[t] === c && !mesas[t].fijos.length), o = l.map(t => [t, deQue(t)]).sort((a, b) => a[1] - b[1]).map(x => x[0]); l.forEach((t, i) => { va[o[i]] = t }) });
   U.forEach((u, i) => { if (fin[i] >= 0) r.set(u.id, mesas[va[fin[i]]].id) }); return r
 }
+/* ya repartidos, decide qué mesa del plano le toca a cada grupo: las familias junto a los novios, cada una a su lado; los amigos cerca de la pista;
+   los amigos de los papás más atrás, lejos de la música; y las mesas de un mismo grupo, vecinas. Solo cambia entre sí mesas de igual tamaño. */
+function ubicar(r, uni, mesas, info) {
+  const M = MS(); ordenar(M.lista.every(x => x.x == null)); const nov = mesaId(NOV), cosa = k => M.cosas.find(c => c.k === k), pista = cosa("pista") || nov, dj = cosa("dj") || pista;
+  const L = mesas.filter(m => !m.fijos.length).map(m => ({ ...m, p: mesaId(m.id), q: {} })), por = new Map(L.map(m => [m.id, m])), lejos = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  uni.forEach(u => { const m = por.get(r.get(u.id)); if (m) m.q[u.g] = (m.q[u.g] || 0) + u.n });
+  const Q = L.map(m => m.q), clase = g => { const i = info[g] || {}; return esFam(i.n || "") ? 0 : i.fam ? 2 : 1 };
+  const solo = (q, p) => Object.entries(q).reduce((s, [g, n]) => { const i = info[g] || {}, c = clase(g), malLado = i.l && (i.l === "a" ? p.x - nov.x : nov.x - p.x);
+    return s + n * ((c === 0 ? lejos(p, nov) : c === 1 ? .35 * lejos(p, pista) : -.3 * lejos(p, dj)) + (malLado > 0 ? (c === 0 ? .8 : .3) * malLado : 0)) }, 0);
+  const junta = (a, b) => Object.keys(a).reduce((s, g) => s + Math.min(a[g], b[g] || 0), 0), costo = i => solo(Q[i], L[i].p) + Q.reduce((s, q, j) => j === i ? s : s + .35 * junta(Q[i], q) * lejos(L[i].p, L[j].p), 0);
+  const de = L.map((_, i) => i); let sigue = L.length > 1;
+  for (let v = 0; sigue && v < 40; v++) { sigue = false; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { if (L[i].cap !== L[j].cap) continue; const x = costo(i) + costo(j);
+    [Q[i], Q[j]] = [Q[j], Q[i]]; if (costo(i) + costo(j) < x - 1e-6) { [de[i], de[j]] = [de[j], de[i]]; sigue = true } else [Q[i], Q[j]] = [Q[j], Q[i]] } }
+  const va = new Map(de.map((o, i) => [L[o].id, L[i].id])); return new Map([...r].map(([u, m]) => [u, va.get(m) || m]))
+}
 /* todos: rehace las mesas. Si no, respeta a los que ya están sentados. La de los novios no se toca nunca: la eligen ellos. */
 function repartirMesas(todos) {
   const m = MS(), info = Object.fromEntries(m.grupos.map(g => [g.k, g])), clave_ = g => info[g.grupo] ? g.grupo : ""; antes("el reparto");
   const van = todos ? seatable().filter(g => g.mesa !== NOV) : sinMesa(), id = new Set(van.map(g => g.id));
   const mesas = otras().map(t => { const f = enMesa(t.id).filter(g => !id.has(g.id)); return { id: t.id, cap: Math.max(cupo(t), personas(f)), fijos: f.map(g => ({ n: seats(g), g: clave_(g) })) } });
-  const r = repartir(van.map(g => ({ id: g.id, n: seats(g), g: clave_(g) })), mesas, info); van.forEach(g => g.mesa = r.get(g.id) || 0);
+  const uni = van.map(g => ({ id: g.id, n: seats(g), g: clave_(g) })), r = ubicar(repartir(uni, mesas, info), uni, mesas, info); van.forEach(g => g.mesa = r.get(g.id) || 0);
   S.elegidos.clear(); S.recien = new Set(r.keys()); guardaMesas(); keep(); S.recien = null; const f = sinMesa();
   toast(f.length ? `No alcanzaron los puestos: ${pers(personas(f))} sin mesa.` : "Listo: todos tienen mesa. Toca una para cambiar lo que quieras.")
 }
@@ -142,7 +157,7 @@ function mesaSheet(id) {
   const op = MS().lista.filter(x => x !== m).map(x => `<option value="${x.id}">${esc(nombreMesa(x))} (${libres(x) > 0 ? `${libres(x)} libres` : "llena"})</option>`).join("");
   const deOtras = MS().lista.filter(x => x !== m && enMesa(x.id).length).map(x => `<optgroup label="${esc(nombreMesa(x))}">${enMesa(x.id).map(g => `<option value="${g.id}">${conQuien(g)}</option>`).join("")}</optgroup>`).join("");
   openSheet(`<div class="stack mesah"><div><h2>${esc(nombreMesa(m))}</h2><p class="muted num">${u} de ${n} puestos${u > n ? `. <b class="rojo">Sobran ${pers(u - n)}</b>` : ""}</p></div>
-    ${m.nov ? `<p class="muted">Acá van ustedes dos. Pueden sumar a sus papás, hermanos o padrinos, o dejarla solo para ustedes.</p>` : ""}
+    ${m.nov ? `<p class="muted">Es solo para ustedes dos. Si quieren sentar a alguien más, súmenle puestos.</p>` : ""}
     ${linea("Puestos", m.nov ? "Contándolos a ustedes" : m.s ? "Distinta a las demás" : "Igual que las demás", paso("s", n, Math.max(2, u), 30, "puestos"))}
     <div><h3>Quién va</h3><div class="rows">${m.nov ? `<div class="row gst"><span class="gav" style="--c:var(--pri)">${ini(W.a)}</span><span class="grow"><b>${esc(W.a)} y ${esc(W.b)}</b><span class="muted">Los novios</span></span></div>` : ""}${l.map(g => `<div class="row gst"><span class="gav" style="--c:${grp(g)[1]}">${ini(g.nombre)}</span><span class="grow"><b>${conQuien(g)}</b><span class="muted">${esc(grp(g)[0])}${g.respuesta === "quizas" ? ". Tal vez" : ""}</span></span><select class="mover" data-mover="${g.id}" aria-label="Cambiar de mesa a ${esc(g.nombre)}"><option value="" selected>Mover</option>${op}</select><button type="button" class="menos" data-saca="${g.id}" aria-label="Sacar a ${esc(g.nombre)}">−</button></div>`).join("") || (m.nov ? "" : `<p class="muted" style="padding:10px 0">Todavía no hay nadie.</p>`)}</div></div>
     <div class="stack"><h3>Agregar gente</h3>${n - u <= 0 ? `<p class="muted">La mesa está llena. Súmale puestos o saca a alguien.</p>` : `
@@ -186,7 +201,7 @@ function grupoNuevo() { S.edit = { nuevo: 1, l: "" }; openSheet(`<div class="sta
 const COSAS = { pista: ["Pista de baile", 6, 5], dj: ["DJ", 2.6, 1], barra: ["Barra", 3.6, 1], postres: ["Postres", 3, 1], torta: ["Torta", 1.2, 1.2], entrada: ["Entrada", 2.4, .6], fotos: ["Fotos", 2.4, 2], otro: ["Otro", 2, 2] };
 /* medidas de referencia: 60 cm de borde por persona y 50 cm para cada silla */
 function medida(m) {
-  const n = cupo(m); if (m.nov) { const w = n * .6, h = 1.35; return m.g ? { w: h, h: w } : { w, h } }
+  const n = cupo(m); if (m.nov) { const w = Math.max(2, n * .6), h = 1.35; return m.g ? { w: h, h: w } : { w, h } }
   if (m.f === "l") { const w = Math.max(1.2, Math.ceil(n / 2) * .6), h = 1.8; return m.g ? { w: h, h: w } : { w, h } }
   return { r: Math.max(.6, n * .6 / Math.PI / 2) + .5 }
 }
@@ -198,14 +213,14 @@ function choca(a, b, aire = 0) {
 }
 const media = a => a.r ? [a.r, a.r] : [a.w / 2, a.h / 2];
 const adentro = p => { const { w, h } = MS().sala, [a, b] = media(cuerpo(p)), t = (v, m, d) => Math.max(Math.min(m, d / 2), Math.min(d - Math.min(m, d / 2), v)); p.x = t(p.x, a, w); p.y = t(p.y, b, h) };
-/* ordena las mesas en filas alrededor de la pista, dejando pasillo. Lo demás se queda donde lo pusieron. */
+/* la de los novios va al medio del lugar, frente a la pista. Las demás, en filas alrededor, con pasillo entre ellas y contra las paredes. Lo demás se queda donde lo pusieron. */
 function ordenar(todas) {
-  const M = MS(), s = M.sala, nov = mesaId(NOV); if (nov.x == null) { nov.x = s.w / 2; nov.y = 1.7; adentro(nov) }
+  const M = MS(), s = M.sala, nov = mesaId(NOV); if (nov.x == null) { const p = M.cosas.find(c => c.k === "pista"); nov.x = p ? p.x : s.w / 2; nov.y = p ? p.y + p.h / 2 + 1.5 : s.h / 2; adentro(nov) }
   const mueve = otras().filter(m => todas || m.x == null); if (!mueve.length) return; const quietas = [...M.cosas, nov, ...otras().filter(m => !mueve.includes(m))].map(cuerpo);
   const R = Math.max(...mueve.map(m => radio(cuerpo({ ...m, x: 0, y: 0 })))), pista = M.cosas.find(c => c.k === "pista") || { x: s.w / 2, y: s.h / 2 };
-  const sitios = aire => { const d = R * 2 + aire, nc = Math.max(1, Math.floor((s.w - .4 + aire) / d)), nf = Math.max(1, Math.floor((s.h - .4 + aire) / d)), dx = nc > 1 ? Math.min(d * 1.25, (s.w - .4 - R * 2) / (nc - 1)) : 0, o = [];
-    for (let f = 0; f < nf; f++) for (let c = 0; c < nc; c++) { const q = { x: s.w / 2 + (c - (nc - 1) / 2) * dx, y: s.h - .2 - R - (nf - 1 - f) * d, r: R }; if (!quietas.some(z => choca(q, z, .3))) o.push(q) } return o };
-  let l = []; for (const aire of [1, .7, .4, .1]) { l = sitios(aire); while (l.length < mueve.length && !s.fija && s.h < 80) { s.h++; l = sitios(aire) } if (l.length >= mueve.length) break }
+  const sitios = (aire, pared) => { const d = R * 2 + aire, w = s.w - pared * 2, nc = Math.max(1, Math.floor((w + aire) / d)), nf = Math.max(1, Math.floor((s.h - pared * 2 + aire) / d)), dx = nc > 1 ? Math.min(d * 1.25, (w - R * 2) / (nc - 1)) : 0, o = [];
+    for (let f = 0; f < nf; f++) for (let c = 0; c < nc; c++) { const q = { x: s.w / 2 + (c - (nc - 1) / 2) * dx, y: s.h - pared - R - (nf - 1 - f) * d, r: R }; if (!quietas.some(z => choca(q, z, .3))) o.push(q) } return o };
+  let l = []; for (const [aire, pared] of [[1, .9], [.7, .6], [.4, .3], [.1, .2]]) { l = sitios(aire, pared); while (l.length < mueve.length && !s.fija && s.h < 80) { s.h++; l = sitios(aire, pared) } if (l.length >= mueve.length) break }
   l.sort((a, b) => Math.hypot(a.x - pista.x, a.y - pista.y) - Math.hypot(b.x - pista.x, b.y - pista.y)); l = l.slice(0, mueve.length).sort((a, b) => Math.abs(a.y - b.y) > .1 ? a.y - b.y : a.x - b.x);
   mueve.forEach((m, i) => { const q = l[i] || { x: s.w / 2, y: s.h - R }; m.x = +q.x.toFixed(2); m.y = +q.y.toFixed(2); adentro(m) }); if (todas) S.mal = l.length < mueve.length
 }
@@ -216,7 +231,7 @@ function dibujo(p, col) {
   const c = medida(p), ss = puestosDe(p), q = (x, y, s) => `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r=".2" fill="${s === "yo" ? col.pri : s ? grp(s.g)[1] : "#fff"}" stroke="${s ? "none" : col.linea}" stroke-width=".05"/>`, n = otras().indexOf(p) + 1;
   if (c.r) { const r = c.r - .5; return `${ss.map((s, i) => { const a = i / ss.length * Math.PI * 2 - Math.PI / 2; return q(Math.cos(a) * (r + .27), Math.sin(a) * (r + .27), s) }).join("")}<circle r="${r.toFixed(2)}" fill="#fff" stroke="${col.pri}" stroke-width=".07"/><text font-size=".78" font-weight="700" y=".27" fill="${col.pri}">${n}</text>` }
   const w = p.g ? c.h : c.w, giro = p.g ? ' transform="rotate(90)"' : "";
-  if (p.nov) { const [iz, de] = dosLados(ss, Math.floor(ss.length / 2)), f = [...iz, "yo", "yo", ...de]; return `<g${giro}>${f.map((s, i) => q((i + .5) / f.length * w - w / 2, -.42, s)).join("")}<rect x="${-w / 2}" y="-.17" width="${w}" height=".8" rx=".12" fill="${col.pri}"/><text font-size=".5" font-weight="700" y=".41" fill="#fff">Novios</text></g>` }
+  if (p.nov) { const [iz, de] = dosLados(ss, Math.floor(ss.length / 2)), f = [...iz, "yo", "yo", ...de]; /* se sientan mirando a las mesas, con la pista a la espalda */ return `<g${giro}>${f.map((s, i) => q((i + .5) / f.length * w - w / 2, -.42, s)).join("")}<rect x="${-w / 2}" y="-.17" width="${w}" height=".8" rx=".12" fill="${col.pri}"/><text font-size=".5" font-weight="700" y=".41" fill="#fff">Novios</text></g>` }
   const [la, lb] = dosLados(ss, Math.ceil(ss.length / 2)), a = la.length; return `<g${giro}>${[...la, ...lb].map((s, i) => { const f = i < a ? 0 : 1, j = f ? i - a : i, d = f ? ss.length - a : a; return q((j + .5) / d * w - w / 2, f ? .65 : -.65, s) }).join("")}<rect x="${-w / 2}" y="-.4" width="${w}" height=".8" rx=".1" fill="#fff" stroke="${col.pri}" stroke-width=".07"/></g><text font-size=".7" font-weight="700" y=".25" fill="${col.pri}">${n}</text>`
 }
 const colores = () => { const c = getComputedStyle(document.body), v = k => c.getPropertyValue(k).trim(); return { pri: v("--pri") || "#1f5a43", cosa: "#e9e6df", linea: "#b9b4a8", tinta: "#55524b" } };
