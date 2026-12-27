@@ -1,3 +1,7 @@
+== rosa.webp y madreselva.webp
+Grabados de la serie "Cognoscite lilia", Rijksmuseum, RP-P-2012-24-58 y RP-P-2012-24-5.
+Dominio publico (CC0 1.0). https://www.rijksmuseum.nl
+
 == pinyon-script
 Copyright 2022 The PinyonScript Project Authors (https://github.com/SorkinType/Pinyon)
 
