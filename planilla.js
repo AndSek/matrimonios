@@ -116,7 +116,7 @@ function planillaVe(r) {
   openSheet(`<div class="stack"><div><h2>Todo en orden</h2><p class="muted">${n === 1 ? "1 invitación" : `${n} invitaciones`}, ${pers(pe(() => 1))}. ${ya}</p></div>
     <div class="rows">${["comida", "cena", "fiesta"].map(k => dato(aqueTxt(k), pe(g => g.invitado_a === k))).join("")}${dato("Invitaciones sin grupo", P.l.filter(g => !g.grupo).length)}${dato("Invitaciones sin teléfono", P.l.filter(g => !g.fono).length)}</div>
     ${P.nuevos.length ? `<p class="aviso">${P.nuevos.length === 1 ? "Se crea un grupo nuevo" : `Se crean ${P.nuevos.length} grupos nuevos`}: ${esc(enLista(P.nuevos))}.</p>` : ""}
-    <details class="pliega"><summary><b>Ver la lista</b></summary><div class="rows">${P.l.map(g => `<div class="row"><span class="grow"><b>${esc(g.nombre)}${g.pareja ? ` y ${esc(g.pareja)}` : g.mas_uno ? " y su pareja" : ""}</b><span class="muted">${[esc(g.grupo) || "Sin grupo", aqueCorto(g), g.fono && `+${g.fono}`].filter(Boolean).join(". ")}</span></span></div>`).join("")}</div></details>
+    <details class="pliega"><summary><b>Ver la lista</b></summary><div class="rows">${P.l.map(g => `<div class="row"><span class="grow"><b>${esc(g.nombre)}${g.pareja ? ` ${yo(g.pareja)} ${esc(g.pareja)}` : g.mas_uno ? " y su pareja" : ""}</b><span class="muted">${[esc(g.grupo) || "Sin grupo", aqueCorto(g), g.fono && `+${g.fono}`].filter(Boolean).join(". ")}</span></span></div>`).join("")}</div></details>
     <label class="check"><input type="checkbox" id="plesp">Van a la lista de espera</label>
     <div class="pie"><button type="button" class="btn pri" id="plagrega">Agregar ${n === 1 ? "1 invitación" : `${n} invitaciones`}</button><button type="button" class="btn txt" id="plvuelve">Volver</button></div></div>`)
 }

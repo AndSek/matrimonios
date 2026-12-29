@@ -30,7 +30,7 @@ const vansTxt = () => { const l = VANS(), n = l.reduce((s, v) => s + v.puestos, 
 const vansOn = y => PR().vans !== false && (y ? y.respuesta === "si" : !!clave());
 /* se explica solo: quién lleva a quién, que se escriben por WhatsApp y que la plata la ven entre ellos */
 function vansGuest(y) {
-  if (y && PR().vans !== false && ["", "quizas"].includes(y.respuesta) && !esHoy()) return `<div class="box stack"><h3>¿Cómo se van a ir?</h3><p>Cuando confirmes, vas a poder pedirle un puesto a otro invitado o compartir tu auto.</p></div>`;
+  if (y && PR().vans !== false && ["", "quizas"].includes(y.respuesta) && !esHoy()) return `<div class="box stack"><h3>¿Cómo ${y.mas_uno ? "se van" : "te vas"} a ir?</h3><p>Cuando confirmes, vas a poder pedirle un puesto a otro invitado o compartir tu auto.</p></div>`;
   if (!vansOn(y)) return ""; const l = VANS(), mio = l.find(v => v.mio), dos = y && y.acompanantes;
   const pide = v => `https://wa.me/${esc(v.fono)}?text=${encodeURIComponent(`Hola, ${punto(v.nombre)} Vi en la invitación de ${W.a} ${yo(W.b)} ${W.b} que tienes puestos desde ${v.desde}. ¿${dos ? "Nos podemos" : "Me puedo"} ir contigo? Si te parece, vemos cómo dividir los gastos.${y ? ` Soy ${punto(y.nombre)}` : ""}`)}`;
   return `<div class="box stack viajes" id="viajes"><div><h2>Vámonos juntos</h2><p>Hay invitados que van en auto o arriendan una van y les sobran puestos. Acá se encuentran con los que necesitan uno.</p></div>

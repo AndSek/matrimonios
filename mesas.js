@@ -9,11 +9,13 @@ const grupos = () => (W.mesas && W.mesas.grupos) || GRUPOS0();
 const personas = l => l.reduce((s, g) => s + seats(g), 0);
 const pers = n => `${n} ${n === 1 ? "persona" : "personas"}`;
 
+/* con cuántas mesas se parte, sin contar la de los novios. El costo usa la misma cuenta, para que no cambie solo por abrir Mesas */
+const mesasDeInicio = () => { const van = seatable().filter(g => g.mesa !== NOV); return Math.min(MAXM, Math.max(1, Math.ceil((personas(van) + 2) / W.sillas * 1.04) - 1, ...van.map(g => g.mesa))) };
 function MS() {
   const m = W.mesas || (W.mesas = {});
   if (!m.grupos) m.grupos = GRUPOS0();
   if (!m.lista) {
-    const van = seatable().filter(g => g.mesa !== NOV), n = Math.min(MAXM, Math.max(1, Math.ceil((personas(van) + 2) / W.sillas * 1.04) - 1, ...van.map(g => g.mesa)));
+    const n = mesasDeInicio();
     m.lista = [{ id: NOV, nov: 1, s: null, n: "", f: "l" }, ...Array.from({ length: n }, (_, i) => ({ id: i + 1, s: null, n: "", f: "r" }))];
   }
   /* por un rato, el 27-12-2026, nació solo para dos: ahora es una mesa más. El que la quiera de a dos, la elige en su hoja (solos) */
@@ -167,12 +169,12 @@ function sienta(l, m) { let n = 0; l.forEach(g => { if (g.mesa !== m.id && seats
 /* ---------- la hoja de una mesa ---------- */
 function mesaSheet(id) {
   const m = mesaId(id); if (!m) return closeSheet(); const l = enMesa(m.id), u = ocupa(m), n = cupo(m), f = sinMesa(), y = S.mesa === m.id && $("#sheet").classList.contains("on") ? $("#sheet").scrollTop : 0; S.mesa = m.id;
-  const op = MS().lista.filter(x => x !== m).map(x => `<option value="${x.id}">${esc(nombreMesa(x))} (${libres(x) > 0 ? `${libres(x)} libres` : "llena"})</option>`).join("");
+  const op = MS().lista.filter(x => x !== m).map(x => `<option value="${x.id}">${esc(nombreMesa(x))} (${libres(x) > 0 ? libres(x) === 1 ? "1 libre" : `${libres(x)} libres` : "llena"})</option>`).join("");
   const deOtras = MS().lista.filter(x => x !== m && enMesa(x.id).length).map(x => `<optgroup label="${esc(nombreMesa(x))}">${enMesa(x.id).map(g => `<option value="${g.id}">${conQuien(g)}</option>`).join("")}</optgroup>`).join("");
   openSheet(`<div class="stack mesah"><div><h2>${esc(nombreMesa(m))}</h2><p class="muted num">${u} de ${n} puestos${u > n ? `. <b class="rojo">Sobran ${pers(u - n)}</b>` : ""}</p></div>
     ${m.nov ? `<p class="muted">Es larga y mira a las demás. Si la quieren solo para ustedes dos, déjenla en 2 puestos.</p>` : ""}
     ${linea("Puestos", m.nov ? "Contándolos a ustedes" : m.s ? "Distinta a las demás" : "Igual que las demás", paso("s", n, Math.max(2, u), 30, "puestos"))}
-    <div><h3>Quién va</h3><div class="rows">${m.nov ? `<div class="row gst"><span class="gav" style="--c:var(--pri)">${ini(W.a)}</span><span class="grow"><b>${esc(W.a)} y ${esc(W.b)}</b><span class="muted">Los novios</span></span></div>` : ""}${l.map(g => `<div class="row gst"><span class="gav" style="--c:${grp(g)[1]}">${ini(g.nombre)}</span><span class="grow"><b>${conQuien(g)}</b><span class="muted">${esc(grp(g)[0])}${g.respuesta === "quizas" ? ". Tal vez" : ""}</span></span><select class="mover" data-mover="${g.id}" aria-label="Cambiar de mesa a ${esc(g.nombre)}"><option value="" selected>Mover</option>${op}</select><button type="button" class="menos" data-saca="${g.id}" aria-label="Sacar a ${esc(g.nombre)}">−</button></div>`).join("") || (m.nov ? "" : `<p class="muted" style="padding:10px 0">Todavía no hay nadie.</p>`)}</div></div>
+    <div><h3>Quién va</h3><div class="rows">${m.nov ? `<div class="row gst"><span class="gav" style="--c:var(--pri)">${ini(W.a)}</span><span class="grow"><b>${novios()}</b><span class="muted">Los novios</span></span></div>` : ""}${l.map(g => `<div class="row gst"><span class="gav" style="--c:${grp(g)[1]}">${ini(g.nombre)}</span><span class="grow"><b>${conQuien(g)}</b><span class="muted">${esc(grp(g)[0])}${g.respuesta === "quizas" ? ". Tal vez" : ""}</span></span><select class="mover" data-mover="${g.id}" aria-label="Cambiar de mesa a ${esc(g.nombre)}"><option value="" selected>Mover</option>${op}</select><button type="button" class="menos" data-saca="${g.id}" aria-label="Sacar a ${esc(g.nombre)}">−</button></div>`).join("") || (m.nov ? "" : `<p class="muted" style="padding:10px 0">Todavía no hay nadie.</p>`)}</div></div>
     <div class="stack"><h3>Agregar gente</h3>${n - u <= 0 ? `<p class="muted">La mesa está llena. Súmale puestos o saca a alguien.</p>` : `
       ${f.length ? porGrupo(f).map(([k, x]) => `<div><p class="muted" style="margin-bottom:8px">${esc(GRP()[k][0])}</p><div class="chips">${x.map(g => chipG(g, "data-suma")).join("")}</div></div>`).join("") : ""}
       ${deOtras ? `<label class="f">Traer a alguien de otra mesa<select id="traer"><option value="">Elegir</option>${deOtras}</select></label>` : ""}`}</div>
@@ -294,7 +296,7 @@ function laminaSVG(nombres_) {
   M.lista.forEach((m, i) => { if (i && !(i % cols)) y.fill(Math.max(...y)); const l = !nombres_ ? [] : [...(m.nov ? [W.a, W.b] : []), ...enMesa(m.id).flatMap(g => seats(g) > 1 ? [g.nombre, g.pareja || `Pareja de ${g.nombre}`] : [g.nombre])], c = i % cols, x = mg + c * cw; let t = y[c];
     s += `<text x="${x}" y="${t}" font-size="24" font-weight="700" fill="${col.pri}">${esc(corta(m.n && !m.nov ? `${mesaNum(m)}, ${m.n}` : nombreMesa(m), 26))}</text><text x="${x}" y="${t + 26}" font-size="19" fill="#77736c">${pers(ocupa(m))}, ${cupo(m)} puestos</text>`; t += 54; l.forEach(n => { s += `<text x="${x}" y="${t}" font-size="21" fill="#161514">${esc(corta(n, 30))}</text>`; t += 28 }); y[c] = t + 30 });
   alto = Math.max(...y) + 30;
-  return { A, alto: Math.ceil(alto), svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${A}" height="${Math.ceil(alto)}" viewBox="0 0 ${A} ${Math.ceil(alto)}" ${f}><rect width="100%" height="100%" fill="#fff"/><text x="${mg}" y="92" font-size="46" font-weight="700" fill="${col.pri}">Mesas de ${esc(W.a)} y ${esc(W.b)}</text><text x="${mg}" y="138" font-size="25" fill="#55524b">${esc(fdate().replace(/^./, c => c.toUpperCase()))}. ${pers(personas(seatable()) + 2)}, ${M.lista.length} mesas con la de los novios. Lugar de ${M.sala.w} por ${M.sala.h} metros, medidas de referencia.</text><g transform="translate(${(A - pw) / 2} 180) scale(${k})" text-anchor="middle">${salaSVG(0)}</g>${s}</svg>` }
+  return { A, alto: Math.ceil(alto), svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${A}" height="${Math.ceil(alto)}" viewBox="0 0 ${A} ${Math.ceil(alto)}" ${f}><rect width="100%" height="100%" fill="#fff"/><text x="${mg}" y="92" font-size="46" font-weight="700" fill="${col.pri}">Mesas de ${novios()}</text><text x="${mg}" y="138" font-size="25" fill="#55524b">${esc(fdate().replace(/^./, c => c.toUpperCase()))}. ${pers(personas(seatable()) + 2)}, ${M.lista.length} mesas con la de los novios. Lugar de ${M.sala.w} por ${M.sala.h} metros, medidas de referencia.</text><g transform="translate(${(A - pw) / 2} 180) scale(${k})" text-anchor="middle">${salaSVG(0)}</g>${s}</svg>` }
 }
 async function lamina(n) { const L = laminaSVG(n), i = new Image(); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(L.svg); await i.decode(); const c = document.createElement("canvas"); c.width = L.A; c.height = L.alto; c.getContext("2d").drawImage(i, 0, 0); return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("sin imagen")), "image/png")) }
 async function planoSheet(con = true) {

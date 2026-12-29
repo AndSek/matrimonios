@@ -102,14 +102,16 @@ function tareaSheet(id) {
 /* ---------- inicio ---------- */
 function avisos() {
   const l = [], n = piden().length, hoy = hoyISO(), pg = pagosL().filter(x => !x.ok && x.f && x.f <= masDias(hoy, 7)), s = sugiere();
-  if (n) l.push(["invitados", n === 1 ? "1 invitado pide un cambio" : `${n} invitados piden un cambio`, "En lo que confirmaron"]);
+  /* después del matrimonio ya no hay cambios ni cupos que resolver */
+  const ya = yaFue();
+  if (n && !ya) l.push(["invitados", n === 1 ? "1 invitado pide un cambio" : `${n} invitados piden un cambio`, n === 1 ? "En lo que confirmó" : "En lo que confirmaron"]);
   pg.slice(0, 3).forEach(x => l.push(["proveedores", `${x.q || "Pago"} a ${x.p.n}`, `${clp(x.m)}. ${x.f < hoy ? `Venció el ${fcorta(x.f)}` : cuando(x.f)}`]));
   const d = entre(hoy, W.fecha), c = sinConf().length; if (c && d >= 0 && d <= 14) l.push(["proveedores", c === 1 ? `${PL().prov.find(p => !provOk(p)).n} no ha confirmado` : `Faltan ${c} proveedores por confirmar`, "El mensaje ya está escrito"]);
-  if (s && usa("cupos")) l.push(["cupos", `Hay cupo para ${s.nombre}${s.mas_uno ? ` ${yo(s.pareja || "")} ${s.pareja || "su pareja"}` : ""}`, "Sigue en la lista de espera"]);
+  if (s && !ya && usa("cupos")) l.push(["cupos", `Hay cupo para ${s.nombre}${s.mas_uno ? ` ${yo(s.pareja || "")} ${s.pareja || "su pareja"}` : ""}`, "Sigue en la lista de espera"]);
   return l
 }
 function inicioHTML() {
-  const p = PL(), A = avisos(), sig = TAREAS().filter(x => !x.ok).slice(0, enPC() ? 6 : 3), n = cnt(), si = n.comida + n.fiesta, plan = usa("plan"), nuevo = plan && !p.inv && !p.pres && !p.lista;
+  const p = PL(), A = avisos(), sig = TAREAS().filter(x => !x.ok && (!yaFue() || x.f >= W.fecha)).slice(0, enPC() ? 6 : 3), n = cnt(), si = n.comida + n.fiesta, plan = usa("plan"), nuevo = plan && !p.inv && !p.pres && !p.lista;
   return `<div class="col"><div><h2>${novios()}</h2><p class="muted" style="margin-top:4px">${cap(fdate())}. ${faltan()}.</p></div>
   ${lados(`<div class="stack busca nopc"><input type="search" class="solo" id="busca" placeholder="Buscar una función o un invitado" aria-label="Buscar una función o un invitado" autocomplete="off"><div id="buscares"></div></div>
   ${nuevo ? `<div class="box stack"><div><h3>Arma tu plan en dos minutos</h3><p class="muted" style="margin-top:2px">Con esto la app ordena qué hacer cada mes. Lo que no sepas, déjalo en blanco.</p></div>${planForm()}<button type="button" class="btn pri" data-o="planarma">Armar mi plan</button></div>` : ""}
@@ -143,7 +145,7 @@ function cuposHTML() {
   const fila = (k, n, x, m, sin) => { const r = m - x; return `<div class="cupo"><div class="plus"><span class="grow"><b>${esc(n)}</b><span class="muted ${m && r < 0 ? "rojo" : ""}">${sin ? `${pers(x)} en la lista` : r < 0 ? `${x} en la lista. Se pasaron por ${-r}` : `${x} en la lista. ${r === 0 ? "Está completo" : r === 1 ? "Queda 1" : `Quedan ${r}`}`}</span></span><label class="mini">Cupo<input type="text" inputmode="numeric" data-cu="${k}" value="${m || ""}" placeholder="0" aria-label="Cupo ${esc(n)}"></label></div>${m ? `<span class="bar"><i class="${r < 0 ? "pasa" : ""}" style="width:${Math.min(100, x / m * 100)}%"></i></span>` : ""}</div>` };
   return `<div class="col">${head("Cupos y lista de espera", "Cuántos puede invitar cada lado a la comida, contando a sus parejas.", 1)}
   ${lados(`<div class="stack">${LADO().map(([k, n]) => fila(k, n, usados(k), c[k] || 0, !hay)).join("")}
-    <p class="muted" id="cupotot">${t ? `En total hay ${u} de ${t}. ${q < 0 ? `Se pasaron por ${-q}.` : `Quedan ${q}.`}` : ""} Cada invitado cuenta para el lado de su grupo.</p>
+    <p class="muted" id="cupotot">${t ? `En total hay ${u} de ${t}. ${q < 0 ? `Se pasaron por ${-q}.` : q === 1 ? "Queda 1." : `Quedan ${q}.`}` : ""} Cada invitado cuenta para el lado de su grupo.</p>
     ${fila("f", "Adicionales a la fiesta", aFiesta(), PL().fiesta || 0, !PL().fiesta)}
     ${!hay ? `<button type="button" class="btn sec" data-o="cuporeparte">${PL().inv ? `Repartir los ${PL().inv} en partes iguales` : "Partir con lo que hay hoy en la lista"}</button>` : `<button type="button" class="lnk" data-tab="grupos">Ver de qué lado es cada grupo</button>`}</div>
   ${s ? `<div class="box stack"><div><h3>Hay cupo para ${esc(s.nombre)}</h3><p class="muted">${(n => n === 1 ? "Queda 1 puesto" : `Quedan ${n} puestos`)(esFiesta(s) && PL().fiesta ? PL().fiesta - aFiesta() : q)}${esFiesta(s) && PL().fiesta ? " para la fiesta" : ""} y ${s.mas_uno ? "ellos son 2" : "es 1 persona"}.</p></div><button type="button" class="btn pri" data-o="invitar" data-i="${s.id}">Pasar a la lista de invitados</button></div>` : ""}`, `<div><h3>Lista de espera</h3><p class="muted" style="margin-top:4px">No reciben nada hasta que los pasen a invitados. Si alguien no va, la app propone al siguiente.</p>${E.length ? `<div class="rows" style="margin-top:6px">${E.map((g, i) => `<div class="row gst"><b class="num muted">${i + 1}</b><button type="button" class="grow tarea" data-inv="${g.id}"><b>${conQuien(g)}${g.mas_uno && seats(g) < 2 ? yPareja(g) : ""}</b><span class="muted">${esc(grp(g)[0])}${aqueCorto(g) ? `. ${aqueCorto(g)}` : ""}</span></button>${i ? `<button type="button" class="lnk" data-o="sube" data-i="${g.id}">Subir</button>` : ""}</div>`).join("")}</div>` : ""}<button type="button" class="btn sec" data-o="nuevo" data-i="espera" style="margin-top:12px">Agregar a la lista de espera</button></div>`)}</div>`
