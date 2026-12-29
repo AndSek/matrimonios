@@ -543,7 +543,7 @@ function regalosHTML() {
 function pintaRegalos() { const l = $("#regalos"); if (l) l.innerHTML = regalosHTML() }
 const RSL = { si: "Confirmaste que vas", quizas: "Respondiste tal vez", no: "Avisaste que no vas", "": "Falta que confirmes" };
 const wcard = (slug, w) => `<button type="button" class="wed" data-wed="${esc(slug)}">${w.sinParte ? `<span class="fmini" aria-hidden="true"><b class="num">${+w.fecha.slice(8)}</b>${new Date(w.fecha + "T12:00:00").toLocaleDateString("es-CL", { month: "long" })}</span>` : `<span class="${invCls(dis(w), w)} mini" aria-hidden="true">${invHTML(dis(w), w)}</span>`}
-  <span class="grow"><b>${esc(w.a)} y ${esc(w.b)}</b><span class="muted">${cap(fdate(w))}</span><span class="muted num">${faltan(w)}</span>
+  <span class="grow"><b>${esc(w.a)} ${yo(w.b)} ${esc(w.b)}</b><span class="muted">${cap(fdate(w))}</span><span class="muted num">${faltan(w)}</span>
   ${w.clave ? `<span class="state">Tu lista</span>` : `<span class="state ${w.inv && w.inv.respuesta === "si" ? "ok" : w.inv ? "no" : "later"}">${w.inv && w.inv.respuesta === "si" ? CHECK : ""}${RSL[w.inv ? w.inv.respuesta : ""]}</span>`}</span>${GO}</button>`;
 const diaHTML = w => `<div class="kv"><span class="muted">Fecha</span><b>${cap(fdate(w))}</b></div>
   <div class="kv"><span class="muted">Lugar</span><b>${esc(sitioDe(YO())[0]) || "Por confirmar"}</b>${sitioDe(YO())[1] ? `<span class="muted">${esc(sitioDe(YO())[1])}</span>` : ""}</div>

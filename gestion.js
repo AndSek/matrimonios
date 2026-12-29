@@ -4,7 +4,7 @@
 const DIETA = { vegetariana: "Vegetariana", vegana: "Vegana", gluten: "Sin gluten", lactosa: "Sin lactosa" };
 const PR = () => W.preguntas || (W.preguntas = { dieta: true });
 const largo = f => fdate({ fecha: f }, false); /* "sábado 14 de marzo" */
-const minus = t => t[0].toLowerCase() + t.slice(1), enLista = l => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} y ${l[l.length - 1]}`;
+const minus = t => t[0].toLowerCase() + t.slice(1), enLista = l => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} ${yo(l[l.length - 1])} ${l[l.length - 1]}`;
 const limiteOk = () => !!W.limite && W.limite < W.fecha;
 const quedan = () => { const h = new Date(); return Math.round((Date.parse(W.limite + "T00:00:00Z") - Date.UTC(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5) };
 const plazo = () => { const n = quedan(); return n < 0 ? "El plazo ya pasó" : n === 0 ? "El plazo es hoy" : n === 1 ? "Queda 1 día" : `Quedan ${n} días` };

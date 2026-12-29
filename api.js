@@ -30,7 +30,7 @@ const LOCAL = (() => {
   const vans = (w, yo) => (w.vans || []).map(v => ({ v, i: w.invitados.find(x => x.id === v.inv) })).filter(x => x.i && x.i.respuesta === "si").map(({ v, i }) => ({ id: v.id, nombre: i.nombre, desde: v.desde, hora: v.hora, puestos: v.puestos, fono: v.fono, mio: v.inv === yo }));
   const hoyCl = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date());
   const mesaDe = (w, id) => { const l = w.mesas && w.mesas.lista || [], m = l.find(x => x.id === id); return m ? m.n || (m.nov ? "Mesa de los novios" : `Mesa ${l.filter(x => !x.nov).indexOf(m) + 1}`) : `Mesa ${id}` };
-  const conEl = (w, i, id) => [...(id === 200 ? [`${w.a} ${yo(w.b)} ${w.b}`] : []), ...w.invitados.filter(x => x.mesa === id && x.id !== i.id && x.respuesta === "si").map(x => x.nombre + (x.acompanantes && x.pareja ? " y " + x.pareja : ""))];
+  const conEl = (w, i, id) => [...(id === 200 ? [`${w.a} ${yo(w.b)} ${w.b}`] : []), ...w.invitados.filter(x => x.mesa === id && x.id !== i.id && x.respuesta === "si").map(x => x.nombre + (x.acompanantes && x.pareja ? ` ${yo(x.pareja)} ${x.pareja}` : ""))];
   const fono = v => txt(v, 40).replace(/\D/g, "").slice(0, 15);
   function vista(w, disp, priv) {
     const m = {}; ["slug", ...CAMPOS, "modo_prueba", "ejemplo"].forEach(k => { if (!SOLO_NOVIOS.includes(k) || priv) m[k] = w[k] });
