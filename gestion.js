@@ -27,7 +27,7 @@ function grupoClave(n) {
 
 /* ---------- lo que se pregunta al confirmar ---------- */
 const X0 = () => ({ d: [], dt: "", p: [], pt: "", bus: "", aloja: "" });
-const dietaDe = (x, q) => { x = x || {}; return [...(x[q] || []).map(k => DIETA[k]), x[q + "t"]].filter(Boolean).join(", ") };
+const dietaDe = (x, q) => { x = x || {}; return [...(x[q] || []).map(k => DIETA[k]), x[q + "t"]].filter(Boolean).map((t, i) => i ? minus(t) : t).join(", ") };
 const pregunta = y => { const p = PR(); return { dieta: !!p.dieta && !esFiesta(y), bus: !!p.bus, aloja: !!p.aloja } }, hayPreguntas = y => Object.values(pregunta(y)).some(Boolean);
 const faltaX = (y, x) => { const p = pregunta(y); x = x || {}; return p.bus && !x.bus ? "bus" : p.aloja && !x.aloja ? "aloja" : "" };
 /* de: "yo" le habla al invitado; "ellos" es la misma hoja, para los novios */
@@ -75,11 +75,11 @@ function mensajeRec(g, link) {
 
 /* ---------- costo en vivo ---------- */
 const KO = () => { const k = W.costos || (W.costos = {}); if (!k.fijos) k.fijos = []; return k };
-const nMesas = c => W.mesas && W.mesas.lista ? W.mesas.lista.length : Math.ceil(c / W.sillas);
+const nMesas = () => W.mesas && W.mesas.lista ? W.mesas.lista.length : mesasDeInicio() + 1;
 /* c y f: personas a la comida (con los novios) y solo a la fiesta; m: mesas */
 const costo = (c, f, m) => { const k = KO(), pag = Math.max(c, k.minimo || 0); return pag * (k.comida || 0) + f * (k.fiesta || 0) + m * (k.mesa || 0) + k.fijos.reduce((s, x) => s + (x[1] || 0), 0) };
 function cuentas() {
-  const n = cnt(), c = n.comida + 2, f = n.fiesta, m = nMesas(c), q = sinConfirmar(), qc = nQ(q.filter(g => !esFiesta(g))), qf = nQ(q.filter(esFiesta)), m2 = Math.max(m, Math.ceil((c + qc) / W.sillas));
+  const n = cnt(), c = n.comida + 2, f = n.fiesta, m = nMesas(), q = sinConfirmar(), qc = nQ(q.filter(g => !esFiesta(g))), qf = nQ(q.filter(esFiesta)), m2 = Math.max(m, Math.ceil((c + qc) / W.sillas));
   return { c, f, m, qc, qf, m2, hoy: costo(c, f, m), todos: costo(c + qc, f + qf, m2), mesa: costo(c + W.sillas, f, m + 1) - costo(c, f, m) }
 }
 const nQ = l => l.reduce((s, g) => s + 1 + +conPareja(g), 0);

@@ -91,7 +91,9 @@ const nombres = (w, max) => `<h1 class="nombres ajusta" data-max="${max}"><span>
 if (document.fonts) document.fonts.addEventListener("loadingdone", () => ajustar());
 
 /* ---------- datos ---------- */
-function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 3400) }
+/* un aviso viejo se va al cambiar de hoja: si no, "Falta decir..." queda encima de "Confirmado" */
+function sinToast() { if (Date.now() - (toast.d || 0) > 400) $("#toast").classList.remove("on") }
+function toast(t) { toast.d = Date.now(); const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 3400) }
 async function call(fn, args) { try { return await API.rpc(fn, args) } catch (e) { toast(e.message || "Algo falló. Prueba de nuevo."); throw e } }
 const own = extra => ({ p_slug: S.slug, p_clave: clave(), ...extra });
 /* cuánto se ve cada regalo en la casa: 0 no está, 1 está puesto */
@@ -103,13 +105,13 @@ function ingest(d) {
   G.forEach(g => { if (!g.at) return; if (!lvl[g.key]) lvl[g.key] = { a: target(g), k: 1 }; else if (g.key !== keep_) { lvl[g.key].a = target(g); lvl[g.key].k = 1 } });
   const me = MIS[S.slug] || (MIS[S.slug] = {}); Object.assign(me, { a: W.a, b: W.b, fecha: W.fecha, diseno: W.diseno, parte: W.parte, sinParte: !usa("invita") }); if (d.yo_regale) me.regale = true; if (me.inv) { if (d.yo) Object.assign(me.inv, d.yo); else delete me.inv } saveMis();
   if (!W.horario) W.horario = []; if (!W.historia) W.historia = {}; if (!W.parte) W.parte = {}; if (!W.guia) W.guia = {};
-  document.title = `${W.a} y ${W.b}`;
+  document.title = `${W.a} ${yo(W.b)} ${W.b}`;
 }
 /* la clave del link personal: dice a quién invitaron, si va con su pareja y si va a la comida o recién a la fiesta */
 const miInv = () => (MIS[S.slug] && MIS[S.slug].inv || {}).clave || null;
 async function load() {
   const k = clave();
-  if (k) { const [p, v] = await Promise.all([call("mat_panel", own()), call("mat_ver", { p_slug: S.slug, p_disp: DISP, p_yo: miInv() })]); p.canciones = v.canciones; p.yo_regale = v.yo_regale; p.yo = v.yo; ingest(p) }
+  if (k) { const [p, v] = await Promise.all([call("mat_panel", own()), call("mat_ver", { p_slug: S.slug, p_disp: DISP, p_yo: miInv() })]); p.canciones = v.canciones; p.yo_regale = v.yo_regale; p.yo = v.yo; if (v.vans) p.vans = v.vans; ingest(p) }
   else ingest(await call("mat_ver", { p_slug: S.slug, p_disp: DISP, p_yo: miInv() }));
 }
 /* guardar campos del matrimonio sin recargar toda la pantalla: junta los cambios y los manda cada 0,6 s */
@@ -608,7 +610,7 @@ const VIEWS = {
   historia() {
     const H = W.historia, c = H.caps || [], t = H.trivia || {}, has = i => c[i] && (c[i].x || "").trim(), cap_ = (i, n, body) => `<div class="chap"><p class="when">Capítulo ${n}</p>${c[i].t ? `<h3>${esc(c[i].t)}</h3>` : ""}${body}</div>`;
     const txt = i => `<p class="story">${esc(c[i].x)}</p>`, trivOn = t.q && (t.ops || []).filter(Boolean).length >= 2, open2 = !trivOn || S.trivia === 1 || MIS[S.slug].trivia, y = D.yo, abierto = MIS[S.slug].regale || y && (y.respuesta === "si" || y.respuesta === "no");
-    if (![0, 1, 2].some(has)) return `<div class="col">${head("Su historia")}<div class="empty"><p>${esc(W.a)} y ${esc(W.b)} todavía no escriben su historia.</p>${clave() ? `<p class="muted">Se escribe en Inicio, en Lo que ven tus invitados.</p>` : ""}</div></div>`;
+    if (![0, 1, 2].some(has)) return `<div class="col">${head("Su historia")}<div class="empty"><p>${novios()} todavía no escriben su historia.</p>${clave() ? `<p class="muted">Se escribe en Inicio, en Lo que ven tus invitados.</p>` : ""}</div></div>`;
     let n = 0; return `<div class="col">${head("Su historia", "Los capítulos se abren a medida que avanzas.")}<div class="tl">
   ${has(0) ? cap_(0, ++n, txt(0)) : ""}
   ${has(1) ? cap_(1, ++n, open2 ? txt(1) : `<div class="lockbox"><p><b>Responde para abrirlo.</b> ${esc(t.q)}</p><div class="chips">${t.ops.map((o, i) => o ? `<button type="button" class="chip" data-triv="${i}">${esc(o)}</button>` : "").join("")}</div>${S.trivia === 0 ? `<p class="muted">Casi. Prueba otra.</p>` : ""}</div>`) : ""}
@@ -688,12 +690,12 @@ const VIEWS = {
     return `<div class="col">${head(nov ? "Música" : "Canciones", nov ? "Lo que piden los invitados, los momentos clave y lo que no va." : "Cada invitado propone y vota. Las más votadas suben.", 1)}
   ${nov ? `<button type="button" class="btn pri" data-o="djwsp">Mandarle todo al DJ por WhatsApp</button>` : ""}
   ${(nov ? (a, b) => lados(`<h3>Lo que piden</h3>${a}${b}`, djHTML()) : (a, b) => lados(a, b, "propone"))(`<div class="stack"><label class="f">Proponer una canción<input type="text" id="song" placeholder="Nombre de la canción" autocomplete="off" maxlength="80"></label><div class="addsong"><label class="f">Artista<input type="text" id="artist" placeholder="Quién la canta" autocomplete="off" maxlength="80"></label><button type="button" class="btn ${nov ? "sec" : "pri"}" id="addsong">Proponer</button></div></div>`, `${L.length ? `<div class="songs" id="songs">${L.map((x, i) => `<div class="song" data-song="${x.id}"><span class="pos num">${i + 1}</span><span class="grow"><b>${esc(x.titulo)}</b><span class="muted">${esc(x.artista)}</span><span class="bar thin"><i style="width:${x.votos / max * 100}%"></i></span></span>
-    <button type="button" class="vote" data-vote="${x.id}" aria-pressed="${x.mio}" aria-label="Votar por ${esc(x.titulo)}"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5l4.5 5h-9z" fill="currentColor"/><path d="M7 7v4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="num">${x.votos}</span></button>${nov ? `<button type="button" class="xr" data-o="vetacan" data-i="${esc(x.titulo)}" aria-label="Vetar ${esc(x.titulo)}">×</button>` : ""}</div>`).join("")}</div>` : `<div class="empty"><p>Todavía no hay canciones.</p><p class="muted">Propón la primera.</p></div>`}`)}<p class="notice">Armar la lista en Spotify con las más votadas está pendiente.</p></div>` }
+    <button type="button" class="vote" data-vote="${x.id}" aria-pressed="${x.mio}" aria-label="Votar por ${esc(x.titulo)}"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5l4.5 5h-9z" fill="currentColor"/><path d="M7 7v4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="num">${x.votos}</span></button>${nov ? `<button type="button" class="xr" data-o="vetacan" data-i="${esc(x.titulo)}" aria-label="Vetar ${esc(x.titulo)}">×</button>` : ""}</div>`).join("")}</div>` : `<div class="empty"><p>Todavía no hay canciones.</p><p class="muted">Propón la primera.</p></div>`}`)}${nov ? `<p class="notice">Armar la lista en Spotify con las más votadas está pendiente.</p>` : ""}</div>` }
 };
 
 /* ---------- hojas ---------- */
-function openSheet(html) { $("#sheet").innerHTML = `<div class="grab"></div><button type="button" class="x" id="close" aria-label="Cerrar">×</button>${html}`; $("#sheet").scrollTop = 0; if (document.body.classList.contains("mira")) setView(); else $("#sheet").style.left = ""; $("#sheet").classList.add("on"); $("#scrim").classList.add("on") }
-function closeSheet() { const was = $("#sheet").classList.contains("on"); $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); if (document.body.classList.contains("mira")) { document.body.classList.remove("mira"); setFoco(null) } if (was && S.pending) playPending() }
+function openSheet(html) { sinToast(); $("#sheet").innerHTML = `<div class="grab"></div><button type="button" class="x" id="close" aria-label="Cerrar">×</button>${html}`; $("#sheet").scrollTop = 0; if (document.body.classList.contains("mira")) setView(); else $("#sheet").style.left = ""; $("#sheet").classList.add("on"); $("#scrim").classList.add("on") }
+function closeSheet() { const was = $("#sheet").classList.contains("on"); if (was) sinToast(); $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); if (document.body.classList.contains("mira")) { document.body.classList.remove("mira"); setFoco(null) } if (was && S.pending) playPending() }
 function refreshUnder() { pins(); if ($("#under")) { $("#under").innerHTML = S.room ? roomHTML(S.room) : overviewHTML(); bars() } pintaRegalos() }
 function playPending() {
   const p = S.pending; if (!p) return; S.pending = null; const g = byId(p.id); if (!g) return; const inCasa = mode() === "guest" && S.tab === "casa";
@@ -707,7 +709,7 @@ function openGift(id, col = "", lista) { const g = byId(id); if (!g) return; if 
 function giftSheet() {
   const g = byId(S.gift), left = g.price - g.got, done = left <= 0, enCasa = document.body.classList.contains("mira"); /* con la casa a la vista basta una foto chica */
   if (S.step === "gift") {
-    const opts = g.multi ? [20000, 50000, 100000].filter(a => a < left).concat([left]) : [g.price]; if (!S.amount) S.amount = g.multi ? null : g.price;
+    const opts = g.multi ? [20000, 50000, 100000].filter(a => a <= left - 1000).concat([left]) : [g.price]; if (!S.amount) S.amount = g.multi ? null : g.price;
     return openSheet(`<div class="stack">${enCasa ? `<div class="gmini">${thumb(g)}` : g.at ? `<div class="shot" style="${foto(g, 1)}"></div>` : ""}<div><p class="muted">${roomName(g)}</p><h2>${esc(g.name)}</h2></div>${enCasa ? "</div>" : ""}
     ${g.multi ? `<div><p class="num" style="margin-bottom:8px"><b>${clp(g.got)}</b> <span class="muted">de ${clp(g.price)}</span></p><span class="bar pv" style="height:6px"><i class="pre" id="pre" style="width:${Math.min(1, (g.got + (S.amount || 0)) / g.price) * 100}%"></i><i style="width:${pct(g) * 100}%"></i></span></div>` : ""}
     ${done ? `<p class="state">${CHECK}Este regalo ya está completo</p>` : `
@@ -719,7 +721,7 @@ function giftSheet() {
   }
   if (S.step === "pay" && g.at) traerPuesto(g.key);
   if (S.step === "pay") return openSheet(`<div class="stack"><div><p class="muted">${esc(g.name)}</p><p class="amt num">${clp(S.amount)}</p></div>
-    <div class="box"><p style="font-weight:600">Los pagos todavía no están activos</p><p class="muted" style="margin-top:4px">Esta lista está en modo de prueba. Si sigues, tu aporte queda anotado como prueba para ver cómo funciona: no se mueve plata y ${esc(W.a)} y ${esc(W.b)} no reciben nada.</p></div>
+    <div class="box"><p style="font-weight:600">Los pagos todavía no están activos</p><p class="muted" style="margin-top:4px">Esta lista está en modo de prueba. Si sigues, tu aporte queda anotado como prueba para ver cómo funciona: no se mueve plata y ${novios()} no reciben nada.</p></div>
     ${aviso()}<button type="button" class="btn pri" id="pay">Anotar aporte de prueba</button><button type="button" class="btn txt" id="backgift">Volver</button></div>`);
   const inCasa = S.tab === "casa";
   openSheet(`<div class="stack"><div style="display:flex;gap:14px;align-items:center"><span class="okmark"><svg width="26" height="26" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 15.5l5 5L22.5 10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><h2>Aporte de prueba anotado</h2><p class="muted">No se movió plata.</p></div></div>
@@ -748,7 +750,7 @@ function regaloSheet(g, c) {
   S.edit = { id: g && g.id, clave: c ? c.key : null, pieza: c ? c.room : null };
   openSheet(`<div class="stack"><div><p class="muted">${g ? roomName(g) : c ? roomName(c) : "Queda en la lista de regalos"}</p><h2>${nuevo ? "Agregar regalo" : "Editar regalo"}</h2>${g && g.who.length ? `<p class="muted">Aportaron ${enLista([...new Set(g.who)].map(esc))}. Esto lo ven solo ustedes.</p>` : ""}</div>
     <label class="f">Qué es<input type="text" id="nname" value="${esc(n)}" placeholder="Por ejemplo: juego de sábanas" maxlength="80"></label>
-    <div class="pair"><label class="f">Precio en pesos<input type="text" id="nprice" inputmode="numeric" value="${g ? g.price : ""}" placeholder="200000"></label>
+    <div class="pair"><label class="f">Precio en pesos<input type="text" id="nprice" class="plata" inputmode="numeric" value="${g ? miles(g.price) : ""}" placeholder="200.000"></label>
     ${nuevo && !c ? `<label class="f">Dónde va<select id="nroom">${Object.entries(FUERA).reverse().map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}${Object.keys(ROOMS).map(k => `<option value="${k}">${ROOMS[k].name}</option>`).join("")}</select></label>` : "<span></span>"}</div>
     <label class="check"><input type="checkbox" id="nmulti" ${multi ? "checked" : ""}>Se puede regalar entre varios</label>
     <button type="button" class="btn pri" id="saveg">${nuevo ? "Agregar a la lista" : "Guardar regalo"}</button>
@@ -802,7 +804,7 @@ function ics() {
   const d = W.fecha.replace(/-/g, ""), h = (horasDe(W, YO()).find(x => /^\d\d:\d\d$/.test(x[0])) || [])[0], e = s => String(s).replace(/([,;\\])/g, "\\$1");
   const nx = new Date(Date.parse(W.fecha + "T12:00:00Z") + 864e5).toISOString().slice(0, 10).replace(/-/g, "");
   const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lista de novios//ES", "BEGIN:VEVENT", "UID:" + S.slug + "@lista-de-novios", "DTSTAMP:" + new Date().toISOString().replace(/[-:]|\.\d+/g, ""),
-    h ? `DTSTART:${d}T${h.replace(":", "")}00` : `DTSTART;VALUE=DATE:${d}`, h ? "DURATION:PT8H" : `DTEND;VALUE=DATE:${nx}`, "SUMMARY:" + e(`Matrimonio de ${W.a} y ${W.b}`), sitioDe(YO()).some(Boolean) ? "LOCATION:" + e(sitioDe(YO()).filter(Boolean).join(", ")) : "", "URL:" + linkInv(), "END:VEVENT", "END:VCALENDAR"].filter(Boolean);
+    h ? `DTSTART:${d}T${h.replace(":", "")}00` : `DTSTART;VALUE=DATE:${d}`, h ? "DURATION:PT8H" : `DTEND;VALUE=DATE:${nx}`, "SUMMARY:" + e(`Matrimonio de ${W.a} ${yo(W.b)} ${W.b}`), sitioDe(YO()).some(Boolean) ? "LOCATION:" + e(sitioDe(YO()).filter(Boolean).join(", ")) : "", "URL:" + linkInv(), "END:VEVENT", "END:VCALENDAR"].filter(Boolean);
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([L.join("\r\n")], { type: "text/calendar" })); a.download = "matrimonio.ics"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
 /* ---------- confirmar asistencia: al confirmar, la respuesta queda cerrada; después solo se pide el cambio ---------- */
@@ -940,7 +942,7 @@ document.addEventListener("click", async e => {
     else try { await navigator.clipboard.writeText(l); toast(`Link de ${f.nombre} copiado.`) } catch (x) { toast("No se pudo copiar el link.") }
     return guardaInv().then(keep, () => { })
   }
-  if (t.id === "share") return share(linkInv(), `Lista de novios de ${W.a} y ${W.b}`);
+  if (t.id === "share") return share(linkInv(), `Lista de novios de ${W.a} ${yo(W.b)} ${W.b}`);
   if (t.id === "copynov") return share(linkNov(), "Mi link de novios");
   if (t.dataset.cat) return regaloSheet(null, CATK[t.dataset.cat]);
   if (t.id === "otro") return regaloSheet(null, null);
@@ -965,7 +967,7 @@ document.addEventListener("click", async e => {
 function amtSync() { const g = byId(S.gift), p = $("#pre"), r = $("#amtr"), v = $("#amtv"); if (p) p.style.width = Math.min(1, (g.got + (S.amount || 0)) / g.price) * 100 + "%"; if (r && +r.value !== S.amount) r.value = S.amount; if (v) v.textContent = clp(S.amount) }
 document.addEventListener("input", e => {
   const el = e.target, d = el.dataset;
-  if (el.id === "amtr") { S.amount = +el.value; $$("[data-amt]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.amt === S.amount)); $("#topay").disabled = false; return amtSync() }
+  if (el.id === "amtr") { S.amount = +el.value; const g = byId(S.gift), left = g.price - g.got; if (left - S.amount < 1000) S.amount = left; /* no se deja un resto bajo el mínimo: nadie podría completarlo */ $$("[data-amt]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.amt === S.amount)); $("#topay").disabled = false; return amtSync() }
   if (d.w) { if ((d.w === "a" || d.w === "b" || d.w === "fecha") && !el.value.trim()) return; saveSoon({ [d.w]: el.value }); const p = $("#prev"); if (p) p.innerHTML = diaHTML(W); clearTimeout(pintaClima.t); if (["fecha", "direccion", "lugar"].includes(d.w)) pintaClima.t = setTimeout(pintaClima, 1200); return }
   if (d.p) { W.parte[d.p] = el.value; saveSoon({ parte: W.parte }); return pintaPartes() }
   if (d.sh) { W.horario[+d.sh][0] = el.value; return saveSoon({ horario: W.horario }) }
